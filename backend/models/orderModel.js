@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import {timeSlots, legacyTimeSlots} from "../utils/availability.js";
 
 
 // ======================================================
@@ -547,26 +548,16 @@ const orderSchema = new mongoose.Schema(
 requestedTime: {
   type: String,
 
-  enum: [
-    "10:00-11:00",
-    "11:00-12:00",
-    "12:00-13:00",
-    "13:00-14:00",
-    "14:00-15:00",
-    "15:00-16:00",
-    "16:00-17:00",
-    "17:00-18:00",
-    "18:00-19:00",
-    "19:00-20:00",
-    "20:00-21:00",
-    "21:00-22:00",
-    "22:00-23:00"
-  ],
+  enum: [...timeSlots(), ...legacyTimeSlots()],
 
   required: true,
   trim: true
 },
 
+
+// ETA is an estimate at checkout, not a payment deadline.
+etaLeadMinutes: { type:Number, min:0, default:undefined },
+etaNeedsReview: { type:Boolean, default:false },
 
 // ==================================================
 // DISCOUNT / PROMO CODE

@@ -4,6 +4,7 @@ import { toast } from 'react-toastify'
 import './Orders.css'
 import './OrdersCustomizations.css'
 import './OrdersKitchen.css'
+import KitchenCapacity from './KitchenCapacity.jsx'
 
 // Terminal status är vårt arkiv: ordern ligger kvar i MongoDB och i kundhistoriken.
 const COMPLETED = new Set(['Levererad', 'Upphämtad'])
@@ -547,6 +548,7 @@ const Orders = ({ url }) => {
         </div>
       </header>
 
+      <KitchenCapacity url={backendUrl} />
       <p className="mc-orders-hint">
         {soundEnabled
           ? 'Ordersignalen spelas när en ny betald order upptäcks. Ha sidan öppen för att höra den.'
@@ -631,6 +633,7 @@ const Orders = ({ url }) => {
                   <span><strong>{formatDay(order.requestedDate)}</strong> · <strong>{order.requestedTime || 'TID SAKNAS'}</strong></span>
                   <span>{pickup ? '📍 HÄMTAS' : '🚗 LEVERERAS'}</span>
                 </div>
+                {order.etaNeedsReview && !["Levererad","Upphämtad","Avbruten"].includes(order.status) && <p role="status" style={{color:"#9a5800",padding:8}}>Kontrollera utlovad tid – betalningen kom nära tidsintervallet.</p>}
                 <div className="mc-order-top">
                   <div><span className="mc-order-kicker">ORDER</span><h2>{orderNumber(order._id)}</h2></div>
                   <span className={`mc-order-state mc-order-state--${group}`}>{group === 'paused' ? 'Vilande' : currentStatus}</span>

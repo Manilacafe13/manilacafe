@@ -3,6 +3,8 @@ import express from "express";
 
 import {
   placeOrder,
+  getKitchenCapacity,
+  updateKitchenCapacity,
   verifyOrder,
   userOrders,
   listOrders,
@@ -18,6 +20,8 @@ import authMiddleware, {
 import adminAuth from "../middleware/adminAuth.js";
 
 const orderRouter = express.Router();
+orderRouter.get("/capacity", getKitchenCapacity);
+orderRouter.patch("/capacity", authMiddleware, adminAuth, updateKitchenCapacity);
 
 
 // ======================================================

@@ -1,4 +1,6 @@
-import { preparationMinutes, slotFits } from "../utils/availability.js";
+import { estimate, slotFits, timeSlots, legacyTimeSlots } from "../utils/availability.js";
+import settingsModel from "../models/kitchenCapacityModel.js";
+import { kitchenCapacity } from "../utils/kitchenCapacity.js";
 import orderModel from "../models/orderModel.js";
 
 import discountModel from "../models/discountModel.js";
@@ -701,24 +703,20 @@ const ALLOWED_DELIVERY_METHODS = [
 // MONDAY - SUNDAY: 10:00 - 23:00
 // ======================================================
 
-const getAllowedTimeSlotsForDate = (dateString) => {
+const getSwedenDateFromStoredOrder = date => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date));
+const getAllowedTimeSlotsForDate = () => [...timeSlots(), ...legacyTimeSlots()];
+const getKitchenCapacity = async (req,res) => {
+  try { res.set('Cache-Control','no-store'); return res.json({success:true,data:await kitchenCapacity()}); }
+  catch { return res.status(503).json({success:false,message:'Kunde inte beräkna väntetid.'}); }
+};
 
-  return [
-    "10:00-11:00",
-    "11:00-12:00",
-    "12:00-13:00",
-    "13:00-14:00",
-    "14:00-15:00",
-    "15:00-16:00",
-    "16:00-17:00",
-    "17:00-18:00",
-    "18:00-19:00",
-    "19:00-20:00",
-    "20:00-21:00",
-    "21:00-22:00",
-    "22:00-23:00"
-  ];
-
+const updateKitchenCapacity = async (req,res) => {
+  const {staff,extra,driverWait} = req.body || {};
+  if (![staff,extra,driverWait].every(Number.isInteger) || staff<1 || staff>10 || extra<0 || extra>240 || driverWait<0 || driverWait>240) return res.status(400).json({success:false,message:'Ogiltiga kapacitetsvärden.'});
+  try {
+    await settingsModel.findOneAndUpdate({_id:'default'},{$set:{staff,extra,driverWait}},{upsert:true,runValidators:true});
+    return res.json({success:true,data:await kitchenCapacity()});
+  } catch { return res.status(503).json({success:false,message:'Kunde inte spara kapaciteten.'}); }
 };
 
 const ALLOWED_ORDER_STATUSES = [
@@ -1176,6 +1174,10 @@ const markPaidWithStockWarning = async (
         getPaymentIntentId(stripeSession);
 
       order.paymentProcessedAt = new Date();
+      if (Number.isFinite(order.etaLeadMinutes)) {
+        const day = getSwedenDateFromStoredOrder(order.requestedDate);
+        order.etaNeedsReview = !slotFits(day, order.requestedTime, order.etaLeadMinutes, order.deliveryMethod, order.paymentProcessedAt);
+      }
 
 
 
@@ -1346,6 +1348,10 @@ const processPaidCheckoutSession = async (
           getPaymentIntentId(stripeSession);
 
         order.paymentProcessedAt = new Date();
+      if (Number.isFinite(order.etaLeadMinutes)) {
+        const day = getSwedenDateFromStoredOrder(order.requestedDate);
+        order.etaNeedsReview = !slotFits(day, order.requestedTime, order.etaLeadMinutes, order.deliveryMethod, order.paymentProcessedAt);
+      }
 
 
 
@@ -2385,7 +2391,9 @@ if (bundles !== undefined) {
     }
 
     // Validate preparation lead time before payment, using server time and catalogue values.
-    const prepMinutes = Math.max(0, ...Array.from(quantitiesByProduct.keys(), id => preparationMinutes(productMap.get(id))));
+    const capacity = await kitchenCapacity();
+    const eta = estimate(Array.from(quantitiesByProduct, ([id, quantity]) => ({product: productMap.get(id), quantity})), capacity, deliveryZone?.id);
+    const prepMinutes = deliveryMethod === "delivery" ? eta.delivery : eta.pickup;
     if (!slotFits(requestedDate, requestedTime, prepMinutes, deliveryMethod)) {
       return res.status(409).json({ success: false, message: "Vald tid är för tidig. Välj ett senare tidsintervall." });
     }
@@ -2600,6 +2608,7 @@ if (bundles !== undefined) {
 
       requestedDate: createStoredDate(requestedDate),
       requestedTime,
+      etaLeadMinutes: prepMinutes,
 
       discountCode: appliedDiscount
         ? appliedDiscount.code
@@ -3838,6 +3847,8 @@ const updateStatus = async (req, res) => {
 
 export {
 
+  getKitchenCapacity,
+  updateKitchenCapacity,
   placeOrder,
 
   verifyOrder,

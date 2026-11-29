@@ -1,4 +1,4 @@
-import { preparationMinutes, slotFits, stockholmParts } from '../../context/availability.js'
+import { estimate, eligibleSlots, stockholmParts } from '../../context/availability.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js';
 import React, {
   useContext,
@@ -343,7 +343,7 @@ const PlaceOrder = () => {
     customizedCartItems = {},
     getCustomizedCartEntries,
     customizationCheckoutReady = false,
-    url,
+    capacity, url,
     manilaSolo,
     manilaSoloPrice = 249,
     getManilaSoloOrderPayload,
@@ -696,7 +696,7 @@ const PlaceOrder = () => {
       quantities.set(productId, (quantities.get(productId) || 0) + quantity)
     }
     if (hasManilaSolo) {
-  if (!soloValid || hasOtherCartItems) return { blockers: ["Manila Solo"], minutes: 0 }
+  if (!soloValid || hasOtherCartItems) return { blockers: ["Manila Solo"], lines: [] }
 
   for (const productId of soloProductIds) {
     quantities.set(
@@ -705,9 +705,9 @@ const PlaceOrder = () => {
     )
   }
 }
-    if (quantities.size === 0 || invalidCustomizedEntries) return { blockers: ["Varukorgen"], minutes: 0 }
+    if (quantities.size === 0 || invalidCustomizedEntries) return { blockers: ["Varukorgen"], lines: [] }
     const blockers = []
-    let minutes = 0
+    const lines = []
 
     for (const [productId, quantity] of quantities.entries()) {
       const product = food_list.find(item => item._id === productId)
@@ -715,9 +715,9 @@ const PlaceOrder = () => {
         Number(product.sameDayStock) < quantity) {
         blockers.push(product?.name || "Produkt")
       }
-      minutes = Math.max(minutes, preparationMinutes(product))
+      lines.push({product,quantity})
     }
-    return { blockers, minutes }
+    return { blockers, lines }
   }, [cartItems, customizedCartItems, food_list, invalidCustomizedEntries,
       hasManilaSolo, soloValid, hasOtherCartItems,
       manilaSolo?.mealId, manilaSolo?.dessertId, manilaSolo?.drinkId])
@@ -727,7 +727,9 @@ const PlaceOrder = () => {
   // ======================================================
   const [availabilityNow, setAvailabilityNow] = useState(() => new Date())
   useEffect(() => { const timer = setInterval(() => setAvailabilityNow(new Date()), 15000); return () => clearInterval(timer) }, [])
-  const sameDayAvailable = availability.blockers.length === 0 && slotFits(stockholmParts(availabilityNow).date, "22:00-23:00", availability.minutes, deliveryMethod, availabilityNow)
+  const eta = estimate(availability.lines,capacity || {},deliveryZone?.id)
+  const etaMinutes = deliveryMethod === "delivery" ? eta.delivery : eta.pickup
+  const sameDayAvailable = availability.blockers.length === 0 && eligibleSlots(stockholmParts(availabilityNow).date, etaMinutes, availabilityNow).length > 0
   useEffect(() => {
     if (isLargeOrder) {
       setFulfillmentType(
@@ -741,7 +743,7 @@ const PlaceOrder = () => {
   useEffect(() => {
     if (
       fulfillmentType === "same-day" &&
-      !sameDayAvailable && food_list.length > 0 && checkoutStep >= 2
+      capacity && !sameDayAvailable && food_list.length > 0 && checkoutStep === 2
     ) {
       setFulfillmentType(
         "next-day"
@@ -749,7 +751,7 @@ const PlaceOrder = () => {
     }
   }, [
     sameDayAvailable,
-    fulfillmentType, food_list.length, checkoutStep
+    fulfillmentType, food_list.length, checkoutStep, capacity
   ])
   // ======================================================
   // DATE HELPERS
@@ -803,39 +805,13 @@ const PlaceOrder = () => {
   // MONDAY - SUNDAY: 10:00 - 23:00
   // ======================================================
 
-  const getAvailableTimeSlots = () => {
-    const requestedDate = getRequestedDate()
-
-    if (!requestedDate) {
-      return []
-    }
-
-    // Same opening hours every day
-    return [
-      "10:00-11:00",
-      "11:00-12:00",
-      "12:00-13:00",
-      "13:00-14:00",
-      "14:00-15:00",
-      "15:00-16:00",
-      "16:00-17:00",
-      "17:00-18:00",
-      "18:00-19:00",
-      "19:00-20:00",
-      "20:00-21:00",
-      "21:00-22:00",
-      "22:00-23:00"
-    ]
-  }
+  const [asap, setAsap] = useState(true);
+  const availableTimeSlots = capacity ? eligibleSlots(getRequestedDate(),etaMinutes,availabilityNow) : [];
+  const firstSlot = availableTimeSlots[0] || '';
+  useEffect(() => { setAsap(true); setRequestedTime(''); }, [fulfillmentType, largeOrderDate, deliveryMethod]);
   useEffect(() => {
-    setRequestedTime("")
-  }, [
-    fulfillmentType,
-    largeOrderDate
-  ])
-  const availableTimeSlots = getAvailableTimeSlots().filter((slot) => {
-    return slotFits(getRequestedDate(), slot, availability.minutes, deliveryMethod, new Date())
-  })
+    if (asap && requestedTime !== firstSlot) setRequestedTime(firstSlot);
+  }, [asap, firstSlot, requestedTime]);
   const continueToContact = () => {
     if (!getRequestedDate()) {
       setStepError("Välj först ett datum.")
@@ -845,7 +821,7 @@ const PlaceOrder = () => {
       setStepError("Det valda datumet är inte tillgängligt.")
       return
     }
-    if (!requestedTime || !availableTimeSlots.includes(requestedTime)) {
+    if (!capacity || !requestedTime || !availableTimeSlots.includes(requestedTime)) {
       setStepError("Välj ett tillgängligt tidsintervall.")
       return
     }
@@ -1076,7 +1052,7 @@ const PlaceOrder = () => {
     // ==================================================
     // TIME CHECK
     // ==================================================
-    if (!requestedTime || !availableTimeSlots.includes(requestedTime)) {
+    if (!capacity || !requestedTime || !availableTimeSlots.includes(requestedTime)) {
       alert("Välj ett tillgängligt tidsintervall för din beställning.")
       setCheckoutStep(2)
       return
@@ -1308,7 +1284,7 @@ const PlaceOrder = () => {
   const canPay = subtotal > 0 &&
   !customizedCheckoutBlocked &&
   !soloCheckoutBlocked &&
-    !isLoading && Boolean(requestedTime) &&
+    !isLoading && Boolean(capacity) && Boolean(requestedTime) &&
     Boolean(getRequestedDate()) && availableTimeSlots.includes(requestedTime) &&
     (deliveryMethod !== "delivery" || (deliveryAddressComplete && Boolean(deliveryZone)))
 
@@ -1364,88 +1340,15 @@ const PlaceOrder = () => {
                 <label className={`mc-option ${deliveryMethod === "pickup" ? "selected" : ""}`}>
                   <input type="radio" name="deliveryMethod" value="pickup" checked={deliveryMethod === "pickup"} onChange={() => setDeliveryMethod("pickup")} />
                   <span className="mc-option-icon" aria-hidden="true">🏠</span>
-                  <span className="mc-option-text"><strong>Hämta själv</strong><small>Upphämtning i Frölunda · Gratis</small></span>
+                  <span className="mc-option-text"><strong>Hämta själv</strong><small>{capacity && availability.blockers.length === 0 && !isLargeOrder ? `Från ${eligibleSlots(stockholmParts(availabilityNow).date,eta.pickup,availabilityNow)[0]?.split("-")[0] || "senare"} · Gratis` : "Upphämtning i Frölunda · Gratis"}</small></span>
                   <span className="mc-option-check" aria-hidden="true">✓</span>
                 </label>
                 <label className={`mc-option ${deliveryMethod === "delivery" ? "selected" : ""}`}>
                   <input type="radio" name="deliveryMethod" value="delivery" checked={deliveryMethod === "delivery"} onChange={() => setDeliveryMethod("delivery")} />
                   <span className="mc-option-icon" aria-hidden="true">🚗</span>
-                  <span className="mc-option-text"><strong>Få hemleverans</strong><small>Leveransavgift beräknas utifrån adress</small></span>
+                  <span className="mc-option-text"><strong>Få hemleverans</strong><small>{deliveryZone && capacity && availability.blockers.length === 0 && !isLargeOrder && eligibleSlots(stockholmParts(availabilityNow).date,eta.delivery,availabilityNow)[0] ? `Från ${eligibleSlots(stockholmParts(availabilityNow).date,eta.delivery,availabilityNow)[0].split("-")[0]}` : "Tid och avgift efter postnummer"}</small></span>
                   <span className="mc-option-check" aria-hidden="true">✓</span>
                 </label>
-              </div>
-              <button type="button" className="mc-primary" disabled={subtotal <= 0 || customizedCheckoutBlocked || soloCheckoutBlocked} onClick={() => {
-          setStepError("");
-          trackCheckoutEvent("checkout_step", {
-            step_number: 2,
-            delivery_method: deliveryMethod
-          });
-          setCheckoutStep(2);
-        }}>
-                Fortsätt till datum och tid <span aria-hidden="true">→</span>
-              </button>
-            </section>
-          )}
-
-          {checkoutStep === 2 && (
-            <section aria-labelledby="mc-step2">
-              <span className="mc-eyebrow">Steg 2 av 3</span>
-              <h2 id="mc-step2">När passar det dig?</h2>
-              <p className="mc-muted">Välj dag och tidsintervall för {deliveryMethod === "pickup" ? "upphämtning" : "leverans"}.</p>
-              <div className="mc-date-options">
-                <label className={`mc-date-pill ${fulfillmentType === "same-day" ? "selected" : ""} ${(!sameDayAvailable || isLargeOrder || isTodayClosed) ? "disabled" : ""}`}>
-                  <input type="radio" name="fulfillmentType" value="same-day" checked={fulfillmentType === "same-day"} disabled={!sameDayAvailable || isLargeOrder || isTodayClosed} onChange={() => { setFulfillmentType("same-day"); setStepError("") }} />
-                  <strong>Idag</strong>
-                  <small>{isTodayClosed ? "Stängt" : !sameDayAvailable ? (availability.blockers.length ? "Lager räcker inte" : "Inga tider kvar") : isLargeOrder ? "Endast för mindre beställningar" : "Snabbast"}</small>
-                </label>
-                <label className={`mc-date-pill ${fulfillmentType === "next-day" ? "selected" : ""} ${(isLargeOrder || isTomorrowClosed) ? "disabled" : ""}`}>
-                  <input type="radio" name="fulfillmentType" value="next-day" checked={fulfillmentType === "next-day"} disabled={isLargeOrder || isTomorrowClosed} onChange={() => { setFulfillmentType("next-day"); setStepError("") }} />
-                  <strong>Imorgon</strong>
-                  <small>{isTomorrowClosed ? "Stängt" : isLargeOrder ? "Minst 48 timmar krävs" : "Nästa dag"}</small>
-                </label>
-                <label className={`mc-date-pill ${fulfillmentType === "large-order" ? "selected" : ""}`}>
-                  <input type="radio" name="fulfillmentType" value="large-order" checked={fulfillmentType === "large-order"} onChange={() => { setFulfillmentType("large-order"); setStepError("") }} />
-                  <strong>Annat datum</strong>
-                  <small>Minst 2 dagar framåt</small>
-                </label>
-              </div>
-              {availability.blockers.length > 0 && <p className="mc-hint">För idag räcker inte lagret för: {availability.blockers.join(", ")}. Välj ett kommande datum eller ändra varukorgen.</p>}
-              {availability.minutes > 0 && <p className="mc-hint">Beställningen behöver minst {availability.minutes} min förberedelse + 30 min betalningsmarginal{deliveryMethod === "delivery" ? " + 60 min leveransmarginal" : ""}.</p>}
-              {isLargeOrder && (
-                <p className="mc-hint">Din beställning innehåller {totalQuantity} produkter. Större beställningar behöver minst 48 timmars framförhållning.</p>
-              )}
-              {fulfillmentType === "large-order" && (
-                <div className="mc-field">
-                  <label htmlFor="mc-order-date">Datum</label>
-                  <input id="mc-order-date" type="date" value={largeOrderDate} min={getMinimumLargeOrderDate()} onChange={(e) => { setLargeOrderDate(e.target.value); setStepError("") }} />
-                  {isClosedDay(largeOrderDate) && <p className="mc-error" role="status">Stängt detta datum. Välj en annan dag.</p>}
-                </div>
-              )}
-              <div className="mc-field">
-                <label htmlFor="mc-order-time">Tidsintervall</label>
-                <select id="mc-order-time" value={requestedTime} disabled={!getRequestedDate() || availableTimeSlots.length === 0} onChange={(e) => { setRequestedTime(e.target.value); setStepError("") }}>
-                  <option value="">{!getRequestedDate() ? "Välj datum först" : isClosedDay(getRequestedDate()) ? "Stängt denna dag" : availableTimeSlots.length === 0 ? "Inga tider kvar" : "Välj en tid"}</option>
-                  {availableTimeSlots.map((slot) => <option key={slot} value={slot}>{prettyTime(slot)}</option>)}
-                </select>
-              </div>
-              {stepError && <p className="mc-error" role="alert">{stepError}</p>}
-              <div className="mc-actions">
-                <button type="button" className="mc-secondary" onClick={() => { setStepError(""); setCheckoutStep(1) }}>← Tillbaka</button>
-                <button type="button" className="mc-primary" onClick={continueToContact}>Fortsätt <span aria-hidden="true">→</span></button>
-              </div>
-            </section>
-          )}
-
-          {checkoutStep === 3 && (
-            <section aria-labelledby="mc-step3">
-              <span className="mc-eyebrow">Steg 3 av 3</span>
-              <h2 id="mc-step3">Nästan klart!</h2>
-              <p className="mc-muted">Fyll i dina uppgifter för orderbekräftelsen. Du behöver inget konto.</p>
-              <div className="mc-fields mc-two-columns">
-                <div className="mc-field"><label htmlFor="mc-first">Förnamn</label><input id="mc-first" type="text" name="firstName" placeholder="Förnamn" value={data.firstName} onChange={onChangeHandler} autoComplete="given-name" maxLength={MAX_FIRST_NAME_LENGTH} required /></div>
-                <div className="mc-field"><label htmlFor="mc-last">Efternamn</label><input id="mc-last" type="text" name="lastName" placeholder="Efternamn" value={data.lastName} onChange={onChangeHandler} autoComplete="family-name" maxLength={MAX_LAST_NAME_LENGTH} required /></div>
-                <div className="mc-field"><label htmlFor="mc-email">E-postadress</label><input id="mc-email" type="email" name="email" placeholder="namn@exempel.se" value={data.email} onChange={onChangeHandler} autoComplete="email" maxLength={MAX_EMAIL_LENGTH} required /></div>
-                <div className="mc-field"><label htmlFor="mc-phone">Telefonnummer</label><input id="mc-phone" type="tel" name="phone" placeholder="07X XXX XX XX" value={data.phone} onChange={onChangeHandler} autoComplete="tel" maxLength={MAX_PHONE_LENGTH} required /></div>
               </div>
               {deliveryMethod === "delivery" && (
                 <div className="mc-address">
@@ -1466,6 +1369,85 @@ const PlaceOrder = () => {
                   )}
                 </div>
               )}
+              {!capacity && <p role="status" className="mc-hint">Hämtar tillgängliga tider…</p>}
+              <button type="button" className="mc-primary" disabled={subtotal <= 0 || customizedCheckoutBlocked || soloCheckoutBlocked || !capacity || (deliveryMethod === "delivery" && (!deliveryAddressComplete || !deliveryZone))} onClick={() => {
+          setStepError("");
+          trackCheckoutEvent("checkout_step", {
+            step_number: 2,
+            delivery_method: deliveryMethod
+          });
+          setCheckoutStep(2);
+        }}>
+                Fortsätt till datum och tid <span aria-hidden="true">→</span>
+              </button>
+            </section>
+          )}
+
+          {checkoutStep === 2 && (
+            <section aria-labelledby="mc-step2">
+              <span className="mc-eyebrow">Steg 2 av 3</span>
+              <h2 id="mc-step2">När passar det dig?</h2>
+              <p className="mc-muted">{deliveryMethod === "pickup" ? "Avhämtning" : "Beräknad hemleverans"}</p>
+              <div className="mc-date-options">
+                <label className={`mc-date-pill ${fulfillmentType === "same-day" ? "selected" : ""} ${(!sameDayAvailable || isLargeOrder || isTodayClosed) ? "disabled" : ""}`}>
+                  <input type="radio" name="fulfillmentType" value="same-day" checked={fulfillmentType === "same-day"} disabled={!sameDayAvailable || isLargeOrder || isTodayClosed} onChange={() => { setFulfillmentType("same-day"); setStepError("") }} />
+                  <strong>Idag</strong>
+                  <small>{isTodayClosed ? "Stängt" : !sameDayAvailable ? (availability.blockers.length ? "Lager räcker inte" : "Inga tider kvar") : isLargeOrder ? "Endast för mindre beställningar" : "Snabbast"}</small>
+                </label>
+                <label className={`mc-date-pill ${fulfillmentType === "next-day" ? "selected" : ""} ${(isLargeOrder || isTomorrowClosed) ? "disabled" : ""}`}>
+                  <input type="radio" name="fulfillmentType" value="next-day" checked={fulfillmentType === "next-day"} disabled={isLargeOrder || isTomorrowClosed} onChange={() => { setFulfillmentType("next-day"); setStepError("") }} />
+                  <strong>Imorgon</strong>
+                  <small>{isTomorrowClosed ? "Stängt" : isLargeOrder ? "Minst 48 timmar krävs" : "Nästa dag"}</small>
+                </label>
+                <label className={`mc-date-pill ${fulfillmentType === "large-order" ? "selected" : ""}`}>
+                  <input type="radio" name="fulfillmentType" value="large-order" checked={fulfillmentType === "large-order"} onChange={() => { setFulfillmentType("large-order"); setStepError("") }} />
+                  <strong>Annat datum</strong>
+                  <small>Minst 2 dagar framåt</small>
+                </label>
+              </div>
+              {availability.blockers.length > 0 && <p className="mc-hint">För idag räcker inte lagret för: {availability.blockers.join(", ")}. Välj ett kommande datum eller ändra varukorgen.</p>}
+
+              {isLargeOrder && (
+                <p className="mc-hint">Din beställning innehåller {totalQuantity} produkter. Större beställningar behöver minst 48 timmars framförhållning.</p>
+              )}
+              {fulfillmentType === "large-order" && (
+                <div className="mc-field">
+                  <label htmlFor="mc-order-date">Datum</label>
+                  <input id="mc-order-date" type="date" value={largeOrderDate} min={getMinimumLargeOrderDate()} onChange={(e) => { setLargeOrderDate(e.target.value); setStepError("") }} />
+                  {isClosedDay(largeOrderDate) && <p className="mc-error" role="status">Stängt detta datum. Välj en annan dag.</p>}
+                </div>
+              )}
+              <div className="mc-field">
+                {!capacity ? <p role="status">Hämtar tillgängliga tider…</p> : <>
+                  <label><input type="radio" checked={asap} onChange={() => setAsap(true)} /> Så snart som möjligt {firstSlot && `· ${prettyTime(firstSlot)}`}</label>
+                  <label><input type="radio" checked={!asap} onChange={() => setAsap(false)} /> Välj tid</label>
+                  {!asap && <select id="mc-order-time" aria-label="Välj tid" value={requestedTime} disabled={!firstSlot} onChange={(e) => { setRequestedTime(e.target.value); setStepError("") }}>
+                    <option value="">Välj en tid</option>
+                    {availableTimeSlots.map(slot => <option key={slot} value={slot}>{prettyTime(slot)}</option>)}
+                  </select>}
+                  {!firstSlot && <p role="status">Inga tider för vald dag.</p>}
+                </>}
+              </div>
+              {stepError && <p className="mc-error" role="alert">{stepError}</p>}
+              <div className="mc-actions">
+                <button type="button" className="mc-secondary" onClick={() => { setStepError(""); setCheckoutStep(1) }}>← Tillbaka</button>
+                <button type="button" className="mc-primary" onClick={continueToContact}>Fortsätt <span aria-hidden="true">→</span></button>
+              </div>
+            </section>
+          )}
+
+          {checkoutStep === 3 && (
+            <section aria-labelledby="mc-step3">
+              <span className="mc-eyebrow">Steg 3 av 3</span>
+              <h2 id="mc-step3">Nästan klart!</h2>
+              <p className="mc-muted">Fyll i dina uppgifter för orderbekräftelsen. Du behöver inget konto.</p>
+              <div className="mc-fields mc-two-columns">
+                <div className="mc-field"><label htmlFor="mc-first">Förnamn</label><input id="mc-first" type="text" name="firstName" placeholder="Förnamn" value={data.firstName} onChange={onChangeHandler} autoComplete="given-name" maxLength={MAX_FIRST_NAME_LENGTH} required /></div>
+                <div className="mc-field"><label htmlFor="mc-last">Efternamn</label><input id="mc-last" type="text" name="lastName" placeholder="Efternamn" value={data.lastName} onChange={onChangeHandler} autoComplete="family-name" maxLength={MAX_LAST_NAME_LENGTH} required /></div>
+                <div className="mc-field"><label htmlFor="mc-email">E-postadress</label><input id="mc-email" type="email" name="email" placeholder="namn@exempel.se" value={data.email} onChange={onChangeHandler} autoComplete="email" maxLength={MAX_EMAIL_LENGTH} required /></div>
+                <div className="mc-field"><label htmlFor="mc-phone">Telefonnummer</label><input id="mc-phone" type="tel" name="phone" placeholder="07X XXX XX XX" value={data.phone} onChange={onChangeHandler} autoComplete="tel" maxLength={MAX_PHONE_LENGTH} required /></div>
+              </div>
+
               
 {!hasManilaSolo && (
   <div className="mc-field">
@@ -1597,7 +1579,7 @@ const PlaceOrder = () => {
           <div className="mc-summary-lines">
             <div><span>Leveranssätt</span><strong>{getDeliveryMethodLabel()}</strong></div>
             <div><span>Dag</span><strong>{getRequestedDate() || "Välj datum"}</strong></div>
-            <div><span>Tid</span><strong>{prettyTime(requestedTime)}</strong></div>
+            <div><span>Beräknad {deliveryMethod === "pickup" ? "avhämtning" : "leverans"}</span><strong>{prettyTime(requestedTime)}</strong></div>
           </div>
           <div className="mc-price-lines">
             <div><span>Varor (inkl. moms)</span><strong>{total.toFixed(2)} kr</strong></div>

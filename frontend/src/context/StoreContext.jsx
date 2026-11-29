@@ -190,6 +190,24 @@ const StoreContextProvider = (props) => {
         "http://localhost:4000";
 
 
+    const [capacity, setCapacity] = useState(null);
+    useEffect(() => {
+        let alive = true;
+        let busy = false;
+        const refresh = async () => {
+            if (busy) return;
+            busy = true;
+            try {
+                const response = await axios.get(`${url}/api/order/capacity`, {timeout: 5000});
+                if (alive) setCapacity(response.data?.success ? response.data.data : null);
+            } catch { if (alive) setCapacity(null); }
+            finally { busy = false; }
+        };
+        refresh();
+        const timer = setInterval(refresh, 15000);
+        return () => { alive = false; clearInterval(timer); };
+    }, [url]);
+
     // ==================================================
     // STATES
     // ==================================================
@@ -1318,6 +1336,7 @@ const contextValue = {
     loadCartData,
 
     // Backend URL
+    capacity,
     url,
 
     // Authentication
