@@ -4,6 +4,8 @@ import React, { useContext } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './Cart.css'
 import './CartCustomizations.css'
+import '../../components/CheckoutPresentation/CheckoutPresentation.css'
+import CheckoutIcon from '../../components/CheckoutPresentation/CheckoutIcon.jsx'
 import { StoreContext } from '../../context/StoreContext'
 import { getVisibleRegularCartEntries } from '../../context/cartIntegrity.js'
 
@@ -306,11 +308,20 @@ const Cart = () => {
   const count = [...quantities.values()].reduce((a,b) => a+b, 0)
   return (
     <div className="cart">
-      {count > 0 && <div role="status" style={{padding: '12px', border: '1px solid #d6d6d6', borderRadius: 8, marginBottom: 12}}>
-        <strong>{count >= 10 ? 'Större beställning – välj datum i kassan' : blockers.length ? 'Alla produkter kan inte levereras idag' : earliest ? `Avhämtning: ${earliest.replace('-', '–')}` : !capacity ? 'Tider visas i kassan' : 'Inga tider kvar för idag'}</strong>
-        {blockers.length > 0 && <p>Dagens lager räcker inte för: {blockers.map(({product}) => product?.name || 'Produkt').join(', ')}.</p>}
-        {!blockers.length && count < 10 && <p>Hemleverans: tid beräknas efter postnummer.</p>}
-      </div>}
+      {count > 0 && <section className="mc-cart-eta" aria-label="Beräknade tider">
+        <div className="mc-cart-eta-grid" role="status">
+          <div className="mc-cart-eta-item">
+            <span className="mc-option-icon"><CheckoutIcon type="bag" /></span>
+            <div><span>Avhämtning</span><strong>{count >= 10 || blockers.length ? 'Välj datum i kassan' : earliest ? `Idag ${earliest.replace('-', '–')}` : !capacity ? 'Tid visas i kassan' : 'Inga tider kvar idag'}</strong></div>
+          </div>
+          <div className="mc-cart-eta-item">
+            <span className="mc-option-icon"><CheckoutIcon type="truck" /></span>
+            <div><span>Hemleverans</span><strong>Tid efter postnummer</strong></div>
+          </div>
+        </div>
+        {count >= 10 && <p className="mc-cart-eta-note">Större beställning – välj datum i kassan.</p>}
+        {blockers.length > 0 && <p className="mc-cart-eta-note">Dagens lager räcker inte för: {blockers.map(({product}) => product?.name || 'Produkt').join(', ')}.</p>}
+      </section>}
 
 
       {/* ============================================== */}
