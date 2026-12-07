@@ -19,11 +19,88 @@ export const unitWork = p => {
   return 3;
 };
 export const travelMinutes = zone => ({__proto__:null, frolunda: 10, west: 15, central: 25, hisingen: 30, south: 25, east: 30, northeast: 35, 'partille-lerum': 40, lindome: 35, kungsbacka: 45, grabo: 50}[zone] ?? 50);
-export const timeSlots = (step = 15) => Array.from({length: 780/step}, (_, i) => {
-  const fmt = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
-  return `${fmt(600+i*step)}-${fmt(600+(i+1)*step)}`;
-});
-export const legacyTimeSlots = () => timeSlots(60);
+// ======================================================
+// MANILA CAFE - BUSINESS HOURS
+// ======================================================
+
+export const openingHours = date => {
+  if (typeof date !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+
+  const day = new Date(`${date}T12:00:00Z`);
+
+  if (!Number.isFinite(day.getTime()) ||
+      day.toISOString().slice(0,10) !== date) return null;
+
+  const weekday = day.getUTCDay();
+
+  if (weekday === 1) return null;
+
+  const weekend = weekday === 5 || weekday === 6;
+
+  return {
+    weekday,
+    open: weekend ? 720 : 600,
+    close: weekend ? 1440 : 1320,
+    firstSlot: weekday === 5 ? 760 : weekend ? 720 : 600
+  };
+};
+
+const addDays = (date, days) => {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate()+days);
+  return d.toISOString().slice(0,10);
+};
+
+export const nextOpenDate = date => {
+  let next = addDays(date,1);
+  while (!openingHours(next)) next = addDays(next,1);
+  return next;
+};
+
+const formatMinute = minute => {
+  const m = minute % 1440;
+  return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+};
+
+const buildSlots = (start,end,step) => {
+  const slots = [];
+
+  for (let m=start; m<end; m+=step) {
+    slots.push(
+      `${formatMinute(m)}-${formatMinute(Math.min(m+step,end))}`
+    );
+  }
+
+  return slots;
+};
+
+const fridaySlots = step => step === 60
+  ? ['12:40-13:40','13:40-14:00',...buildSlots(840,1440,step)]
+  : ['12:40-13:00',...buildSlots(780,1440,step)];
+
+export const timeSlots = (step=15,date) => {
+  if (![15,60].includes(step)) return [];
+
+  // Preserve historical intervals for database validation.
+  if (date === undefined) {
+    return [...new Set([
+      ...buildSlots(600,1440,step),
+      ...fridaySlots(step)
+    ])].sort();
+  }
+
+  const hours = openingHours(date);
+
+  if (!hours) return [];
+
+  if (hours.weekday === 5) return fridaySlots(step);
+
+  return buildSlots(hours.open,hours.close,step);
+};
+
+export const legacyTimeSlots = date => timeSlots(60,date);
+
 export const stockholmParts = (date = new Date()) => {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -51,12 +128,49 @@ export const estimate = (lines, capacity = {}, zone) => {
   const pickup = Math.max(prep, Math.ceil(work/staff)+5) + queue + number(capacity.extra, 0, 0, 240);
   return {pickup, delivery: pickup + travelMinutes(zone) + 5 + number(capacity.driverWait, 0, 0, 240) + number(capacity.driverQueue,0,0,240)};
 };
-export const slotFits = (date, slot, minutes, method, now = new Date()) => {
-  if (!date || !slot || !Number.isFinite(minutes) || minutes < 0) return false;
+export const slotFits = (date,slot,minutes,method,now=new Date()) => {
+  if (!date || !slot ||
+      !Number.isFinite(minutes) || minutes < 0) return false;
+
+  if (!timeSlots(15,date).includes(slot) &&
+      !legacyTimeSlots(date).includes(slot)) return false;
+
   const local = stockholmParts(now);
-  // Orders cannot start being prepared before opening on the current day.
-  const openOffset = local.time < '10:00:00' ? 600 - (Number(local.time.slice(0,2))*60 + Number(local.time.slice(3,5)) + Number(local.time.slice(6,8))/60) : 0;
-  const ready = stockholmParts(new Date(now.getTime() + (minutes + openOffset)*60000));
-  return `${date}T${slot.split('-')[0]}:00` >= `${ready.date}T${ready.time}`;
+  if (date < local.date) return false;
+
+  const [h,m,s] = local.time.split(':').map(Number);
+  const currentMinute = h*60 + m + s/60;
+  const [sh,sm] = slot.split('-')[0].split(':').map(Number);
+  const slotStart = sh*60 + sm;
+
+  let day = local.date;
+  let remaining = minutes;
+
+  while (day <= date) {
+    const hours = openingHours(day);
+
+    if (hours) {
+      const start = day === local.date
+        ? Math.max(hours.open,currentMinute)
+        : hours.open;
+
+      const end = day === date ? slotStart : hours.close;
+
+      if (start <= end) {
+        const available = end-start;
+        if (remaining <= available) return true;
+        remaining -= available;
+      }
+    }
+
+    if (day === date) break;
+    day = nextOpenDate(day);
+  }
+
+  return false;
 };
-export const eligibleSlots = (date, minutes, now = new Date()) => timeSlots().filter(slot => slotFits(date,slot,minutes,'pickup',now));
+
+export const eligibleSlots = (date,minutes,now=new Date()) =>
+  timeSlots(15,date).filter(
+    slot => slotFits(date,slot,minutes,'pickup',now)
+  );

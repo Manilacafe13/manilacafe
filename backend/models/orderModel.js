@@ -536,10 +536,12 @@ const orderSchema = new mongoose.Schema(
 /*
   Manila Café öppettider:
 
-  Måndag - söndag:
-  10:00 - 23:00
+  Måndag: Stängt
+  Tisdag - torsdag och söndag: 10:00 - 22:00
+  Fredag - lördag: 12:00 - 00:00
 
-  Samma tider gäller alla dagar.
+  Fredagens första bokningsbara intervall börjar 12:40.
+  Historiska tidsintervall behålls.
 
   Tillåtna tider kontrolleras även i
   orderController.js.

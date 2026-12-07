@@ -143,6 +143,17 @@ const Footer = () => {
           </div>
 
 
+          <div className="footer-contact-item">
+            <span className="footer-contact-label">Öppettider</span>
+            <div style={{ lineHeight: 1.8, fontSize: "13px" }}>
+              <div>Måndag: Stängt</div>
+              <div>Tisdag–torsdag: 10.00–22.00</div>
+              <div>Fredag–lördag: 12.00–00.00</div>
+              <div>Söndag: 10.00–22.00</div>
+              <small>Förbeställningar dygnet runt.</small>
+            </div>
+          </div>
+
           <div className="footer-contact-note">
 
             <span>

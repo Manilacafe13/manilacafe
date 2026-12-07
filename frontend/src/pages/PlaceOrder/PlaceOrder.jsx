@@ -1,4 +1,4 @@
-import { estimate, eligibleSlots, stockholmParts } from '../../context/availability.js'
+import { estimate, eligibleSlots, stockholmParts, openingHours, nextOpenDate } from '../../context/availability.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js';
 import React, {
   useContext,
@@ -765,7 +765,11 @@ const PlaceOrder = () => {
     return date.toISOString().slice(0, 10)
   }
   const getTodayDate = () => dateAfter(0)
-  const getTomorrowDate = () => dateAfter(1)
+  const getTomorrowDate = () => nextOpenDate(getTodayDate())
+
+  const nextDayLabel = getTomorrowDate() === dateAfter(1)
+    ? "Imorgon"
+    : "Tisdag"
   const getMinimumLargeOrderDate = () => dateAfter(2)
   // ======================================================
   // REQUESTED DATE
@@ -786,9 +790,7 @@ const PlaceOrder = () => {
   // ======================================================
   // CLOSED DAY HELPERS
   // ======================================================
-  const isClosedDay = () => {
-    return false
-  }
+  const isClosedDay = date => !openingHours(date)
 
   const isTodayClosed = isClosedDay(getTodayDate())
   const isTomorrowClosed = isClosedDay(getTomorrowDate())
@@ -804,7 +806,7 @@ const PlaceOrder = () => {
   }, [fulfillmentType, isLargeOrder, isTomorrowClosed, isTodayClosed, sameDayAvailable])
   // ======================================================
   // OPENING HOURS / AVAILABLE TIME SLOTS
-  // MONDAY - SUNDAY: 10:00 - 23:00
+  // MON CLOSED | TUE-THU & SUN 10-22 | FRI-SAT 12-00
   // ======================================================
 
   const [asap, setAsap] = useState(true);
@@ -842,9 +844,9 @@ const PlaceOrder = () => {
     if (
       fulfillmentType === "next-day"
     ) {
-      return "Imorgon"
+      return nextDayLabel
     }
-    return "Större beställning"
+    return isLargeOrder ? "Större beställning" : "Annat datum"
   }
   // ======================================================
   // DELIVERY METHOD LABEL
@@ -1021,7 +1023,7 @@ const PlaceOrder = () => {
       !sameDayAvailable
     ) {
       alert(
-        "Alla produkter i din beställning finns inte tillgängliga idag. Välj imorgon istället."
+        "Alla produkter i din beställning finns inte tillgängliga idag. Välj nästa tillgängliga dag istället."
       )
       return
     }
@@ -1287,7 +1289,7 @@ const PlaceOrder = () => {
   const showTodayEstimate = capacity && !availability.blockers.length && !isLargeOrder && !isTodayClosed
   const pickupPreview = showTodayEstimate ? eligibleSlots(todayKey, eta.pickup, availabilityNow)[0] : null
   const deliveryPreview = showTodayEstimate && deliveryZone ? eligibleSlots(todayKey, eta.delivery, availabilityNow)[0] : null
-  const dateLabel = fulfillmentType === "same-day" ? "Idag" : fulfillmentType === "next-day" ? "Imorgon" : getRequestedDate()
+  const dateLabel = fulfillmentType === "same-day" ? "Idag" : fulfillmentType === "next-day" ? nextDayLabel : getRequestedDate()
   const hasSelectedTime = checkoutStep >= 2 && capacity && availableTimeSlots.includes(requestedTime)
   const canPay = subtotal > 0 &&
   !customizedCheckoutBlocked &&
@@ -1398,7 +1400,7 @@ const PlaceOrder = () => {
                 </label>
                 <label className={`mc-date-pill ${fulfillmentType === "next-day" ? "selected" : ""} ${(isLargeOrder || isTomorrowClosed) ? "disabled" : ""}`}>
                   <input type="radio" name="fulfillmentType" value="next-day" checked={fulfillmentType === "next-day"} disabled={isLargeOrder || isTomorrowClosed} onChange={() => { setFulfillmentType("next-day"); setStepError("") }} />
-                  <strong>Imorgon</strong>
+                  <strong>{nextDayLabel}</strong>
                   <small>{isTomorrowClosed ? "Stängt" : isLargeOrder ? "Minst 48 timmar krävs" : "Nästa dag"}</small>
                 </label>
                 <label className={`mc-date-pill ${fulfillmentType === "large-order" ? "selected" : ""}`}>

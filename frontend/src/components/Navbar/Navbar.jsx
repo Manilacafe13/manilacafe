@@ -1,5 +1,6 @@
 import React, { useContext, useState } from 'react'
 import './Navbar.css'
+import { openingHours, stockholmParts } from '../../context/availability.js'
 import { assets } from '../../assets/assets'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { StoreContext } from '../../context/StoreContext'
@@ -16,6 +17,25 @@ const paymentOptions = [
 ]
 
 const Navbar = ({ setShowLogin }) => {
+  const [businessNow, setBusinessNow] = useState(() => new Date())
+
+  React.useEffect(() => {
+    const timer = setInterval(() => setBusinessNow(new Date()), 15000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const local = stockholmParts(businessNow)
+  const hours = openingHours(local.date)
+  const [hour, minute] = local.time.split(':').map(Number)
+  const currentMinute = hour * 60 + minute
+
+  const businessOpen = Boolean(
+    hours && currentMinute >= hours.open &&
+    currentMinute < hours.close
+  )
+
+  const closingLabel = hours?.close === 1440 ? "00.00" : "22.00"
+
   const [menu, setMenu] = useState('home')
   const [showProfileMenu, setShowProfileMenu] = useState(false)
 
@@ -86,6 +106,30 @@ const Navbar = ({ setShowLogin }) => {
         <div className="delivery-area-pickup">
           📍 Avhämtning i Västra Frölunda
         </div>
+      </div>
+
+      <div style={{
+        textAlign: "center",
+        padding: "8px 12px",
+        fontSize: "13px",
+        lineHeight: 1.5
+      }}>
+        <strong style={{
+          color: businessOpen ? "#15803d" : "#b91c1c"
+        }}>
+          {businessOpen ? "● Öppet nu" : "● Stängt just nu"}
+        </strong>
+        {" · "}
+        {businessOpen
+          ? `Stänger ${closingLabel}`
+          : "Förbeställ gärna"}
+        {" · "}
+        <a href="#footer" onClick={event => {
+          event.preventDefault()
+          goToSection("footer", "contact-us")
+        }}>
+          Öppettider
+        </a>
       </div>
 
       {/* Betalningsbanner */}

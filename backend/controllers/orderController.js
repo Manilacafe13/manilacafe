@@ -1,4 +1,4 @@
-import { estimate, slotFits, timeSlots, legacyTimeSlots } from "../utils/availability.js";
+import { estimate, slotFits, timeSlots, legacyTimeSlots, nextOpenDate } from "../utils/availability.js";
 import settingsModel from "../models/kitchenCapacityModel.js";
 import { kitchenCapacity } from "../utils/kitchenCapacity.js";
 import orderModel from "../models/orderModel.js";
@@ -700,11 +700,12 @@ const ALLOWED_DELIVERY_METHODS = [
 
 // ======================================================
 // OPENING HOURS / ALLOWED TIME SLOTS
-// MONDAY - SUNDAY: 10:00 - 23:00
+// MON CLOSED | TUE-THU & SUN 10-22 | FRI-SAT 12-00
 // ======================================================
 
 const getSwedenDateFromStoredOrder = date => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date));
-const getAllowedTimeSlotsForDate = () => [...timeSlots(), ...legacyTimeSlots()];
+const getAllowedTimeSlotsForDate = date =>
+  date ? [...timeSlots(15,date), ...legacyTimeSlots(date)] : [];
 const getKitchenCapacity = async (req,res) => {
   try { res.set('Cache-Control','no-store'); return res.json({success:true,data:await kitchenCapacity()}); }
   catch { return res.status(503).json({success:false,message:'Kunde inte beräkna väntetid.'}); }
@@ -1951,7 +1952,7 @@ const placeOrder = async (req, res) => {
 
     const today = getSwedenDateString(0);
 
-    const tomorrow = getSwedenDateString(1);
+    const tomorrow = nextOpenDate(today);
 
     const minimumLargeOrderDate =
 
@@ -1995,7 +1996,7 @@ const placeOrder = async (req, res) => {
 
         message:
 
-          "Beställning för imorgon måste ha morgondagens datum."
+          "Välj nästa tillgängliga beställningsdag."
 
       });
 
