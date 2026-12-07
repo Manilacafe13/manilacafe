@@ -1347,12 +1347,12 @@ const PlaceOrder = () => {
                 <label className={`mc-option ${deliveryMethod === "pickup" ? "selected" : ""}`}>
                   <input type="radio" name="deliveryMethod" value="pickup" checked={deliveryMethod === "pickup"} onChange={() => setDeliveryMethod("pickup")} />
                   <span className="mc-option-icon"><CheckoutIcon type="bag" /></span>
-                  <span className="mc-option-text"><strong>Avhämtning</strong><small>Frölunda · Gratis</small>{pickupPreview && <span className="mc-option-eta">Idag {prettyTime(pickupPreview)}</span>}</span>
+                  <span className="mc-option-text"><strong>Avhämtning</strong><small>Frölunda · Gratis</small></span>
                 </label>
                 <label className={`mc-option ${deliveryMethod === "delivery" ? "selected" : ""}`}>
                   <input type="radio" name="deliveryMethod" value="delivery" checked={deliveryMethod === "delivery"} onChange={() => setDeliveryMethod("delivery")} />
                   <span className="mc-option-icon"><CheckoutIcon type="truck" /></span>
-                  <span className="mc-option-text"><strong>Hemleverans</strong><small>{deliveryZone ? (deliveryFee === 0 ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Tid och pris efter postnummer"}</small>{deliveryPreview && <span className="mc-option-eta">Idag {prettyTime(deliveryPreview)}</span>}</span>
+                  <span className="mc-option-text"><strong>Hemleverans</strong><small>{deliveryZone ? (deliveryFee === 0 ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Pris efter postnummer"}</small></span>
                 </label>
               </div>
               {deliveryMethod === "delivery" && (
@@ -1391,12 +1391,12 @@ const PlaceOrder = () => {
           {checkoutStep === 2 && (
             <section aria-labelledby="mc-step2">
               <h2 id="mc-step2">{deliveryMethod === "pickup" ? "När vill du hämta?" : "När vill du få din leverans?"}</h2>
-              <p className="mc-muted">{deliveryMethod === "pickup" ? "Välj dag och avhämtningstid." : "Välj dag och beräknad leveranstid."}</p>
+              <p className="mc-muted">{deliveryMethod === "pickup" ? "Välj dag och avhämtningstid." : "Välj dag och leveranstid."}</p>
               <div className="mc-date-options">
                 <label className={`mc-date-pill ${fulfillmentType === "same-day" ? "selected" : ""} ${(!sameDayAvailable || isLargeOrder || isTodayClosed) ? "disabled" : ""}`}>
                   <input type="radio" name="fulfillmentType" value="same-day" checked={fulfillmentType === "same-day"} disabled={!sameDayAvailable || isLargeOrder || isTodayClosed} onChange={() => { setFulfillmentType("same-day"); setStepError("") }} />
                   <strong>Idag</strong>
-                  <small>{isTodayClosed ? "Stängt" : !sameDayAvailable ? (availability.blockers.length ? "Lager räcker inte" : "Inga tider kvar") : isLargeOrder ? "Endast för mindre beställningar" : "Snabbast"}</small>
+                  <small>{isTodayClosed ? "Stängt" : !sameDayAvailable ? (availability.blockers.length ? "Lager räcker inte" : "Ej tillgängligt") : isLargeOrder ? "Endast för mindre beställningar" : "Snabbast"}</small>
                 </label>
                 <label className={`mc-date-pill ${fulfillmentType === "next-day" ? "selected" : ""} ${(isLargeOrder || isTomorrowClosed) ? "disabled" : ""}`}>
                   <input type="radio" name="fulfillmentType" value="next-day" checked={fulfillmentType === "next-day"} disabled={isLargeOrder || isTomorrowClosed} onChange={() => { setFulfillmentType("next-day"); setStepError("") }} />
@@ -1427,7 +1427,7 @@ const PlaceOrder = () => {
                   <label className={`mc-option mc-time-option ${firstSlot ? "mc-time-has-eta" : ""} ${asap ? "selected" : ""}`}>
                     <input type="radio" name="mc-time-mode" value="asap" checked={asap} onChange={() => setAsap(true)} />
                     <span className="mc-option-icon"><CheckoutIcon type="clock" /></span>
-                    <span className="mc-option-text"><strong>{fulfillmentType === "same-day" ? "Så snart som möjligt" : "Tidigaste tid"}</strong><small>{firstSlot ? "Beräknad tid" : "Ingen tid tillgänglig"}</small></span>
+                    <span className="mc-option-text"><strong>{fulfillmentType === "same-day" ? "Så snart som möjligt" : "Tidigaste tid"}</strong></span>
                     {firstSlot && <span className="mc-option-eta">{prettyTime(firstSlot)}</span>}
                   </label>
                   <label className={`mc-option mc-time-option ${!asap ? "selected" : ""}`}>
@@ -1596,7 +1596,7 @@ const PlaceOrder = () => {
             <span className="mc-option-icon"><CheckoutIcon type={deliveryMethod === "pickup" ? "bag" : "truck"} /></span>
             <div><span className="mc-summary-method">{getDeliveryMethodLabel()}</span>
               <strong>{hasSelectedTime ? `${dateLabel} · ${prettyTime(requestedTime)}` : "Tid väljs i kassan"}</strong>
-              {hasSelectedTime && <small>Beräknad tid</small>}
+
             </div>
           </div>
           <div className="mc-price-lines">
