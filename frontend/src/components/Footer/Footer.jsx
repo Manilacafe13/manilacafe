@@ -1,3 +1,4 @@
+import { businessHoursRows } from '../../context/availability.js';
 import React from 'react'
 import './Footer.css'
 import { assets } from '../../assets/assets'
@@ -146,10 +147,11 @@ const Footer = () => {
           <div className="footer-contact-item">
             <span className="footer-contact-label">Öppettider</span>
             <div style={{ lineHeight: 1.8, fontSize: "13px" }}>
-              <div>Måndag: Stängt</div>
-              <div>Tisdag–torsdag: 10.00–22.00</div>
-              <div>Fredag–lördag: 12.00–00.00</div>
-              <div>Söndag: 10.00–22.00</div>
+              {businessHoursRows().map(row => (
+                <div key={row.days}>
+                  {row.days}: {row.hours}
+                </div>
+              ))}
               <small>Förbeställningar dygnet runt.</small>
             </div>
           </div>

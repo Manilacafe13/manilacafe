@@ -174,3 +174,55 @@ export const eligibleSlots = (date,minutes,now=new Date()) =>
   timeSlots(15,date).filter(
     slot => slotFits(date,slot,minutes,'pickup',now)
   );
+
+// Shared opening status for all customer-facing services.
+export const isBusinessOpen = (now = new Date()) => {
+  const local = stockholmParts(now);
+  const hours = openingHours(local.date);
+  if (!hours) return false;
+
+  const [h,m,s] = local.time.split(':').map(Number);
+  const minute = h*60 + m + s/60;
+
+  return minute >= hours.open && minute < hours.close;
+};
+
+// Generate display hours directly from the weekly schedule.
+export const businessHoursRows = () => {
+  const names = [
+    'Måndag', 'Tisdag', 'Onsdag', 'Torsdag',
+    'Fredag', 'Lördag', 'Söndag'
+  ];
+
+  // A fixed Monday-to-Sunday reference week.
+  const monday = '2026-12-07';
+  const groups = [];
+
+  names.forEach((name, index) => {
+    const hours = openingHours(addDays(monday, index));
+
+    const label = hours
+      ? `${formatMinute(hours.open)}–${formatMinute(hours.close)}`
+      : 'Stängt';
+
+    const last = groups[groups.length - 1];
+
+    if (last && last.hours === label) {
+      last.end = name;
+    } else {
+      groups.push({ start: name, end: name, hours: label });
+    }
+  });
+
+  return groups.map(group => ({
+    days: group.start === group.end
+      ? group.start
+      : `${group.start}–${group.end.toLowerCase()}`,
+    hours: group.hours
+  }));
+};
+
+export const businessHoursText = () =>
+  businessHoursRows()
+    .map(row => `${row.days}: ${row.hours}`)
+    .join('; ');

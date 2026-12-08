@@ -4,6 +4,11 @@
  */
 import express from 'express';
 import crypto from 'node:crypto';
+import {
+  stockholmParts,
+  isBusinessOpen,
+  businessHoursText
+} from '../utils/availability.js';
 
 const CATEGORIES = Object.freeze({
   order: 'Beställning', delivery: 'Leverans', pickup: 'Avhämtning', payment: 'Betalning',
@@ -17,19 +22,17 @@ const norm = v => String(v || '').toLocaleLowerCase('sv-SE').trim();
 const sha256 = v => crypto.createHash('sha256').update(v).digest('hex');
 const newToken = () => crypto.randomBytes(32).toString('hex');
 
-function stockholmParts(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(date);
-  const o = Object.fromEntries(parts.map(p => [p.type, p.value]));
-  return { minutes: Number(o.hour) * 60 + Number(o.minute), day: `${o.year}-${o.month}-${o.day}` };
-}
+
 export function chatAvailability(date = new Date()) {
-  const { minutes, day } = stockholmParts(date);
-  return { isOpen: minutes >= 600 && minutes < 1380, timezone: 'Europe/Stockholm',
-    hours: 'Alla dagar 10.00–23.00', localDate: day,
-    offlineMessage: 'Tack för ditt meddelande! 💜 Vår livechatt är stängd just nu. Vi återkommer så snart vi kan under våra öppettider, alla dagar 10.00–23.00.' };
+  const local = stockholmParts(date);
+
+  return {
+    isOpen: isBusinessOpen(date),
+    timezone: 'Europe/Stockholm',
+    hours: businessHoursText(),
+    localDate: local.date,
+    offlineMessage: 'Tack för ditt meddelande! 💜 Vår livechatt är stängd just nu. Vi återkommer så snart vi kan under våra öppettider.'
+  };
 }
 
 export function chatAutoAnswer(message) {
@@ -55,7 +58,7 @@ export function chatAutoAnswer(message) {
   if (/hämta|avhämtning|adress|var finns|mandolingatan|sittplats|äta hos er|bord/.test(q))
     return answer('Avhämtning sker på Mandolingatan 13 i Västra Frölunda. 📍 Vi har inga sittplatser – endast avhämtning och leverans. Du väljer alternativ i kassan.', 'pickup', false);
   if (/öppet|öppettid|när stänger|vilken tid/.test(q))
-    return answer('Vi har öppet alla dagar kl. 10.00–23.00. 💜 Aktuella alternativ för beställning och avhämtning finns i kassan.', 'other', false);
+    return answer(`Våra öppettider är: ${businessHoursText()}. 💜 Aktuella beställningstider finns i kassan.`, 'other', false);
   if (/meny|ube|sago|turon|pancit|adobo|sinigang|rekommender|vegetari|pris på|kostar/.test(q))
     return answer('Du hittar aktuellt utbud, priser och produktbeskrivningar på manilacafe.se. 🍰 Berätta gärna vad du gillar, eller skriv vilken produkt du undrar över!', 'menu', false);
   if (/beställ|order|köpa|förbeställ|boka/.test(q))
@@ -207,7 +210,7 @@ export function makeChatRouter({ mongoose, staffAuth }) {
     if (!validId(req.params.id)) return res.status(404).json({ error: 'Inte hittad' });
     const text = clean(req.body?.text, 1000);
     if (!text) return res.status(400).json({ error: 'Skriv ett meddelande.' });
-    if (!chatAvailability().isOpen) return res.status(409).json({ error: 'Livechatten öppnar kl. 10.00. Svara då.' });
+    if (!chatAvailability().isOpen) return res.status(409).json({ error: 'Livechatten är stängd just nu. Svara under ordinarie öppettider.' });
     const doc = await Chat.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Inte hittad' });
     if (doc.archivedAt || doc.status === 'closed') return res.status(409).json({ error: 'Öppna ärendet innan du svarar.' });

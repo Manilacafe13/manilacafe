@@ -102,7 +102,7 @@ export default function ManilaChat() {
     localStorage.removeItem(STORAGE); setSession(null); setMessages([]); setStatus('bot'); setDraft(''); setError('');
   }
   const isOpen = availability?.isOpen;
-  const title = availability === null ? 'Kontrollerar öppettider' : isOpen ? 'Chatt öppen • 10–23' : 'Stängt • lämna meddelande';
+  const title = availability === null ? 'Kontrollerar öppettider' : isOpen ? 'Chatt öppen' : 'Stängt • lämna meddelande';
 
   return <div className="manila-chat-v2-root">
     <button className="mc2-launch" type="button" onClick={() => setExpanded(x => !x)}
@@ -116,7 +116,7 @@ export default function ManilaChat() {
       </header>
       {!session ? <div className="mc2-prechat">
         <div className="mc2-intro"><strong>{availability === null ? 'Välkommen 💜' : isOpen ? 'Hej, hur kan vi hjälpa dig? 💜' : 'Lämna ett meddelande 💜'}</strong>
-          <p>{isOpen ? 'Vi hjälper dig med din beställning, leverans eller frågor om menyn.' : 'Livechatten är öppen alla dagar 10.00–23.00. Skriv till oss så återkommer vi under öppettiderna.'}</p>
+          <p>{availability === null ? 'Vi kontrollerar våra öppettider.' : isOpen ? 'Vi hjälper dig med din beställning, leverans eller frågor om menyn.' : 'Livechatten är stängd just nu. Skriv till oss så återkommer vi under våra öppettider.'}</p>
         </div>
         <form onSubmit={begin} className="mc2-form">
           <label>Namn <span>*</span><input required minLength={2} maxLength={80} autoComplete="name" placeholder="Ditt namn" value={customer.name} onChange={e => setCustomer(p => ({ ...p, name: e.target.value }))} /></label>
@@ -128,7 +128,7 @@ export default function ManilaChat() {
           <button type="submit" disabled={busy || availability === null} className="mc2-primary">{busy ? 'Skickar...' : isOpen ? 'Starta konversation' : 'Skicka meddelande'}</button>
         </form>
       </div> : <>
-        {!isOpen && availability && <p className="mc2-offline-banner">🌙 Livechatten är stängd. Vi svarar när vi är tillbaka, alla dagar 10.00–23.00.</p>}
+        {!isOpen && availability && <p className="mc2-offline-banner">🌙 Livechatten är stängd. Vi svarar under våra öppettider.</p>}
         <div className="mc2-messages" role="log" aria-live="polite">
           {(messages || []).map((m, i) => <div key={m._id || i} className={'mc2-message mc2-' + m.role}><span>{m.role === 'customer' ? 'Du' : m.role === 'staff' ? 'Manila Café' : 'Automatiskt svar'}</span><p>{m.text}</p></div>)}
           <div ref={endRef} />

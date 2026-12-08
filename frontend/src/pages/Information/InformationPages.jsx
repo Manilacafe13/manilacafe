@@ -237,12 +237,11 @@ export const DeliveryPage = () => {
           datum och tidsintervall.
         </p>
 
-        <ul>
-          <li>10:00–16:00</li>
-          <li>10:00–17:00</li>
-          <li>10:00–18:00</li>
-          <li>10:00–19:00</li>
-        </ul>
+        <p>
+          Tillgängliga tider beräknas automatiskt utifrån
+          våra öppettider, din beställning och aktuell kapacitet.
+          Du ser de tider som går att boka direkt i kassan.
+        </p>
       </section>
 
 
