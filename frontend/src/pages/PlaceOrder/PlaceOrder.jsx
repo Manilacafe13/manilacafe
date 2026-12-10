@@ -1,4 +1,4 @@
-import { estimate, eligibleSlots, stockholmParts, openingHours, nextOpenDate } from '../../context/availability.js'
+import { estimate, eligibleSlots, stockholmParts, openingHours, nextOpenDate, bookingLeadHours, minimumBookingDate, bookingSelectionError } from '../../context/availability.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js';
 import React, {
   useContext,
@@ -730,20 +730,20 @@ const PlaceOrder = () => {
   const [availabilityNow, setAvailabilityNow] = useState(() => new Date())
   useEffect(() => { const timer = setInterval(() => setAvailabilityNow(new Date()), 15000); return () => clearInterval(timer) }, [])
   const eta = estimate(availability.lines,capacity || {},deliveryZone?.id)
+  const bigSizeLeadHours = bookingLeadHours(availability.lines, isLargeOrder)
   const etaMinutes = deliveryMethod === "delivery" ? eta.delivery : eta.pickup
-  const sameDayAvailable = availability.blockers.length === 0 && eligibleSlots(stockholmParts(availabilityNow).date, etaMinutes, availabilityNow).length > 0
+  const sameDayAvailable = availability.blockers.length === 0 && eligibleSlots(stockholmParts(availabilityNow).date, etaMinutes, availabilityNow, bigSizeLeadHours).length > 0
   useEffect(() => {
-    if (isLargeOrder) {
-      setFulfillmentType(
-        "large-order"
-      )
+    if (isLargeOrder || bigSizeLeadHours > 0) {
+      setFulfillmentType("large-order")
     }
-  }, [isLargeOrder])
+  }, [isLargeOrder, bigSizeLeadHours])
   // ======================================================
   // FALL BACK IF SAME-DAY BECOMES UNAVAILABLE
   // ======================================================
   useEffect(() => {
     if (
+      bigSizeLeadHours === 0 && !isLargeOrder &&
       fulfillmentType === "same-day" &&
       capacity && !sameDayAvailable && food_list.length > 0 && checkoutStep === 2
     ) {
@@ -752,7 +752,7 @@ const PlaceOrder = () => {
       )
     }
   }, [
-    sameDayAvailable,
+    sameDayAvailable, bigSizeLeadHours, isLargeOrder,
     fulfillmentType, food_list.length, checkoutStep, capacity
   ])
   // ======================================================
@@ -770,7 +770,7 @@ const PlaceOrder = () => {
   const nextDayLabel = getTomorrowDate() === dateAfter(1)
     ? "Imorgon"
     : "Tisdag"
-  const getMinimumLargeOrderDate = () => dateAfter(2)
+  const getMinimumLargeOrderDate = () => minimumBookingDate(bigSizeLeadHours, availabilityNow)
   // ======================================================
   // REQUESTED DATE
   // ======================================================
@@ -797,28 +797,38 @@ const PlaceOrder = () => {
 
   // Avoid starting on a disabled "tomorrow" choice when we're closed.
   useEffect(() => {
-    if (isLargeOrder) return
+    if (isLargeOrder || bigSizeLeadHours > 0) return
     if (fulfillmentType === "next-day" && isTomorrowClosed) {
       setFulfillmentType(sameDayAvailable && !isTodayClosed ? "same-day" : "large-order")
     } else if (fulfillmentType === "same-day" && isTodayClosed) {
       setFulfillmentType(isTomorrowClosed ? "large-order" : "next-day")
     }
-  }, [fulfillmentType, isLargeOrder, isTomorrowClosed, isTodayClosed, sameDayAvailable])
+  }, [fulfillmentType, isLargeOrder, bigSizeLeadHours, isTomorrowClosed, isTodayClosed, sameDayAvailable])
   // ======================================================
   // OPENING HOURS / AVAILABLE TIME SLOTS
   // MON CLOSED | TUE-THU & SUN 10-22 | FRI-SAT 12-00
   // ======================================================
 
   const [asap, setAsap] = useState(true);
-  const availableTimeSlots = capacity ? eligibleSlots(getRequestedDate(),etaMinutes,availabilityNow) : [];
+  const selectedBookingDate = getRequestedDate();
+  const bookingDateAllowed = Boolean(selectedBookingDate) &&
+    (bigSizeLeadHours === 0 || fulfillmentType === "large-order") &&
+    (fulfillmentType !== "large-order" || selectedBookingDate >= getMinimumLargeOrderDate());
+  const availableTimeSlots = capacity && bookingDateAllowed
+    ? eligibleSlots(selectedBookingDate,etaMinutes,availabilityNow, bigSizeLeadHours) : [];
   const firstSlot = availableTimeSlots[0] || '';
   useEffect(() => { setAsap(true); setRequestedTime(''); }, [fulfillmentType, largeOrderDate, deliveryMethod]);
   useEffect(() => {
     if (asap && requestedTime !== firstSlot) setRequestedTime(firstSlot);
-  }, [asap, firstSlot, requestedTime]);
+    else if (!asap && requestedTime && !availableTimeSlots.includes(requestedTime)) setRequestedTime('');
+  }, [asap, firstSlot, requestedTime, availableTimeSlots]);
   const continueToContact = () => {
     if (!getRequestedDate()) {
       setStepError("Välj först ett datum.")
+      return
+    }
+    if (!bookingDateAllowed) {
+      setStepError("Välj ett senare datum som uppfyller förbeställningstiden.")
       return
     }
     if (isClosedDay(getRequestedDate())) {
@@ -1044,7 +1054,7 @@ const PlaceOrder = () => {
         getMinimumLargeOrderDate()
       ) {
         alert(
-          "Större beställningar måste göras minst 48 timmar i förväg."
+          bigSizeLeadHours > 0 ? `Big Size måste beställas minst ${bigSizeLeadHours} timmar i förväg.` : "Större beställningar måste göras minst 48 timmar i förväg."
         )
         return
       }
@@ -1056,6 +1066,12 @@ const PlaceOrder = () => {
     // ==================================================
     // TIME CHECK
     // ==================================================
+    const bookingError = bookingSelectionError(getRequestedDate(), requestedTime, fulfillmentType, bigSizeLeadHours, new Date())
+    if (bookingError) {
+      alert(bookingError)
+      setCheckoutStep(2)
+      return
+    }
     if (!capacity || !requestedTime || !availableTimeSlots.includes(requestedTime)) {
       alert("Välj ett tillgängligt tidsintervall för din beställning.")
       setCheckoutStep(2)
@@ -1287,8 +1303,8 @@ const PlaceOrder = () => {
   const prettyTime = (time) => time ? time.replace("-", "–") : "Inte vald"
   const todayKey = stockholmParts(availabilityNow).date
   const showTodayEstimate = capacity && !availability.blockers.length && !isLargeOrder && !isTodayClosed
-  const pickupPreview = showTodayEstimate ? eligibleSlots(todayKey, eta.pickup, availabilityNow)[0] : null
-  const deliveryPreview = showTodayEstimate && deliveryZone ? eligibleSlots(todayKey, eta.delivery, availabilityNow)[0] : null
+  const pickupPreview = showTodayEstimate ? eligibleSlots(todayKey, eta.pickup, availabilityNow, bigSizeLeadHours)[0] : null
+  const deliveryPreview = showTodayEstimate && deliveryZone ? eligibleSlots(todayKey, eta.delivery, availabilityNow, bigSizeLeadHours)[0] : null
   const dateLabel = fulfillmentType === "same-day" ? "Idag" : fulfillmentType === "next-day" ? nextDayLabel : getRequestedDate()
   const hasSelectedTime = checkoutStep >= 2 && capacity && availableTimeSlots.includes(requestedTime)
   const canPay = subtotal > 0 &&
@@ -1392,7 +1408,7 @@ const PlaceOrder = () => {
             <section aria-labelledby="mc-step2">
               <h2 id="mc-step2">{deliveryMethod === "pickup" ? "När vill du hämta?" : "När vill du få din leverans?"}</h2>
               <p className="mc-muted">{deliveryMethod === "pickup" ? "Välj dag och avhämtningstid." : "Välj dag och leveranstid."}</p>
-              <div className="mc-date-options">
+              {bigSizeLeadHours === 0 && <div className="mc-date-options">
                 <label className={`mc-date-pill ${fulfillmentType === "same-day" ? "selected" : ""} ${(!sameDayAvailable || isLargeOrder || isTodayClosed) ? "disabled" : ""}`}>
                   <input type="radio" name="fulfillmentType" value="same-day" checked={fulfillmentType === "same-day"} disabled={!sameDayAvailable || isLargeOrder || isTodayClosed} onChange={() => { setFulfillmentType("same-day"); setStepError("") }} />
                   <strong>Idag</strong>
@@ -1408,17 +1424,19 @@ const PlaceOrder = () => {
                   <strong>Annat datum</strong>
                   <small>Minst 2 dagar framåt</small>
                 </label>
-              </div>
-              {availability.blockers.length > 0 && <p className="mc-hint">För idag räcker inte lagret för: {availability.blockers.join(", ")}. Välj ett kommande datum eller ändra varukorgen.</p>}
+              </div>}
+              {bigSizeLeadHours > 0 && <p className="mc-hint">Big Size: beställ minst {bigSizeLeadHours} timmar i förväg. Välj ett datum och en tillgänglig tid.</p>}
+              {bigSizeLeadHours === 0 && availability.blockers.length > 0 && <p className="mc-hint">För idag räcker inte lagret för: {availability.blockers.join(", ")}. Välj ett kommande datum eller ändra varukorgen.</p>}
 
-              {isLargeOrder && (
+              {isLargeOrder && bigSizeLeadHours === 0 && (
                 <p className="mc-hint">Din beställning innehåller {totalQuantity} produkter. Större beställningar behöver minst 48 timmars framförhållning.</p>
               )}
               {fulfillmentType === "large-order" && (
                 <div className="mc-field">
-                  <label htmlFor="mc-order-date">Datum</label>
+                  <label htmlFor="mc-order-date">{bigSizeLeadHours > 0 ? "Önskat evenemangsdatum" : "Datum"}</label>
                   <input id="mc-order-date" type="date" value={largeOrderDate} min={getMinimumLargeOrderDate()} onChange={(e) => { setLargeOrderDate(e.target.value); setStepError("") }} />
-                  {isClosedDay(largeOrderDate) && <p className="mc-error" role="status">Stängt detta datum. Välj en annan dag.</p>}
+                  {largeOrderDate && largeOrderDate < getMinimumLargeOrderDate() && <p className="mc-error" role="status">För tidigt datum. Välj ett senare datum.</p>}
+                  {largeOrderDate && isClosedDay(largeOrderDate) && <p className="mc-error" role="status">Stängt detta datum. Välj en annan dag.</p>}
                 </div>
               )}
               <fieldset className="mc-time-options">
@@ -1442,7 +1460,7 @@ const PlaceOrder = () => {
                       {availableTimeSlots.map(slot => <option key={slot} value={slot}>{prettyTime(slot)}</option>)}
                     </select>
                   </div>}
-                  {!firstSlot && <p role="status" className="mc-time-message">Inga tider för vald dag.</p>}
+                  {!firstSlot && <p role="status" className="mc-time-message">{!selectedBookingDate ? "Välj först ett datum." : "Inga tider för vald dag. Välj ett senare datum."}</p>}
                 </>}
               </fieldset>
               {stepError && <p className="mc-error" role="alert">{stepError}</p>}

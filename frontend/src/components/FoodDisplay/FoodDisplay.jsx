@@ -30,6 +30,7 @@ const FoodDisplay = ({
 
   const isMeals = type === "meals"
   const isDrinks = type === "drinks"
+  const isBigSize = type === "big-size"
 
   const normalizedCategory = normalizeText(category)
 
@@ -46,6 +47,15 @@ const FoodDisplay = ({
   const filteredFoods = food_list.filter((item) => {
 
     const itemCategory = normalizeText(item.category)
+
+    if (isBigSize) {
+      return itemCategory === "big size"
+    }
+
+    // Big Size has its own exclusive section.
+    if (itemCategory === "big size") {
+      return false
+    }
 
     // MATRÄTTER
     if (isMeals) {
@@ -97,6 +107,16 @@ const FoodDisplay = ({
   // ======================================================
 
   const sections = {
+    "big-size": {
+      id: "big-size-display",
+      className: "food-display-big-size",
+      eyebrow: "MANILA CAFÉ · CELEBRATIONS",
+      title: "Big Size",
+      description:
+        "Stora smaker för stora tillfällen. Upptäck våra filippinska favoriter i större format – perfekta för födelsedagar, fester och familjesammankomster.",
+      empty:
+        "Våra Big Size-produkter kommer snart."
+    },
     desserts: {
       id: "food-display",
       className: "food-display-desserts",
@@ -133,6 +153,10 @@ const FoodDisplay = ({
     sections[type] || sections.desserts
 
   const titleId = `${currentSection.id}-title`
+
+  if (isBigSize && filteredFoods.length === 0) {
+    return null
+  }
 
   // ======================================================
   // HIDE EMPTY MEALS SECTION

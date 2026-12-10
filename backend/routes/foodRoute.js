@@ -13,6 +13,7 @@ import fs from "fs";
 
 import authMiddleware from "../middleware/auth.js";
 import adminAuth from "../middleware/adminAuth.js";
+import { updateBigSize } from "../controllers/bigSizeController.js";
 import updateFoodImage from "../controllers/updateFoodImage.js";
 import updateFoodGallery from "../controllers/updateFoodGallery.js";
 
@@ -252,5 +253,7 @@ foodRouter.post(
 // ======================================================
 // EXPORT
 // ======================================================
+
+foodRouter.post("/big-size", authMiddleware, adminAuth, updateBigSize);
 
 export default foodRouter;

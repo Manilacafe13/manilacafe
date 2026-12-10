@@ -92,6 +92,8 @@ const App = () => {
               element={<ProductPage />}
             />
 
+            <Route path="/big-size/:slug" element={<ProductPage />} />
+
             <Route
               path="/matratt/:slug"
               element={<ProductPage />}

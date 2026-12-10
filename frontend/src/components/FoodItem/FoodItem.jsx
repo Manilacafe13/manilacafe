@@ -442,9 +442,11 @@ const FoodItem = ({
     }
 
     const productPath =
-        category === "Maträtter"
-            ? `/matratt/${createSlug(name)}`
-            : `/dessert/${createSlug(name)}`
+        String(category || '').trim().toLowerCase() === 'big size'
+            ? `/big-size/${createSlug(name)}`
+            : category === "Maträtter"
+                ? `/matratt/${createSlug(name)}`
+                : `/dessert/${createSlug(name)}`
 
     // ======================================================
     // JSX

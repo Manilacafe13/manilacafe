@@ -40,6 +40,11 @@ const Navbar = ({ setShowLogin }) => {
   const [showProfileMenu, setShowProfileMenu] = useState(false)
 
   const { cartItems = {}, customizedCartItems = {}, food_list = [], manilaSolo, token, signOut } = useContext(StoreContext)
+  const hasBigSize = food_list.some(
+    item => String(item.category || '')
+      .trim().toLowerCase() === 'big size'
+  )
+
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -211,6 +216,18 @@ const Navbar = ({ setShowLogin }) => {
           >
             Meny
           </button>
+
+          {hasBigSize && (
+            <button
+              type="button"
+              onClick={() =>
+                goToSection('big-size-display', 'big-size')
+              }
+              className={menu === 'big-size' ? 'active' : ''}
+            >
+              Big Size
+            </button>
+          )}
 
           <button
             type="button"

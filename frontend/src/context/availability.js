@@ -128,12 +128,58 @@ export const estimate = (lines, capacity = {}, zone) => {
   const pickup = Math.max(prep, Math.ceil(work/staff)+5) + queue + number(capacity.extra, 0, 0, 240);
   return {pickup, delivery: pickup + travelMinutes(zone) + 5 + number(capacity.driverWait, 0, 0, 240) + number(capacity.driverQueue,0,0,240)};
 };
-export const slotFits = (date,slot,minutes,method,now=new Date()) => {
+// Real elapsed hours, separate from kitchen minutes during opening hours.
+export const requiredLeadHours = lines => (lines || []).reduce((max, {product}) => {
+  if (String(product?.category || '').trim().toLowerCase() !== 'big size') return max;
+  const raw = product.bigSize?.leadHours;
+  const hours = Number(raw);
+  return Math.max(max, Number.isInteger(hours) && hours >= 24 && hours <= 168 ? hours : 48);
+}, 0);
+
+export const leadTimeFits = (date, slot, hours, now = new Date()) => {
+  if (!Number.isFinite(hours) || hours < 0) return false;
+  if (hours === 0) return true;
+  if (!openingHours(date) || typeof slot !== 'string' || !/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(slot)) return false;
+  // All selectable slots are outside the DST transition hours. Convert the
+  // absolute earliest instant to Stockholm local time before comparing.
+  const earliest = stockholmParts(new Date(Math.ceil((now.getTime() + hours * 3600000)/1000)*1000));
+  return `${date}T${slot.slice(0,5)}:00` >= `${earliest.date}T${earliest.time}`;
+};
+
+// Only Big Size adds a real elapsed notice requirement. Preserve ordinary orders.
+export const bookingLeadHours = (lines, largeQuantity = false) => {
+  const hours = requiredLeadHours(lines);
+  return hours > 0 && largeQuantity ? Math.max(hours, 48) : hours;
+};
+
+export const minimumBookingDate = (leadHours, now = new Date()) =>
+  leadHours > 0
+    ? stockholmParts(new Date(now.getTime() + leadHours * 3600000)).date
+    : addDays(stockholmParts(now).date, 2);
+
+export const bookingSelectionError = (date, slot, fulfillmentType, leadHours, now = new Date()) => {
+  if (leadHours > 0 && fulfillmentType !== 'large-order') {
+    return 'Big Size måste förbeställas. Välj ett datum och en tillgänglig tid.';
+  }
+  if (fulfillmentType === 'large-order' && date < minimumBookingDate(leadHours, now)) {
+    return leadHours > 0
+      ? `Big Size måste beställas minst ${leadHours} timmar i förväg.`
+      : 'Större beställningar måste göras minst 48 timmar i förskott.';
+  }
+  if (leadHours > 0 && !leadTimeFits(date, slot, leadHours, now)) {
+    return `Big Size måste beställas minst ${leadHours} timmar i förväg. Välj en senare tid.`;
+  }
+  return null;
+};
+
+export const slotFits = (date,slot,minutes,method,now=new Date(),leadHours=0) => {
   if (!date || !slot ||
       !Number.isFinite(minutes) || minutes < 0) return false;
 
   if (!timeSlots(15,date).includes(slot) &&
       !legacyTimeSlots(date).includes(slot)) return false;
+
+  if (!leadTimeFits(date,slot,leadHours,now)) return false;
 
   const local = stockholmParts(now);
   if (date < local.date) return false;
@@ -170,9 +216,9 @@ export const slotFits = (date,slot,minutes,method,now=new Date()) => {
   return false;
 };
 
-export const eligibleSlots = (date,minutes,now=new Date()) =>
+export const eligibleSlots = (date,minutes,now=new Date(),leadHours=0) =>
   timeSlots(15,date).filter(
-    slot => slotFits(date,slot,minutes,'pickup',now)
+    slot => slotFits(date,slot,minutes,'pickup',now,leadHours)
   );
 
 // Shared opening status for all customer-facing services.

@@ -69,7 +69,14 @@ const customizationSchema = new mongoose.Schema({
   }
 }, { _id: false });
 
+const bigSizeSchema = new mongoose.Schema({
+  leadHours: { type: Number, required: true, min: 24, max: 168, validate: Number.isInteger },
+  servings: { type: String, trim: true, maxlength: 60, default: "" },
+  size: { type: String, trim: true, maxlength: 60, default: "" }
+}, { _id: false });
+
 const foodSchema = new mongoose.Schema({
+  bigSize: { type: bigSizeSchema, default: undefined },
   name: {
     type: String,
     required: true,

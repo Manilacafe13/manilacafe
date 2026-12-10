@@ -40,6 +40,9 @@ const Add = ({ url }) => {
       description: "",
       price: "",
       category: "Maträtter",
+      bigSizeLeadHours: 48,
+      bigSizeServings: "",
+      bigSizeSize: "",
       sameDayStock: 0
     })
 
@@ -300,11 +303,13 @@ const Add = ({ url }) => {
         sameDayStock
       )
 
+      if (data.category === "Big Size") {
+        formData.append("bigSizeLeadHours", data.bigSizeLeadHours)
+        formData.append("bigSizeServings", data.bigSizeServings)
+        formData.append("bigSizeSize", data.bigSizeSize)
+      }
 
-      formData.append(
-        "image",
-        image
-      )
+      formData.append("image", image)
 
 
       // ==================================================
@@ -346,6 +351,9 @@ const Add = ({ url }) => {
           description: "",
           price: "",
           category: "Maträtter",
+      bigSizeLeadHours: 48,
+      bigSizeServings: "",
+      bigSizeSize: "",
           sameDayStock: 0
         })
 
@@ -554,6 +562,10 @@ const Add = ({ url }) => {
       <option value="Sago">Sago</option>
     </optgroup>
 
+    <optgroup label="Big Size">
+      <option value="Big Size">Big Size</option>
+    </optgroup>
+
     <optgroup label="Drycker">
       <option value="Coffee">Coffee</option>
       <option value="Kalla dryck">Kalla dryck</option>
@@ -623,6 +635,22 @@ const Add = ({ url }) => {
         {/* ============================================== */}
         {/* BUTTON */}
         {/* ============================================== */}
+
+        {data.category === "Big Size" && (
+          <fieldset className="add-big-size" style={{display:'grid', gap:12, padding:16, border:'1px solid #d6c6e8', borderRadius:12}}>
+            <legend>Big Size – förbeställning</legend>
+            <label className="flex-col">Minsta framförhållning (timmar)
+              <input type="number" min="24" max="168" step="1" required name="bigSizeLeadHours" value={data.bigSizeLeadHours} onChange={onChangeHandler} />
+            </label>
+            <small>24 timmar = ett dygn. Tillagningstid hanteras separat.</small>
+            <label className="flex-col">Portionsantal (valfritt)
+              <input name="bigSizeServings" maxLength={60} placeholder="T.ex. 8–12 personer" value={data.bigSizeServings} onChange={onChangeHandler} />
+            </label>
+            <label className="flex-col">Storlek (valfritt)
+              <input name="bigSizeSize" maxLength={60} placeholder="T.ex. 24 cm" value={data.bigSizeSize} onChange={onChangeHandler} />
+            </label>
+          </fieldset>
+        )}
 
         <button
           type="submit"

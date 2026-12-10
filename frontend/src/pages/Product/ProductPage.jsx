@@ -213,18 +213,20 @@ const ProductPage = () => {
   const isMealRoute =
     location.pathname.startsWith("/matratt/")
 
+  const isBigSizeRoute = location.pathname.startsWith("/big-size/")
+
   const productBasePath =
-    isMealRoute
+    isBigSizeRoute ? "big-size" : isMealRoute
       ? "matratt"
       : "dessert"
 
   const productType =
-    isMealRoute
+    isBigSizeRoute ? "Big Size-produkt" : isMealRoute
       ? "maträtt"
       : "dessert"
 
   const productTypePlural =
-    isMealRoute
+    isBigSizeRoute ? "Big Size-produkter" : isMealRoute
       ? "maträtter"
       : "desserter"
 
@@ -242,10 +244,10 @@ const ProductPage = () => {
       const matchesSlug =
         createSlug(item.name) === slug
 
-      const matchesType =
-        isMealRoute
-          ? item.category === "Maträtter"
-          : item.category !== "Maträtter"
+      const bigSize = String(item.category || '').trim().toLowerCase() === 'big size'
+      const matchesType = isBigSizeRoute ? bigSize : !bigSize && (
+        isMealRoute ? item.category === "Maträtter" : item.category !== "Maträtter"
+      )
 
       return matchesSlug && matchesType
     })

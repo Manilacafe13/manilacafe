@@ -9,6 +9,7 @@ import React, {
 import './List.css'
 import './ListCustomizations.css'
 import ProductGalleryEditor from '../../components/ProductGalleryEditor/ProductGalleryEditor'
+import BigSizeSettings from '../../components/BigSizeSettings/BigSizeSettings'
 import axios from "axios"
 import { toast } from "react-toastify"
 
@@ -1005,6 +1006,10 @@ const List = () => {
                 {/mango\s*float/i.test(item.name || '') && <small>Rekommenderad tid: 5 tim (300 min).</small>}
               </div>
 
+
+              {String(item.category || '').trim().toLowerCase() === 'big size' && (
+                <BigSizeSettings key={item._id} product={item} url={url} onSaved={saved => setList(prev => prev.map(p => p._id === saved._id ? {...p, bigSize:saved.bigSize} : p))} />
+              )}
 
               {/* RECEPT OCH PRODUKTÅTGÄRDER */}
               <div className="list-item-actions">

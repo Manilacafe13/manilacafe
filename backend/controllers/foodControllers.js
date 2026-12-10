@@ -1,5 +1,6 @@
 import { uploadProductImageToR2, deleteProductImageFromR2 } from "../utils/r2Images.js";
 import foodModel from "../models/foodmodel.js";
+import { isBigSize, normalizeBigSize } from "../utils/bigSize.js";
 import { attachProductStickers } from "./productStickerController.js";
 import mongoose from "mongoose";
 import fs from "fs";
@@ -578,6 +579,20 @@ const addFood = async (
     // UPLOAD IMAGE TO R2
     // ==================================================
 
+    let bigSize;
+    if (isBigSize({ category })) {
+      try {
+        bigSize = normalizeBigSize({
+          leadHours: req.body.bigSizeLeadHours,
+          servings: req.body.bigSizeServings,
+          size: req.body.bigSizeSize
+        });
+      } catch (error) {
+        removeLocalFile(req.file.path);
+        return res.status(400).json({ success: false, message: error.message });
+      }
+    }
+
     const uploadResult = await uploadProductImageToR2(req.file.path);
     r2ImageKey = uploadResult.public_id;
 
@@ -610,9 +625,8 @@ const addFood = async (
           uploadResult.secure_url,
 
         sameDayStock,
-
-        customizations
-
+        customizations,
+        ...(bigSize ? { bigSize } : {})
       });
 
 

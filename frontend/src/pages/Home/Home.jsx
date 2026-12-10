@@ -85,6 +85,8 @@ const Home = () => {
         type="drinks"
       />
 
+      <FoodDisplay type="big-size" />
+
 
       {/* ============================================== */}
       {/* SEO / DISCOVERY */}

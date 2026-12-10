@@ -1,4 +1,4 @@
-import { estimate, slotFits, timeSlots, legacyTimeSlots, nextOpenDate } from "../utils/availability.js";
+import { estimate, slotFits, timeSlots, legacyTimeSlots, nextOpenDate, bookingLeadHours, bookingSelectionError } from "../utils/availability.js";
 import settingsModel from "../models/kitchenCapacityModel.js";
 import { kitchenCapacity } from "../utils/kitchenCapacity.js";
 import orderModel from "../models/orderModel.js";
@@ -1954,9 +1954,6 @@ const placeOrder = async (req, res) => {
 
     const tomorrow = nextOpenDate(today);
 
-    const minimumLargeOrderDate =
-
-      getSwedenDateString(2);
 
 
 
@@ -2004,25 +2001,7 @@ const placeOrder = async (req, res) => {
 
 
 
-    if (
 
-      fulfillmentType === "large-order" &&
-
-      requestedDate < minimumLargeOrderDate
-
-    ) {
-
-      return res.status(400).json({
-
-        success: false,
-
-        message:
-
-          "Större beställningar måste göras minst 48 timmar i förskott."
-
-      });
-
-    }
 
 
 
@@ -2391,11 +2370,19 @@ if (bundles !== undefined) {
       });
     }
 
-    // Validate preparation lead time before payment, using server time and catalogue values.
+    // Big Size notice comes only from verified catalogue products, never the request.
+    const bookingLines = Array.from(quantitiesByProduct, ([id, quantity]) => ({product: productMap.get(id), quantity}));
+    const bigSizeLeadHours = bookingLeadHours(bookingLines, totalQuantity >= LARGE_ORDER_LIMIT);
     const capacity = await kitchenCapacity();
-    const eta = estimate(Array.from(quantitiesByProduct, ([id, quantity]) => ({product: productMap.get(id), quantity})), capacity, deliveryZone?.id);
+    const bookingNow = new Date();
+    const bookingError = bookingSelectionError(requestedDate, requestedTime, fulfillmentType, bigSizeLeadHours, bookingNow);
+    if (bookingError) {
+      return res.status(bigSizeLeadHours > 0 ? 409 : 400).json({ success: false, message: bookingError });
+    }
+    // Preserve independent kitchen and delivery ETA validation before payment.
+    const eta = estimate(bookingLines, capacity, deliveryZone?.id);
     const prepMinutes = deliveryMethod === "delivery" ? eta.delivery : eta.pickup;
-    if (!slotFits(requestedDate, requestedTime, prepMinutes, deliveryMethod)) {
+    if (!slotFits(requestedDate, requestedTime, prepMinutes, deliveryMethod, bookingNow, bigSizeLeadHours)) {
       return res.status(409).json({ success: false, message: "Vald tid är för tidig. Välj ett senare tidsintervall." });
     }
 
