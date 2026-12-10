@@ -1,3 +1,4 @@
+import ProductStickers from "../ProductStickers/ProductStickers.jsx";
 import ProductAvailability from "./ProductAvailability.jsx"
 import React, { useContext, useState } from 'react'
 import './FoodItem.css'
@@ -458,7 +459,8 @@ const FoodItem = ({
 
             {/* PRODUCT IMAGE */}
 
-            <div className="food-item-img-container">
+            <div className="food-item-img-container mc-sticker-host">
+                <ProductStickers stickers={product?.productStickers} />
 
                 <FoodImageCarousel
                     images={carouselImages}

@@ -21,6 +21,7 @@ import {
 
 import Add from './pages/Add/Add'
 import List from './pages/List/List'
+import Stickers from './pages/Stickers/Stickers'
 import ImageMigration from './pages/ImageMigration/ImageMigration'
 import Orders from './pages/Orders/Orders'
 import Login from './pages/Login/Login'
@@ -362,7 +363,11 @@ const App = () => {
 
             {/* PRODUCT LIST */}
 
+            <Route path="/stickers" element={<Stickers url={url} />} />
+
+
             <Route
+
               path="/list"
               element={
                 <List url={url} />

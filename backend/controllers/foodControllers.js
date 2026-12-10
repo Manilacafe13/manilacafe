@@ -1,5 +1,6 @@
 import { uploadProductImageToR2, deleteProductImageFromR2 } from "../utils/r2Images.js";
 import foodModel from "../models/foodmodel.js";
+import { attachProductStickers } from "./productStickerController.js";
 import mongoose from "mongoose";
 import fs from "fs";
 import cloudinary from "../config/cloudinary.js";
@@ -713,7 +714,7 @@ const listFood = async (
         foods.length,
 
       data:
-        foods
+        await attachProductStickers(foods)
 
     });
 

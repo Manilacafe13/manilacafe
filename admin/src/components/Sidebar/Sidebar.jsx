@@ -21,6 +21,11 @@ const Sidebar = () => {
           <p>Produkter</p>
         </NavLink>
 
+        <NavLink to='/stickers' className="sidebar-option">
+          <span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:'center',fontSize:20}}>🏷️</span>
+          <p>Produktstickers</p>
+        </NavLink>
+
         <NavLink to='/orders' className="sidebar-option">
           <img src={assets.order_icon} alt="" />
           <p>Beställningar</p>

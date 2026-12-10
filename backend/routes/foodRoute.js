@@ -17,7 +17,15 @@ import updateFoodImage from "../controllers/updateFoodImage.js";
 import updateFoodGallery from "../controllers/updateFoodGallery.js";
 
 
+import { listStickers, saveSticker, removeSticker, saveStickerSettings } from "../controllers/productStickerController.js";
+
 const foodRouter = express.Router();
+
+// Product sticker management — existing authenticated admin middleware.
+foodRouter.get("/stickers/admin", authMiddleware, adminAuth, listStickers);
+foodRouter.post("/stickers/save", authMiddleware, adminAuth, saveSticker);
+foodRouter.post("/stickers/remove", authMiddleware, adminAuth, removeSticker);
+foodRouter.post("/stickers/settings", authMiddleware, adminAuth, saveStickerSettings);
 
 
 // ======================================================

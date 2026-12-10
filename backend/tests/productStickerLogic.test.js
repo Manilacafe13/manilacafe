@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeSticker, normalizeSettings, decorateProducts, isActive } from '../utils/productStickerLogic.js';
+const A='aaaaaaaaaaaaaaaaaaaaaaaa', B='bbbbbbbbbbbbbbbbbbbbbbbb';
+const sample={label:'Krämig',icon:'',background:'#EBDDFB',color:'#7137A1',position:'left',size:'normal',enabled:true,priority:10,productIds:[A],startsAt:null,endsAt:null};
+const products=[{_id:A,price:65},{_id:B,price:80}];
+test('validates input and deduplicates assignments',()=>{assert.deepEqual(normalizeSticker({...sample,productIds:[A,A.toUpperCase()]}).productIds,[A]);for(const patch of [{label:''},{color:'url(evil)'},{priority:-1},{productIds:[{}]},{enabled:'true'},{endsAt:'bad'},{startsAt:'2026-12-10T00:00:00.000Z',endsAt:'2026-12-09T00:00:00.000Z'}])assert.throws(()=>normalizeSticker({...sample,...patch}));});
+test('manual product targeting, stable priorities and limit',()=>{const result=decorateProducts(products,[{...sample,_id:'2',priority:20},{...sample,_id:'1',priority:1,productIds:[A,B]}],{enabled:true,maxVisible:1});assert.equal(result[0].productStickers[0]._id,'1');assert.equal(result[1].productStickers[0]._id,'1');assert.equal(result[0].price,65);assert.equal(result[0].productStickers[0].productIds,undefined);assert.equal(products[0].productStickers,undefined);});
+test('disabled, scheduled, expired and global off',()=>{const now=new Date('2026-12-09T12:00:00.000Z');assert.equal(isActive({...sample,enabled:false},now),false);assert.equal(isActive({...sample,startsAt:'2026-12-10T00:00:00.000Z'},now),false);assert.equal(isActive({...sample,endsAt:now},now),false);assert.deepEqual(decorateProducts(products,[sample],{enabled:false,maxVisible:2},now)[0].productStickers,[]);assert.throws(()=>normalizeSettings({enabled:true,maxVisible:5}));});

@@ -1,3 +1,4 @@
+import ProductStickers from "../../components/ProductStickers/ProductStickers.jsx";
 import ProductAvailability from "../../components/FoodItem/ProductAvailability.jsx"
 import React, { useContext, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
@@ -939,7 +940,8 @@ const ProductPage = () => {
 
         {/* IMAGE */}
 
-        <div className="product-page-image-wrapper">
+        <div className="product-page-image-wrapper mc-sticker-host">
+          <ProductStickers stickers={product.productStickers} />
 
           <img
             src={imageUrl}
