@@ -91,20 +91,12 @@ export const menu_list = [
         menu_image: menu_10
     },
     {
-        menu_name: "Fruit Cup",
-        menu_image: menu_3
-    },
-    {
         menu_name: "Ube cake",
         menu_image: menu_8
     },
     {
         menu_name: "Turon",
         menu_image: menu_5
-    },
-    {
-        menu_name: "Pandesal",
-        menu_image: menu_18
     },
     {
         menu_name: "Taho",
