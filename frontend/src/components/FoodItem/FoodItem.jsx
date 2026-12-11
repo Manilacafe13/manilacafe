@@ -112,7 +112,7 @@ const productDetails = {
 
     // HALO-HALO OCH SAGO
     'halo-halo': {
-        ingredients: 'Krossad is, sötad mjölk, gelé, sötade bönor, nata de coco, majs, jordgubbar och ube-glass.',
+        ingredients: 'Krossad is, sötad mjölk, gelé, sötade bönor, nata de coco, majs, corn flakes och ube-glass.',
         allergens: 'Innehåller MJÖLK om mjölk och ube-glass används enligt receptet. Kontrollera gelé, glass och samtliga övriga tillbehör för ytterligare allergener.',
         extra: 'Filippinsk isdessert med flera tillbehör.',
         portion: { contents: 'En portion krossad is med mjölk, frukt, gelé, bönor, majs och ube-glass.', serving: 'Serveras kall och bör avnjutas direkt efter tillredning.' }
