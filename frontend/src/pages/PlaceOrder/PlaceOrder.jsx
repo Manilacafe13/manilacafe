@@ -675,11 +675,6 @@ const PlaceOrder = () => {
     return normalCount + customCount + (hasManilaSolo ? 3 : 0)
   }, [cartItems, customizedCartItems,hasManilaSolo])
   // ======================================================
-  // LARGE ORDER
-  // ======================================================
-  const isLargeOrder =
-    totalQuantity >= 10
-  // ======================================================
   // SAME-DAY STOCK CHECK
   // ======================================================
   const availability = useMemo(() => {
@@ -725,25 +720,25 @@ const PlaceOrder = () => {
       manilaSolo?.mealId, manilaSolo?.dessertId, manilaSolo?.drinkId])
 
   // ======================================================
-  // FORCE LARGE ORDER FOR 10+ PRODUCTS
+  // DYNAMIC ETA AND PRODUCT-SPECIFIC LEAD TIME
   // ======================================================
   const [availabilityNow, setAvailabilityNow] = useState(() => new Date())
   useEffect(() => { const timer = setInterval(() => setAvailabilityNow(new Date()), 15000); return () => clearInterval(timer) }, [])
   const eta = estimate(availability.lines,capacity || {},deliveryZone?.id)
-  const bigSizeLeadHours = bookingLeadHours(availability.lines, isLargeOrder)
+  const bigSizeLeadHours = bookingLeadHours(availability.lines)
   const etaMinutes = deliveryMethod === "delivery" ? eta.delivery : eta.pickup
   const sameDayAvailable = availability.blockers.length === 0 && eligibleSlots(stockholmParts(availabilityNow).date, etaMinutes, availabilityNow, bigSizeLeadHours).length > 0
   useEffect(() => {
-    if (isLargeOrder || bigSizeLeadHours > 0) {
+    if (bigSizeLeadHours > 0) {
       setFulfillmentType("large-order")
     }
-  }, [isLargeOrder, bigSizeLeadHours])
+  }, [bigSizeLeadHours])
   // ======================================================
   // FALL BACK IF SAME-DAY BECOMES UNAVAILABLE
   // ======================================================
   useEffect(() => {
     if (
-      bigSizeLeadHours === 0 && !isLargeOrder &&
+      bigSizeLeadHours === 0 &&
       fulfillmentType === "same-day" &&
       capacity && !sameDayAvailable && food_list.length > 0 && checkoutStep === 2
     ) {
@@ -752,7 +747,7 @@ const PlaceOrder = () => {
       )
     }
   }, [
-    sameDayAvailable, bigSizeLeadHours, isLargeOrder,
+    sameDayAvailable, bigSizeLeadHours,
     fulfillmentType, food_list.length, checkoutStep, capacity
   ])
   // ======================================================
@@ -797,13 +792,13 @@ const PlaceOrder = () => {
 
   // Avoid starting on a disabled "tomorrow" choice when we're closed.
   useEffect(() => {
-    if (isLargeOrder || bigSizeLeadHours > 0) return
+    if (bigSizeLeadHours > 0) return
     if (fulfillmentType === "next-day" && isTomorrowClosed) {
       setFulfillmentType(sameDayAvailable && !isTodayClosed ? "same-day" : "large-order")
     } else if (fulfillmentType === "same-day" && isTodayClosed) {
       setFulfillmentType(isTomorrowClosed ? "large-order" : "next-day")
     }
-  }, [fulfillmentType, isLargeOrder, bigSizeLeadHours, isTomorrowClosed, isTodayClosed, sameDayAvailable])
+  }, [fulfillmentType, bigSizeLeadHours, isTomorrowClosed, isTodayClosed, sameDayAvailable])
   // ======================================================
   // OPENING HOURS / AVAILABLE TIME SLOTS
   // MON CLOSED | TUE-THU & SUN 10-22 | FRI-SAT 12-00
@@ -856,7 +851,7 @@ const PlaceOrder = () => {
     ) {
       return nextDayLabel
     }
-    return isLargeOrder ? "Större beställning" : "Annat datum"
+    return "Annat datum"
   }
   // ======================================================
   // DELIVERY METHOD LABEL
@@ -1045,7 +1040,7 @@ const PlaceOrder = () => {
     ) {
       if (!largeOrderDate) {
         alert(
-          "Välj ett datum för din större beställning."
+          "Välj ett datum för din beställning."
         )
         return
       }
@@ -1054,7 +1049,7 @@ const PlaceOrder = () => {
         getMinimumLargeOrderDate()
       ) {
         alert(
-          bigSizeLeadHours > 0 ? `Big Size måste beställas minst ${bigSizeLeadHours} timmar i förväg.` : "Större beställningar måste göras minst 48 timmar i förväg."
+          bigSizeLeadHours > 0 ? `Big Size måste beställas minst ${bigSizeLeadHours} timmar i förväg.` : "Välj ett datum minst två kalenderdagar framåt, eller välj nästa tillgängliga dag."
         )
         return
       }
@@ -1302,7 +1297,7 @@ const PlaceOrder = () => {
 
   const prettyTime = (time) => time ? time.replace("-", "–") : "Inte vald"
   const todayKey = stockholmParts(availabilityNow).date
-  const showTodayEstimate = capacity && !availability.blockers.length && !isLargeOrder && !isTodayClosed
+  const showTodayEstimate = capacity && !availability.blockers.length && !isTodayClosed
   const pickupPreview = showTodayEstimate ? eligibleSlots(todayKey, eta.pickup, availabilityNow, bigSizeLeadHours)[0] : null
   const deliveryPreview = showTodayEstimate && deliveryZone ? eligibleSlots(todayKey, eta.delivery, availabilityNow, bigSizeLeadHours)[0] : null
   const dateLabel = fulfillmentType === "same-day" ? "Idag" : fulfillmentType === "next-day" ? nextDayLabel : getRequestedDate()
@@ -1409,15 +1404,15 @@ const PlaceOrder = () => {
               <h2 id="mc-step2">{deliveryMethod === "pickup" ? "När vill du hämta?" : "När vill du få din leverans?"}</h2>
               <p className="mc-muted">{deliveryMethod === "pickup" ? "Välj dag och avhämtningstid." : "Välj dag och leveranstid."}</p>
               {bigSizeLeadHours === 0 && <div className="mc-date-options">
-                <label className={`mc-date-pill ${fulfillmentType === "same-day" ? "selected" : ""} ${(!sameDayAvailable || isLargeOrder || isTodayClosed) ? "disabled" : ""}`}>
-                  <input type="radio" name="fulfillmentType" value="same-day" checked={fulfillmentType === "same-day"} disabled={!sameDayAvailable || isLargeOrder || isTodayClosed} onChange={() => { setFulfillmentType("same-day"); setStepError("") }} />
+                <label className={`mc-date-pill ${fulfillmentType === "same-day" ? "selected" : ""} ${(!sameDayAvailable || isTodayClosed) ? "disabled" : ""}`}>
+                  <input type="radio" name="fulfillmentType" value="same-day" checked={fulfillmentType === "same-day"} disabled={!sameDayAvailable || isTodayClosed} onChange={() => { setFulfillmentType("same-day"); setStepError("") }} />
                   <strong>Idag</strong>
-                  <small>{isTodayClosed ? "Stängt" : !sameDayAvailable ? (availability.blockers.length ? "Lager räcker inte" : "Ej tillgängligt") : isLargeOrder ? "Endast för mindre beställningar" : "Snabbast"}</small>
+                  <small>{isTodayClosed ? "Stängt" : !sameDayAvailable ? (availability.blockers.length ? "Lager räcker inte" : "Ej tillgängligt") : "Snabbast"}</small>
                 </label>
-                <label className={`mc-date-pill ${fulfillmentType === "next-day" ? "selected" : ""} ${(isLargeOrder || isTomorrowClosed) ? "disabled" : ""}`}>
-                  <input type="radio" name="fulfillmentType" value="next-day" checked={fulfillmentType === "next-day"} disabled={isLargeOrder || isTomorrowClosed} onChange={() => { setFulfillmentType("next-day"); setStepError("") }} />
+                <label className={`mc-date-pill ${fulfillmentType === "next-day" ? "selected" : ""} ${(isTomorrowClosed) ? "disabled" : ""}`}>
+                  <input type="radio" name="fulfillmentType" value="next-day" checked={fulfillmentType === "next-day"} disabled={isTomorrowClosed} onChange={() => { setFulfillmentType("next-day"); setStepError("") }} />
                   <strong>{nextDayLabel}</strong>
-                  <small>{isTomorrowClosed ? "Stängt" : isLargeOrder ? "Minst 48 timmar krävs" : "Nästa dag"}</small>
+                  <small>{isTomorrowClosed ? "Stängt" : "Nästa dag"}</small>
                 </label>
                 <label className={`mc-date-pill ${fulfillmentType === "large-order" ? "selected" : ""}`}>
                   <input type="radio" name="fulfillmentType" value="large-order" checked={fulfillmentType === "large-order"} onChange={() => { setFulfillmentType("large-order"); setStepError("") }} />
@@ -1428,9 +1423,6 @@ const PlaceOrder = () => {
               {bigSizeLeadHours > 0 && <p className="mc-hint">Big Size: beställ minst {bigSizeLeadHours} timmar i förväg. Välj ett datum och en tillgänglig tid.</p>}
               {bigSizeLeadHours === 0 && availability.blockers.length > 0 && <p className="mc-hint">För idag räcker inte lagret för: {availability.blockers.join(", ")}. Välj ett kommande datum eller ändra varukorgen.</p>}
 
-              {isLargeOrder && bigSizeLeadHours === 0 && (
-                <p className="mc-hint">Din beställning innehåller {totalQuantity} produkter. Större beställningar behöver minst 48 timmars framförhållning.</p>
-              )}
               {fulfillmentType === "large-order" && (
                 <div className="mc-field">
                   <label htmlFor="mc-order-date">{bigSizeLeadHours > 0 ? "Önskat evenemangsdatum" : "Datum"}</label>

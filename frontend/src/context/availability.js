@@ -147,10 +147,7 @@ export const leadTimeFits = (date, slot, hours, now = new Date()) => {
 };
 
 // Only Big Size adds a real elapsed notice requirement. Preserve ordinary orders.
-export const bookingLeadHours = (lines, largeQuantity = false) => {
-  const hours = requiredLeadHours(lines);
-  return hours > 0 && largeQuantity ? Math.max(hours, 48) : hours;
-};
+export const bookingLeadHours = lines => requiredLeadHours(lines);
 
 export const minimumBookingDate = (leadHours, now = new Date()) =>
   leadHours > 0

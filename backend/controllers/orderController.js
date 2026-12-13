@@ -46,7 +46,7 @@ const MAX_ZIPCODE_LENGTH = 20;
 
 const VAT_RATE = 0.06;
 
-const LARGE_ORDER_LIMIT = 10;
+
 
 
 
@@ -2284,7 +2284,6 @@ if (bundles !== undefined) {
 
     const verifiedItems = [];
     let subtotalCents = 0;
-    let totalQuantity = 0;
 
     try {
       for (const item of normalizedItems) {
@@ -2346,7 +2345,6 @@ if (bundles !== undefined) {
         }
 
         subtotalCents += unitCents * item.quantity;
-        totalQuantity += item.quantity;
 
         verifiedItems.push({
           _id: product._id,
@@ -2372,7 +2370,7 @@ if (bundles !== undefined) {
 
     // Big Size notice comes only from verified catalogue products, never the request.
     const bookingLines = Array.from(quantitiesByProduct, ([id, quantity]) => ({product: productMap.get(id), quantity}));
-    const bigSizeLeadHours = bookingLeadHours(bookingLines, totalQuantity >= LARGE_ORDER_LIMIT);
+    const bigSizeLeadHours = bookingLeadHours(bookingLines);
     const capacity = await kitchenCapacity();
     const bookingNow = new Date();
     const bookingError = bookingSelectionError(requestedDate, requestedTime, fulfillmentType, bigSizeLeadHours, bookingNow);
@@ -2401,27 +2399,6 @@ if (bundles !== undefined) {
     }
 
     const subtotal = subtotalCents / 100;
-
-    if (
-
-      totalQuantity >= LARGE_ORDER_LIMIT &&
-
-      fulfillmentType !== "large-order"
-
-    ) {
-
-      return res.status(400).json({
-
-        success: false,
-
-        message:
-
-          `Beställningar med ${LARGE_ORDER_LIMIT} produkter eller fler måste göras som en större beställning.`
-
-      });
-
-    }
-
 
     // ==================================================
     // VALIDATE DISCOUNT CODE
