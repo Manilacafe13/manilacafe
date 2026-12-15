@@ -1,3 +1,5 @@
+import { listClosures, lockClosureSchedule } from "../utils/temporaryClosures.js";
+import { slotClosed } from "../utils/availability.js";
 import { estimate, slotFits, timeSlots, legacyTimeSlots, nextOpenDate, bookingLeadHours, bookingSelectionError } from "../utils/availability.js";
 import settingsModel from "../models/kitchenCapacityModel.js";
 import { kitchenCapacity } from "../utils/kitchenCapacity.js";
@@ -704,10 +706,10 @@ const ALLOWED_DELIVERY_METHODS = [
 // ======================================================
 
 const getSwedenDateFromStoredOrder = date => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date));
-const getAllowedTimeSlotsForDate = date =>
-  date ? [...timeSlots(15,date), ...legacyTimeSlots(date)] : [];
+const getAllowedTimeSlotsForDate = (date,closures) =>
+  date ? [...timeSlots(15,date,closures), ...legacyTimeSlots(date,closures)] : [];
 const getKitchenCapacity = async (req,res) => {
-  try { res.set('Cache-Control','no-store'); return res.json({success:true,data:await kitchenCapacity()}); }
+  try { res.set('Cache-Control','no-store'); return res.json({success:true,data:{...await kitchenCapacity(),closures:await listClosures()}}); }
   catch { return res.status(503).json({success:false,message:'Kunde inte beräkna väntetid.'}); }
 };
 
@@ -1916,9 +1918,8 @@ const placeOrder = async (req, res) => {
 
 
 
-    const allowedTimeSlots =
-
-      getAllowedTimeSlotsForDate(requestedDate);
+    const closures = await listClosures();
+    const allowedTimeSlots = getAllowedTimeSlotsForDate(requestedDate,closures);
 
 
 
@@ -1940,9 +1941,9 @@ const placeOrder = async (req, res) => {
 
           allowedTimeSlots.length === 0
 
-            ? "ManilaCafe  har stängt det valda datumet."
+            ? "Manila Café har stängt det valda datumet."
 
-            : "Ogiltig vald tid."
+            : "Vald tid är inte tillgänglig. Välj en annan tid."
 
       });
 
@@ -1952,7 +1953,7 @@ const placeOrder = async (req, res) => {
 
     const today = getSwedenDateString(0);
 
-    const tomorrow = nextOpenDate(today);
+    const tomorrow = nextOpenDate(today,closures);
 
 
 
@@ -2380,7 +2381,7 @@ if (bundles !== undefined) {
     // Preserve independent kitchen and delivery ETA validation before payment.
     const eta = estimate(bookingLines, capacity, deliveryZone?.id);
     const prepMinutes = deliveryMethod === "delivery" ? eta.delivery : eta.pickup;
-    if (!slotFits(requestedDate, requestedTime, prepMinutes, deliveryMethod, bookingNow, bigSizeLeadHours)) {
+    if (!slotFits(requestedDate, requestedTime, prepMinutes, deliveryMethod, bookingNow, bigSizeLeadHours, closures)) {
       return res.status(409).json({ success: false, message: "Vald tid är för tidig. Välj ett senare tidsintervall." });
     }
 
@@ -2713,6 +2714,14 @@ if (bundles !== undefined) {
     const reservationSession = await mongoose.startSession();
     try {
       await reservationSession.withTransaction(async () => {
+        // Serialize against admin changes and revalidate before reserving stock.
+        await lockClosureSchedule(reservationSession);
+        const finalNow = new Date();
+        const latestClosures = await listClosures(finalNow,reservationSession);
+        if (slotClosed(requestedDate,requestedTime,latestClosures) ||
+            !slotFits(requestedDate,requestedTime,prepMinutes,deliveryMethod,finalNow,bigSizeLeadHours,latestClosures)) {
+          throw new Error('BOOKING_CLOSED');
+        }
         if (appliedDiscount) {
           const reserved = await reserveDiscount(appliedDiscount._id, reservationSession);
           if (!reserved) throw new Error("DISCOUNT_UNAVAILABLE");
@@ -2723,6 +2732,9 @@ if (bundles !== undefined) {
         await newOrder.save({ session: reservationSession });
       });
     } catch (reservationError) {
+      if (reservationError.message === 'BOOKING_CLOSED') {
+        return res.status(409).json({success:false,message:'Vald tid är inte längre tillgänglig. Välj en annan tid.'});
+      }
       if (reservationError.message === "DISCOUNT_UNAVAILABLE") {
         return res.status(409).json({ success: false, message: "Rabattkoden är inte längre tillgänglig." });
       }

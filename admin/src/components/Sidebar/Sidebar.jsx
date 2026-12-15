@@ -37,6 +37,11 @@ const Sidebar = () => {
           <p>Framtida produkter</p>
         </NavLink>
 
+        <NavLink to='/closures' className="sidebar-option">
+          <span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:'center',fontSize:20}}>🗓</span>
+          <p>Öppettider & stängningar</p>
+        </NavLink>
+
         <NavLink to='/discounts' className="sidebar-option">
           <img src={assets.add_icon} alt="" />
           <p>Rabattkoder</p>

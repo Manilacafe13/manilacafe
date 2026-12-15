@@ -4,6 +4,7 @@
  */
 import express from 'express';
 import crypto from 'node:crypto';
+import {listClosures} from '../utils/temporaryClosures.js';
 import {
   stockholmParts,
   isBusinessOpen,
@@ -23,11 +24,11 @@ const sha256 = v => crypto.createHash('sha256').update(v).digest('hex');
 const newToken = () => crypto.randomBytes(32).toString('hex');
 
 
-export function chatAvailability(date = new Date()) {
+export function chatAvailability(date = new Date(), closures = []) {
   const local = stockholmParts(date);
 
   return {
-    isOpen: isBusinessOpen(date),
+    isOpen: isBusinessOpen(date,closures),
     timezone: 'Europe/Stockholm',
     hours: businessHoursText(),
     localDate: local.date,
@@ -58,7 +59,7 @@ export function chatAutoAnswer(message) {
   if (/hämta|avhämtning|adress|var finns|mandolingatan|sittplats|äta hos er|bord/.test(q))
     return answer('Avhämtning sker på Mandolingatan 13 i Västra Frölunda. 📍 Vi har inga sittplatser – endast avhämtning och leverans. Du väljer alternativ i kassan.', 'pickup', false);
   if (/öppet|öppettid|när stänger|vilken tid/.test(q))
-    return answer(`Våra öppettider är: ${businessHoursText()}. 💜 Aktuella beställningstider finns i kassan.`, 'other', false);
+    return answer(`Våra ordinarie öppettider är: ${businessHoursText()}. 💜 Aktuella beställningstider finns i kassan.`, 'other', false);
   if (/meny|ube|sago|turon|pancit|adobo|sinigang|rekommender|vegetari|pris på|kostar/.test(q))
     return answer('Du hittar aktuellt utbud, priser och produktbeskrivningar på manilacafe.se. 🍰 Berätta gärna vad du gillar, eller skriv vilken produkt du undrar över!', 'menu', false);
   if (/beställ|order|köpa|förbeställ|boka/.test(q))
@@ -111,7 +112,7 @@ export function makeChatRouter({ mongoose, staffAuth }) {
   };
   const validId = id => mongoose.isValidObjectId(id);
   const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-  const customerView = (doc, schedule = chatAvailability()) => ({
+  const customerView = (doc, schedule) => ({
     id: doc.id, status: doc.status, name: doc.customerName || '',
     category: doc.customerCategory || 'other', messages: doc.messages,
     archived: Boolean(doc.archivedAt), availability: schedule,
@@ -129,9 +130,9 @@ export function makeChatRouter({ mongoose, staffAuth }) {
     doc.messages.push({ role: 'bot', text: availability.offlineMessage });
     doc.lastOfflineNoticeDate = availability.localDate;
   };
-  router.get('/availability', throttle, (_req, res) => {
-    res.set('Cache-Control', 'no-store').json({ ...chatAvailability(), categories: CATEGORIES });
-  });
+  router.get('/availability', throttle, wrap(async (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ ...chatAvailability(new Date(),await listClosures()), categories: CATEGORIES });
+  }));
   router.post('/start', throttle, wrap(async (req, res) => {
     const name = clean(req.body?.name, 80);
     const phone = validatePhone(req.body?.phone);
@@ -139,7 +140,7 @@ export function makeChatRouter({ mongoose, staffAuth }) {
     if (name.length < 2 || name.length > 80) return res.status(400).json({ error: 'Ange ditt namn (minst 2 tecken).' });
     if (!phone) return res.status(400).json({ error: 'Ange ett giltigt telefonnummer.' });
     if (!(category in CATEGORIES)) return res.status(400).json({ error: 'Välj ett giltigt ärende.' });
-    const availability = chatAvailability();
+    const availability = chatAvailability(new Date(),await listClosures());
     const firstMessage = clean(req.body?.firstMessage, 1000);
     const token = newToken();
     const messages = [];
@@ -162,14 +163,14 @@ export function makeChatRouter({ mongoose, staffAuth }) {
     res.status(201).json({ ...customerView(doc, availability), token });
   }));
   router.get('/conversations/:id', throttle, authenticatedVisitor, wrap(async (req, res) => {
-    res.set('Cache-Control', 'no-store').json(customerView(req.conversation));
+    res.set('Cache-Control', 'no-store').json(customerView(req.conversation,chatAvailability(new Date(),await listClosures())));
   }));
   router.post('/conversations/:id/messages', throttle, authenticatedVisitor, wrap(async (req, res) => {
     const msg = clean(req.body?.text, 1000); const doc = req.conversation;
     if (!msg) return res.status(400).json({ error: 'Skriv ett meddelande.' });
     if (doc.archivedAt || doc.status === 'closed') return res.status(409).json({ error: 'Konversationen är avslutad. Starta en ny chatt.' });
     if (doc.messages.length >= 150) return res.status(409).json({ error: 'Konversationen är full. Kontakta personalen.' });
-    const availability = chatAvailability();
+    const availability = chatAvailability(new Date(),await listClosures());
     doc.messages.push({ role: 'customer', text: msg });
     if (!availability.isOpen) {
       doc.status = 'needs_staff'; pushOfflineNotice(doc, availability);
@@ -184,7 +185,7 @@ export function makeChatRouter({ mongoose, staffAuth }) {
   router.post('/conversations/:id/handoff', throttle, authenticatedVisitor, wrap(async (req, res) => {
     const doc = req.conversation;
     if (doc.archivedAt || doc.status === 'closed') return res.status(409).json({ error: 'Starta en ny chatt.' });
-    const availability = chatAvailability();
+    const availability = chatAvailability(new Date(),await listClosures());
     if (doc.status !== 'needs_staff') {
       doc.status = 'needs_staff';
       if (availability.isOpen) doc.messages.push({ role: 'bot', text: 'Självklart! 💜 Personalen har fått din fråga. Skriv gärna mer information här.' });
@@ -210,7 +211,7 @@ export function makeChatRouter({ mongoose, staffAuth }) {
     if (!validId(req.params.id)) return res.status(404).json({ error: 'Inte hittad' });
     const text = clean(req.body?.text, 1000);
     if (!text) return res.status(400).json({ error: 'Skriv ett meddelande.' });
-    if (!chatAvailability().isOpen) return res.status(409).json({ error: 'Livechatten är stängd just nu. Svara under ordinarie öppettider.' });
+    if (!chatAvailability(new Date(),await listClosures()).isOpen) return res.status(409).json({ error: 'Livechatten är stängd just nu. Svara under ordinarie öppettider.' });
     const doc = await Chat.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Inte hittad' });
     if (doc.archivedAt || doc.status === 'closed') return res.status(409).json({ error: 'Öppna ärendet innan du svarar.' });

@@ -1,3 +1,4 @@
+import temporaryClosureRouter from "./routes/temporaryClosureRoute.js";
 
 import "dotenv/config";
 import express from "express";
@@ -289,6 +290,8 @@ app.use(
 // IMPORTANT:
 // Required for admin login and verification
 // ======================================================
+
+app.use("/api/admin/closures", temporaryClosureRouter);
 
 app.use(
   "/api/admin",

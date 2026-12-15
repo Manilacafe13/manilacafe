@@ -1,4 +1,4 @@
-import { estimate, eligibleSlots, stockholmParts, openingHours, nextOpenDate, bookingLeadHours, minimumBookingDate, bookingSelectionError } from '../../context/availability.js'
+import { estimate, eligibleSlots, stockholmParts, nextOpenDate, bookingLeadHours, minimumBookingDate, bookingSelectionError, timeSlots } from '../../context/availability.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js';
 import React, {
   useContext,
@@ -724,10 +724,11 @@ const PlaceOrder = () => {
   // ======================================================
   const [availabilityNow, setAvailabilityNow] = useState(() => new Date())
   useEffect(() => { const timer = setInterval(() => setAvailabilityNow(new Date()), 15000); return () => clearInterval(timer) }, [])
+  const closures = capacity?.closures || []
   const eta = estimate(availability.lines,capacity || {},deliveryZone?.id)
   const bigSizeLeadHours = bookingLeadHours(availability.lines)
   const etaMinutes = deliveryMethod === "delivery" ? eta.delivery : eta.pickup
-  const sameDayAvailable = availability.blockers.length === 0 && eligibleSlots(stockholmParts(availabilityNow).date, etaMinutes, availabilityNow, bigSizeLeadHours).length > 0
+  const sameDayAvailable = availability.blockers.length === 0 && eligibleSlots(stockholmParts(availabilityNow).date, etaMinutes, availabilityNow, bigSizeLeadHours, closures).length > 0
   useEffect(() => {
     if (bigSizeLeadHours > 0) {
       setFulfillmentType("large-order")
@@ -760,11 +761,11 @@ const PlaceOrder = () => {
     return date.toISOString().slice(0, 10)
   }
   const getTodayDate = () => dateAfter(0)
-  const getTomorrowDate = () => nextOpenDate(getTodayDate())
+  const getTomorrowDate = () => nextOpenDate(getTodayDate(), closures)
 
   const nextDayLabel = getTomorrowDate() === dateAfter(1)
     ? "Imorgon"
-    : "Tisdag"
+    : new Intl.DateTimeFormat("sv-SE", {weekday:"long", day:"numeric", month:"numeric", timeZone:"UTC"}).format(new Date(`${getTomorrowDate()}T12:00:00Z`))
   const getMinimumLargeOrderDate = () => minimumBookingDate(bigSizeLeadHours, availabilityNow)
   // ======================================================
   // REQUESTED DATE
@@ -785,7 +786,7 @@ const PlaceOrder = () => {
   // ======================================================
   // CLOSED DAY HELPERS
   // ======================================================
-  const isClosedDay = date => !openingHours(date)
+  const isClosedDay = date => !date || !timeSlots(15,date,closures).length
 
   const isTodayClosed = isClosedDay(getTodayDate())
   const isTomorrowClosed = isClosedDay(getTomorrowDate())
@@ -810,9 +811,9 @@ const PlaceOrder = () => {
     (bigSizeLeadHours === 0 || fulfillmentType === "large-order") &&
     (fulfillmentType !== "large-order" || selectedBookingDate >= getMinimumLargeOrderDate());
   const availableTimeSlots = capacity && bookingDateAllowed
-    ? eligibleSlots(selectedBookingDate,etaMinutes,availabilityNow, bigSizeLeadHours) : [];
+    ? eligibleSlots(selectedBookingDate,etaMinutes,availabilityNow, bigSizeLeadHours, closures) : [];
   const firstSlot = availableTimeSlots[0] || '';
-  useEffect(() => { setAsap(true); setRequestedTime(''); }, [fulfillmentType, largeOrderDate, deliveryMethod]);
+  useEffect(() => { setAsap(true); setRequestedTime(''); }, [fulfillmentType, largeOrderDate, deliveryMethod, selectedBookingDate]);
   useEffect(() => {
     if (asap && requestedTime !== firstSlot) setRequestedTime(firstSlot);
     else if (!asap && requestedTime && !availableTimeSlots.includes(requestedTime)) setRequestedTime('');
@@ -1298,8 +1299,8 @@ const PlaceOrder = () => {
   const prettyTime = (time) => time ? time.replace("-", "–") : "Inte vald"
   const todayKey = stockholmParts(availabilityNow).date
   const showTodayEstimate = capacity && !availability.blockers.length && !isTodayClosed
-  const pickupPreview = showTodayEstimate ? eligibleSlots(todayKey, eta.pickup, availabilityNow, bigSizeLeadHours)[0] : null
-  const deliveryPreview = showTodayEstimate && deliveryZone ? eligibleSlots(todayKey, eta.delivery, availabilityNow, bigSizeLeadHours)[0] : null
+  const pickupPreview = showTodayEstimate ? eligibleSlots(todayKey, eta.pickup, availabilityNow, bigSizeLeadHours, closures)[0] : null
+  const deliveryPreview = showTodayEstimate && deliveryZone ? eligibleSlots(todayKey, eta.delivery, availabilityNow, bigSizeLeadHours, closures)[0] : null
   const dateLabel = fulfillmentType === "same-day" ? "Idag" : fulfillmentType === "next-day" ? nextDayLabel : getRequestedDate()
   const hasSelectedTime = checkoutStep >= 2 && capacity && availableTimeSlots.includes(requestedTime)
   const canPay = subtotal > 0 &&

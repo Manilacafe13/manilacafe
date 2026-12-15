@@ -8,6 +8,7 @@ import LoginPopup from './components/LoginPopup/LoginPopup'
 import CookieBanner from './components/CookieBanner/CookieBanner'
 
 import Home from './pages/Home/Home'
+import ClosureNotice from './components/ClosureNotice/ClosureNotice'
 
 // ======================================================
 // LAZY LOADED PAGES
@@ -62,6 +63,8 @@ const App = () => {
           setShowLogin={setShowLogin}
         />
 
+
+        <ClosureNotice />
 
         <Suspense
           fallback={

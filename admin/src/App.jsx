@@ -27,6 +27,7 @@ import Orders from './pages/Orders/Orders'
 import Login from './pages/Login/Login'
 import FutureProducts from './pages/FutureProducts/FutureProducts'
 import Discounts from './pages/Discounts/Discounts'
+import Closures from './pages/Closures/Closures'
 
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
@@ -362,6 +363,8 @@ const App = () => {
 
 
             {/* PRODUCT LIST */}
+
+            <Route path="/closures" element={<Closures url={url} />} />
 
             <Route path="/stickers" element={<Stickers url={url} />} />
 

@@ -52,9 +52,9 @@ const addDays = (date, days) => {
   return d.toISOString().slice(0,10);
 };
 
-export const nextOpenDate = date => {
+export const nextOpenDate = (date, closures = []) => {
   let next = addDays(date,1);
-  while (!openingHours(next)) next = addDays(next,1);
+  while (!timeSlots(15,next,closures).length) next = addDays(next,1);
   return next;
 };
 
@@ -79,7 +79,30 @@ const fridaySlots = step => step === 60
   ? ['12:40-13:40','13:40-14:00',...buildSlots(840,1440,step)]
   : ['12:40-13:00',...buildSlots(780,1440,step)];
 
-export const timeSlots = (step=15,date) => {
+// End-exclusive local time ranges; midnight at the end of a slot is 1440.
+export const minuteOf = time => {
+  const [h,m] = time.split(':').map(Number);
+  return h*60+m;
+};
+export const closureOverlap = (date, start, end, closures = []) =>
+  closures.some(c => c.date === date && c.start < end && c.end > start);
+export const slotClosed = (date, slot, closures = []) => {
+  if (typeof slot !== 'string' || !/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(slot)) return false;
+  const [start,end] = slot.split('-').map(minuteOf);
+  return closureOverlap(date,start,end === 0 ? 1440 : end,closures);
+};
+export const workingMinutes = (date,start,end,closures = []) => {
+  if (end <= start) return 0;
+  const ranges = closures.filter(c => c.date === date && c.start < end && c.end > start)
+    .map(c => [Math.max(start,c.start),Math.min(end,c.end)]).sort((a,b) => a[0]-b[0]);
+  let cursor = start, total = 0;
+  for (const [a,b] of ranges) {
+    total += Math.max(0,a-cursor);
+    cursor = Math.max(cursor,b);
+  }
+  return total + Math.max(0,end-cursor);
+};
+export const timeSlots = (step=15,date,closures=[]) => {
   if (![15,60].includes(step)) return [];
 
   // Preserve historical intervals for database validation.
@@ -94,12 +117,11 @@ export const timeSlots = (step=15,date) => {
 
   if (!hours) return [];
 
-  if (hours.weekday === 5) return fridaySlots(step);
-
-  return buildSlots(hours.open,hours.close,step);
+  const slots = hours.weekday === 5 ? fridaySlots(step) : buildSlots(hours.open,hours.close,step);
+  return slots.filter(slot => !slotClosed(date,slot,closures));
 };
 
-export const legacyTimeSlots = date => timeSlots(60,date);
+export const legacyTimeSlots = (date,closures=[]) => timeSlots(60,date,closures);
 
 export const stockholmParts = (date = new Date()) => {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
@@ -169,12 +191,12 @@ export const bookingSelectionError = (date, slot, fulfillmentType, leadHours, no
   return null;
 };
 
-export const slotFits = (date,slot,minutes,method,now=new Date(),leadHours=0) => {
+export const slotFits = (date,slot,minutes,method,now=new Date(),leadHours=0,closures=[]) => {
   if (!date || !slot ||
       !Number.isFinite(minutes) || minutes < 0) return false;
 
-  if (!timeSlots(15,date).includes(slot) &&
-      !legacyTimeSlots(date).includes(slot)) return false;
+  if (!timeSlots(15,date,closures).includes(slot) &&
+      !legacyTimeSlots(date,closures).includes(slot)) return false;
 
   if (!leadTimeFits(date,slot,leadHours,now)) return false;
 
@@ -200,26 +222,26 @@ export const slotFits = (date,slot,minutes,method,now=new Date(),leadHours=0) =>
       const end = day === date ? slotStart : hours.close;
 
       if (start <= end) {
-        const available = end-start;
+        const available = workingMinutes(day,start,end,closures);
         if (remaining <= available) return true;
         remaining -= available;
       }
     }
 
     if (day === date) break;
-    day = nextOpenDate(day);
+    day = addDays(day,1);
   }
 
   return false;
 };
 
-export const eligibleSlots = (date,minutes,now=new Date(),leadHours=0) =>
-  timeSlots(15,date).filter(
-    slot => slotFits(date,slot,minutes,'pickup',now,leadHours)
+export const eligibleSlots = (date,minutes,now=new Date(),leadHours=0,closures=[]) =>
+  timeSlots(15,date,closures).filter(
+    slot => slotFits(date,slot,minutes,'pickup',now,leadHours,closures)
   );
 
 // Shared opening status for all customer-facing services.
-export const isBusinessOpen = (now = new Date()) => {
+export const isBusinessOpen = (now = new Date(), closures = []) => {
   const local = stockholmParts(now);
   const hours = openingHours(local.date);
   if (!hours) return false;
@@ -227,7 +249,7 @@ export const isBusinessOpen = (now = new Date()) => {
   const [h,m,s] = local.time.split(':').map(Number);
   const minute = h*60 + m + s/60;
 
-  return minute >= hours.open && minute < hours.close;
+  return minute >= hours.open && minute < hours.close && !closureOverlap(local.date,minute,minute+0.00001,closures);
 };
 
 // Generate display hours directly from the weekly schedule.

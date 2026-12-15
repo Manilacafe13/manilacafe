@@ -1,6 +1,6 @@
 import React, { useContext, useState } from 'react'
 import './Navbar.css'
-import { openingHours, stockholmParts } from '../../context/availability.js'
+import { openingHours, stockholmParts, isBusinessOpen } from '../../context/availability.js'
 import { assets } from '../../assets/assets'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { StoreContext } from '../../context/StoreContext'
@@ -24,22 +24,20 @@ const Navbar = ({ setShowLogin }) => {
     return () => clearInterval(timer)
   }, [])
 
+  const { cartItems = {}, customizedCartItems = {}, food_list = [], manilaSolo, token, signOut, capacity } = useContext(StoreContext)
+  const closures = capacity?.closures || []
   const local = stockholmParts(businessNow)
   const hours = openingHours(local.date)
   const [hour, minute] = local.time.split(':').map(Number)
   const currentMinute = hour * 60 + minute
 
-  const businessOpen = Boolean(
-    hours && currentMinute >= hours.open &&
-    currentMinute < hours.close
-  )
-
-  const closingLabel = hours?.close === 1440 ? "00.00" : "22.00"
+  const businessOpen = Boolean(capacity && isBusinessOpen(businessNow,closures))
+  const closeMinute = Math.min(hours?.close ?? 1440, ...closures.filter(c=>c.date===local.date && c.start>currentMinute).map(c=>c.start))
+  const closingLabel = `${String(Math.floor(closeMinute/60)%24).padStart(2,'0')}.${String(closeMinute%60).padStart(2,'0')}`
 
   const [menu, setMenu] = useState('home')
   const [showProfileMenu, setShowProfileMenu] = useState(false)
 
-  const { cartItems = {}, customizedCartItems = {}, food_list = [], manilaSolo, token, signOut } = useContext(StoreContext)
   const hasBigSize = food_list.some(
     item => String(item.category || '')
       .trim().toLowerCase() === 'big size'
@@ -122,7 +120,7 @@ const Navbar = ({ setShowLogin }) => {
         <strong style={{
           color: businessOpen ? "#15803d" : "#b91c1c"
         }}>
-          {businessOpen ? "● Öppet nu" : "● Stängt just nu"}
+          {!capacity ? "Kontrollerar öppettider…" : businessOpen ? "● Öppet nu" : "● Stängt just nu"}
         </strong>
         {" · "}
         {businessOpen

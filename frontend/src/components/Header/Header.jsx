@@ -8,8 +8,8 @@ const Header = () => {
   const now=new Date(); const day=stockholmParts(now).date;
   const fast=food_list.find(p=>Number(p.sameDayStock)>0 && preparationMinutes(p)===15);
   const eta=estimate([{product:fast,quantity:1}],capacity || {},'frolunda');
-  const pickup=fast && capacity && eligibleSlots(day,eta.pickup,now)[0];
-  const delivery=fast && capacity && eligibleSlots(day,eta.delivery,now)[0];
+  const pickup=fast && capacity && eligibleSlots(day,eta.pickup,now,0,capacity.closures || [])[0];
+  const delivery=fast && capacity && eligibleSlots(day,eta.delivery,now,0,capacity.closures || [])[0];
   return (
     <header className="header header--delivery">
       <div className="header-contents">
@@ -22,7 +22,7 @@ const Header = () => {
         </h1>
 
         <p className="header-intro">
-          Beställ idag – njut idag! Avhämtning och hemleverans samma dag när lager och tillagningstid tillåter.
+          {pickup || delivery ? "Beställ idag – njut idag! Avhämtning och hemleverans när lager och tillagningstid tillåter." : "Välj dina favoriter och en tillgänglig dag i kassan."}
         </p>
 
         <div className="header-delivery-options">

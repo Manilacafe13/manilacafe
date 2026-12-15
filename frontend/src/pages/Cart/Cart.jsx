@@ -304,7 +304,7 @@ const Cart = () => {
   const eta = estimate(cartProducts,capacity || {});
   const now = new Date();
   const today = stockholmParts(now).date;
-  const earliest = capacity && eligibleSlots(today,eta.pickup,now)[0];
+  const earliest = capacity && eligibleSlots(today,eta.pickup,now,0,capacity.closures || [])[0];
   const count = [...quantities.values()].reduce((a,b) => a+b, 0)
   return (
     <div className="cart">
