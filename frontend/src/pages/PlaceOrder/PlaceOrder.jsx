@@ -1,3 +1,5 @@
+import { SOLO_PRODUCT_NAMES, matchesSoloProductName } from "../../utils/manilaSolo.js"
+import { deliveryAddressKey, activeDeliveryQuote, displayDeliveryTerms } from "../../utils/deliveryQuoteView.js"
 import { estimate, eligibleSlots, stockholmParts, nextOpenDate, bookingLeadHours, minimumBookingDate, bookingSelectionError, timeSlots } from '../../context/availability.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js';
 import React, {
@@ -362,15 +364,6 @@ const PlaceOrder = () => {
   // Frontendmiljövariabler eller DEV-läge får inte kunna kringgå detta.
   const SOLO_CHECKOUT_READY = true
 
-  const FIXED_SOLO_NAMES = {
-    mealId: 'chicken adobo',
-    dessertId: 'golden turon & ube ice cream',
-    drinkId: 'ube caramel twirl'
-  }
-  const normalizeSoloName = (name = '') =>
-    String(name).trim().toLowerCase().normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-
   const hasManilaSolo =
     manilaSolo?.type === 'manila-solo'
 
@@ -391,9 +384,9 @@ const PlaceOrder = () => {
   const soloValid =
     hasManilaSolo &&
     soloProducts.length === 3 &&
-    Object.entries(FIXED_SOLO_NAMES).every(([key, name], index) =>
+    Object.keys(SOLO_PRODUCT_NAMES).every((key, index) =>
       soloProducts[index] &&
-      normalizeSoloName(soloProducts[index].name) === name &&
+      matchesSoloProductName(key, soloProducts[index].name) &&
       soloProducts[index].available !== false &&
       soloProducts[index].isAvailable !== false &&
       String(soloProducts[index]._id).toLowerCase() ===
@@ -596,71 +589,47 @@ const PlaceOrder = () => {
   // ======================================================
   // DELIVERY PRICE
   // ======================================================
-  const deliveryZone =
-    useMemo(() => {
-      if (
-        deliveryMethod !== "delivery"
-      ) {
-        return null
-      }
-      return getDeliveryZone({
-        city: data.city,
-        zipcode: data.zipcode
-      })
-    }, [
-      deliveryMethod,
-      data.city,
-      data.zipcode
-    ])
-  const deliveryAddressStarted =
-    Boolean(
-      data.city.trim() ||
-      data.zipcode.trim()
-    )
-  const deliveryAddressComplete =
-    Boolean(
-      data.street.trim() &&
-      data.city.trim() &&
-      normalizeZipcode(data.zipcode).length === 5
-    )
-  const isDeliveryAreaSupported =
-    deliveryMethod !== "delivery" ||
-    deliveryZone === null ||
-    Boolean(deliveryZone)
-  const qualifiesForFreeDelivery =
-    discountedProductTotal >= FREE_DELIVERY_THRESHOLD
-  const deliveryFee =
-    useMemo(() => {
-      if (
-        deliveryMethod !== "delivery"
-      ) {
-        return 0
-      }
-      if (
-        !deliveryZone
-      ) {
-        return 0
-      }
-      if (
-        qualifiesForFreeDelivery
-      ) {
-        return 0
-      }
-      return Number(
-        deliveryZone.fee || 0
-      )
-    }, [
-      deliveryMethod,
-      deliveryZone,
-      qualifiesForFreeDelivery
-    ])
-  const checkoutTotal =
-    discountedProductTotal + deliveryFee
-  const amountUntilFreeDelivery =
-    Math.max(
-      0,
-      FREE_DELIVERY_THRESHOLD - discountedProductTotal
-    )
+  const smartDeliveryEnabled = capacity?.smartDeliveryEnabled === true
+  const [deliveryQuoteRecord,setDeliveryQuoteRecord] = useState(null)
+  const [deliveryQuoteLoading,setDeliveryQuoteLoading] = useState(false)
+  const [deliveryQuoteError,setDeliveryQuoteError] = useState(null)
+  const addressKey = deliveryAddressKey(data)
+  const deliveryAddressComplete = Boolean(data.street.trim() && data.city.trim() &&
+    /^\d{5}$/.test(data.zipcode.replace(/\s/g,"")))
+  const smartQuote = smartDeliveryEnabled && deliveryMethod === "delivery"
+    ? activeDeliveryQuote(deliveryQuoteRecord,data) : null
+  const smartTerms = displayDeliveryTerms(smartQuote,discountedProductTotal)
+  const legacyZone = useMemo(() => deliveryMethod === "delivery"
+    ? getDeliveryZone({city:data.city,zipcode:data.zipcode}) : null,[deliveryMethod,data.city,data.zipcode])
+  const deliveryZone = smartDeliveryEnabled ? (smartQuote ? {
+    id:smartQuote.zoneId,label: (smartQuote.policy.distanceMeters/1000).toLocaleString('sv-SE',{maximumFractionDigits:1})+" km körsträcka",
+    fee:smartQuote.policy.fee
+  } : null) : legacyZone
+  const qualifiesForFreeDelivery = smartDeliveryEnabled
+    ? Boolean(smartTerms?.free) : discountedProductTotal >= FREE_DELIVERY_THRESHOLD
+  const deliveryFee = deliveryMethod !== "delivery" || !deliveryZone ? 0
+    : smartDeliveryEnabled ? smartTerms?.fee ?? 0 : qualifiesForFreeDelivery ? 0 : Number(deliveryZone.fee||0)
+  const checkoutTotal = Math.round((discountedProductTotal + deliveryFee)*100)/100
+  const amountUntilFreeDelivery = smartDeliveryEnabled ? smartTerms?.untilFree ?? 0 :
+    Math.max(0,FREE_DELIVERY_THRESHOLD-discountedProductTotal)
+  const deliveryReady = deliveryMethod !== "delivery" || (deliveryAddressComplete && Boolean(deliveryZone) &&
+    (!smartDeliveryEnabled || smartTerms?.eligible === true))
+  const quoteError = deliveryQuoteError?.key===addressKey ? deliveryQuoteError.message : ""
+  const calculateDelivery = async () => {
+    if (!smartDeliveryEnabled || !deliveryAddressComplete || deliveryQuoteLoading) return
+    const key=addressKey
+    setDeliveryQuoteLoading(true);setDeliveryQuoteError(null);setDeliveryQuoteRecord(null)
+    try {
+      const response=await axios.post(`${url}/api/order/delivery-quote`,{
+        address:{street:data.street,city:data.city,zipcode:data.zipcode}
+      },{timeout:17000})
+      if(response.data?.success!==true || !activeDeliveryQuote({key,quote:response.data},data))
+        throw new Error(response.data?.message || "Vi kunde inte beräkna leveransen.")
+      setDeliveryQuoteRecord({key,quote:response.data})
+    } catch (error) {
+      setDeliveryQuoteError({key,message:error.response?.data?.message || error.message || "Försök igen eller välj avhämtning."})
+    } finally {setDeliveryQuoteLoading(false)}
+  }
   // ======================================================
   // TOTAL PRODUCT QUANTITY
   // ======================================================
@@ -1013,12 +982,11 @@ const PlaceOrder = () => {
         )
         return
       }
-      if (
-        !deliveryZone
-      ) {
-        alert(
-          "Vi levererar tyvärr inte till den här adressen ännu. Vårt leveransområde sträcker sig upp till Gråbo."
-        )
+      if (!deliveryReady) {
+        setCheckoutStep(1)
+        setStepError(smartDeliveryEnabled
+          ? "Kontrollera adressen och att varukorgen når minsta ordervärde."
+          : "Vi levererar tyvärr inte till den här adressen ännu.")
         return
       }
     }
@@ -1185,6 +1153,7 @@ const PlaceOrder = () => {
         // PICKUP / DELIVERY
         // ================================================
         deliveryMethod,
+        ...(smartDeliveryEnabled && deliveryMethod==="delivery" ? {smartDeliveryQuote:smartQuote?.token} : {}),
         // ================================================
         // DELIVERY PRICE / ZONE
         // ================================================
@@ -1309,7 +1278,7 @@ const PlaceOrder = () => {
   !soloCheckoutBlocked &&
     !isLoading && Boolean(capacity) && Boolean(requestedTime) &&
     Boolean(getRequestedDate()) && availableTimeSlots.includes(requestedTime) &&
-    (deliveryMethod !== "delivery" || (deliveryAddressComplete && Boolean(deliveryZone)))
+    deliveryReady
 
   return (
     <form className="manila-checkout" onSubmit={placeOrder}>
@@ -1370,7 +1339,7 @@ const PlaceOrder = () => {
                 <label className={`mc-option ${deliveryMethod === "delivery" ? "selected" : ""}`}>
                   <input type="radio" name="deliveryMethod" value="delivery" checked={deliveryMethod === "delivery"} onChange={() => setDeliveryMethod("delivery")} />
                   <span className="mc-option-icon"><CheckoutIcon type="truck" /></span>
-                  <span className="mc-option-text"><strong>Hemleverans</strong><small>{deliveryZone ? (deliveryFee === 0 ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Pris efter postnummer"}</small></span>
+                  <span className="mc-option-text"><strong>Hemleverans</strong><small>{smartDeliveryEnabled ? (smartTerms ? (smartTerms.eligible ? (smartTerms.free ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Minsta ordervärde gäller") : "Pris efter körsträcka") : deliveryZone ? (deliveryFee === 0 ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Pris efter postnummer"}</small></span>
                 </label>
               </div>
               {deliveryMethod === "delivery" && (
@@ -1383,7 +1352,21 @@ const PlaceOrder = () => {
                       <div className="mc-field"><label htmlFor="mc-city">Ort</label><input id="mc-city" name="city" type="text" value={data.city} onChange={onChangeHandler} autoComplete="address-level2" maxLength={MAX_CITY_LENGTH} placeholder="Göteborg" required /></div>
                     </div>
                   </div>
-                  {deliveryZone === false ? (
+                  {smartDeliveryEnabled ? (
+                    <div className="mc-delivery-quote">
+                      <p>Kontrollera din adress för körsträcka, minsta ordervärde och leveransavgift.</p>
+                      <button type="button" onClick={calculateDelivery} disabled={!deliveryAddressComplete || deliveryQuoteLoading}>
+                        {deliveryQuoteLoading?"Beräknar…":smartQuote?"Beräkna igen":"Kontrollera leverans"}
+                      </button>
+                      {quoteError && <p className="mc-error" role="alert">{quoteError} <Link to="/kontakt">Kontakta oss</Link></p>}
+                      {smartQuote && smartTerms && <div aria-live="polite">
+                        <p><strong>{deliveryZone.label}</strong> · Minsta ordervärde {smartQuote.policy.minimum} kr</p>
+                        {smartTerms.eligible ? <p>{smartTerms.free?"Fri leverans":`Leverans ${smartTerms.fee} kr`}</p> :
+                          <p className="mc-error">Du behöver handla för ytterligare {smartTerms.missing.toFixed(2).replace(".",",")} kr. <Link to="/cart">Komplettera beställningen</Link></p>}
+                        {smartTerms.eligible && !smartTerms.free && <p>Fri leverans vid {smartQuote.policy.freeFrom} kr i produktvärde.</p>}
+                      </div>}
+                    </div>
+                  ) : deliveryZone === false ? (
                     <p className="mc-error" role="status">Tyvärr levererar vi inte till denna adress ännu. Välj en annan adress eller gå tillbaka och välj upphämtning.</p>
                   ) : deliveryZone ? (
                     <p className="mc-hint" role="status">{deliveryZone.label} · {deliveryFee === 0 ? "Fri leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`}</p>
@@ -1393,7 +1376,7 @@ const PlaceOrder = () => {
                 </div>
               )}
               {!capacity && <p role="status" className="mc-hint">Hämtar tillgängliga tider…</p>}
-              <button type="button" className="mc-primary" disabled={subtotal <= 0 || customizedCheckoutBlocked || soloCheckoutBlocked || !capacity || (deliveryMethod === "delivery" && (!deliveryAddressComplete || !deliveryZone))} onClick={() => {
+              <button type="button" className="mc-primary" disabled={subtotal <= 0 || customizedCheckoutBlocked || soloCheckoutBlocked || !capacity || !deliveryReady} onClick={() => {
           setStepError("");
           trackCheckoutEvent("checkout_step", {
             step_number: 2,
@@ -1620,11 +1603,13 @@ const PlaceOrder = () => {
             <div><span>Varor (inkl. moms)</span><strong>{total.toFixed(2)} kr</strong></div>
             {productDiscount > 0 && <div><span>Rabatt ({appliedDiscount.code})</span><strong>−{productDiscount.toFixed(2)} kr</strong></div>}
             <div><span>Varav moms (6 %)</span><span>{(productDiscount > 0 ? discountedVat : vatAmount).toFixed(2)} kr</span></div>
-            {deliveryMethod === "delivery" && <div><span>Leverans</span><strong>{deliveryZone ? (deliveryFee === 0 ? "Gratis" : `${deliveryFee.toFixed(2)} kr`) : "Beräknas vid adress"}</strong></div>}
+            {deliveryMethod === "delivery" && <div><span>Leverans</span><strong>{smartDeliveryEnabled && !smartTerms?.eligible ? "Kontrollera ordervärde" : deliveryZone ? (deliveryFee === 0 ? "Gratis" : `${deliveryFee.toFixed(2)} kr`) : "Beräknas vid adress"}</strong></div>}
           </div>
           <div className="mc-summary-total"><span>Totalt</span><strong>{checkoutTotal.toFixed(2)} kr</strong></div>
+          {deliveryMethod==="delivery" && smartDeliveryEnabled && !deliveryReady && checkoutStep>1 &&
+            <p className="mc-error">Kontrollera adress och minsta ordervärde igen. <button type="button" onClick={()=>setCheckoutStep(1)}>Till leveransval</button></p>}
           {deliveryMethod === "delivery" && deliveryZone && !qualifiesForFreeDelivery && amountUntilFreeDelivery > 0 && (
-            <p className="mc-free-delivery">{amountUntilFreeDelivery.toFixed(0)} kr kvar till fri leverans</p>
+            <p className="mc-free-delivery">{amountUntilFreeDelivery.toFixed(2).replace(".",",")} kr kvar till fri leverans <Link to="/cart">Ändra varukorg</Link></p>
           )}
           {hasCustomizedEntries && (
             <p className="mc-checkout-estimate">

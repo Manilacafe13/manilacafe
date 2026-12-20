@@ -1,5 +1,7 @@
 
 import express from "express";
+import { rateLimit } from "express-rate-limit";
+import { quoteDelivery,smartDeliveryEnabled } from "../utils/smartDelivery.js";
 
 import {
   placeOrder,
@@ -20,6 +22,14 @@ import authMiddleware, {
 import adminAuth from "../middleware/adminAuth.js";
 
 const orderRouter = express.Router();
+const quoteLimiter = rateLimit({windowMs:60_000,limit:12,standardHeaders:"draft-8",legacyHeaders:false,
+  skip:()=>!smartDeliveryEnabled(),message:{success:false,message:"För många adresskontroller. Vänta en minut och försök igen."}});
+orderRouter.post("/delivery-quote",quoteLimiter,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const result=await quoteDelivery(req.body?.address);
+  const status=result.status==="ok"||result.status==="disabled"?200:result.status==="unavailable"?503:400;
+  return res.status(status).json({success:result.status==="ok",...result});
+});
 orderRouter.get("/capacity", getKitchenCapacity);
 orderRouter.patch("/capacity", authMiddleware, adminAuth, updateKitchenCapacity);
 

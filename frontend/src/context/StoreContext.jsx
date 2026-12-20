@@ -1,3 +1,4 @@
+import { SOLO_PRODUCT_NAMES, matchesSoloProductName } from "../utils/manilaSolo.js";
 import {
     createContext,
     useEffect,
@@ -45,28 +46,14 @@ const CART_PENDING_SYNC_KEY = "manilaCafeCartPendingLoginSync";
 const MANILA_SOLO_STORAGE_KEY = "manilaCafeSolo";
 const MANILA_SOLO_PRICE = 249;
 
-// Fasta produkter i Manila Solo. Ändra INTE till dynamiska kundval.
-const FIXED_SOLO_NAMES = {
-    mealId: "chicken adobo",
-    dessertId: "golden turon & ube ice cream",
-    drinkId: "ube caramel twirl"
-};
-
-const normalizeSoloText = (value = "") =>
-    String(value)
-        .trim()
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-
 const isFixedSolo = (bundle, products) => {
     if (!bundle || !Array.isArray(products) || !products.length) return false;
-    return Object.entries(FIXED_SOLO_NAMES).every(([key, name]) => {
+    return Object.keys(SOLO_PRODUCT_NAMES).every(key => {
         const product = products.find(item =>
             String(item?._id || "").toLowerCase() ===
             String(bundle[key] || "").toLowerCase()
         );
-        return product && normalizeSoloText(product.name) === name &&
+        return product && matchesSoloProductName(key, product.name) &&
             product.available !== false && product.isAvailable !== false;
     });
 };
@@ -386,7 +373,7 @@ const StoreContextProvider = (props) => {
             if (!selection || typeof selection !== "object" || Array.isArray(selection)) {
                 throw new Error("Ogiltig meny.");
             }
-            const required = Object.keys(FIXED_SOLO_NAMES);
+            const required = Object.keys(SOLO_PRODUCT_NAMES);
             if (Object.keys(selection).length !== required.length ||
                 required.some(key => typeof selection[key] !== "string" ||
                     !/^[a-f0-9]{24}$/i.test(selection[key]))) {
@@ -399,7 +386,7 @@ const StoreContextProvider = (props) => {
                 drinkId: selection.drinkId.toLowerCase()
             };
             if (!isFixedSolo(bundle, food_list)) {
-                throw new Error("Manila Solo innehåller endast Chicken Adobo, Golden Turon & Ube Ice Cream och Ube Caramel Twirl.");
+                throw new Error("Manila Solo innehåller endast Pancit, Golden Turon & Ube Ice Cream och Ube Caramel Twirl.");
             }
             if (Object.values(cartItems).some(q => Number(q) > 0) ||
                 Object.values(customizedCartItems).some(item => Number(item?.quantity) > 0)) {

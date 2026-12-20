@@ -1,3 +1,4 @@
+import { matchesSoloProductName } from "../../utils/manilaSolo.js"
 import { estimate, eligibleSlots, stockholmParts } from '../../context/availability.js'
 
 import React, { useContext, useRef, useState } from 'react'
@@ -43,14 +44,10 @@ const MANILA_SOLO_PRICE = 249
 
 // Den fasta menyn måste matcha de tre faktiska produkterna.
 const SOLO_GROUPS = [
-  { key: 'mealId', label: 'Maträtt', name: 'chicken adobo', icon: '🍗' },
+  { key: 'mealId', label: 'Maträtt', name: 'Pancit med räkor', icon: '🍜' },
   { key: 'dessertId', label: 'Dessert', name: 'golden turon & ube ice cream', icon: '🍌' },
   { key: 'drinkId', label: 'Dryck', name: 'ube caramel twirl', icon: '🥤' }
 ]
-
-const normalizeSoloName = (value = '') =>
-  String(value).trim().toLowerCase().normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
 
 // ======================================================
 // CART
@@ -148,7 +145,7 @@ const Cart = () => {
     hasManilaSolo &&
     soloProducts.some(item =>
       !item.product ||
-      normalizeSoloName(item.product.name) !== item.name ||
+      !matchesSoloProductName(item.key, item.product.name) ||
       item.product.available === false ||
       item.product.isAvailable === false
     )

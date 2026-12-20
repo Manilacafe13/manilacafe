@@ -1,3 +1,4 @@
+import { normalizeSoloName, matchesSoloProductName } from "../../utils/manilaSolo.js"
 import React, { useContext, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StoreContext } from '../../context/StoreContext'
@@ -7,14 +8,13 @@ import './MenuBuilder.css'
 // OBS: paketpriset måste också vara 249 kr i StoreContext och backend.
 const SOLO_PRICE = 249
 const FIXED_ITEMS = [
-  { key: 'meal', label: 'Maträtt', name: 'Chicken Adobo', icon: '🍜', aliases: ['chicken adobo'] },
-  { key: 'dessert', label: 'Dessert', name: 'Golden Turon & Ube Ice Cream', icon: '🍌', aliases: ['golden turon & ube ice cream'] },
-  { key: 'drink', label: 'Dryck', name: 'Ube Caramel Twirl', icon: '🥤', aliases: ['ube caramel twirl'] }
+  { key: 'meal', label: 'Maträtt', name: 'Pancit med räkor', icon: '🍜', soloKey: 'mealId' },
+  { key: 'dessert', label: 'Dessert', name: 'Golden Turon & Ube Ice Cream', icon: '🍌', soloKey: 'dessertId' },
+  { key: 'drink', label: 'Dryck', name: 'Ube Caramel Twirl', icon: '🥤', soloKey: 'drinkId' }
 ]
 
 const formatPrice = new Intl.NumberFormat('sv-SE', { style: 'currency', currency: 'SEK' })
-const normalize = (text = '') => String(text).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-const slug = (text = '') => normalize(text).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+const slug = (text = '') => normalizeSoloName(text).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
 const imageUrl = (image, baseUrl) => {
   const value = String(image || '').trim()
@@ -32,7 +32,7 @@ const MenuBuilder = () => {
 
   const items = useMemo(() => FIXED_ITEMS.map(item => {
     const product = food_list.find(p =>
-      p?._id && item.aliases.includes(normalize(p.name)) &&
+      p?._id && matchesSoloProductName(item.soloKey, p.name) &&
       Number.isFinite(Number(p.price)) && Number(p.price) >= 0 &&
       p.available !== false && p.isAvailable !== false
     )
@@ -87,7 +87,7 @@ const MenuBuilder = () => {
           <div>
             <span className="mc-menu-builder__eyebrow">FÄRDIG MENY</span>
             <h3>Manila Solo 🇵🇭</h3>
-            <p>Smakrik Chicken Adobo, krispig Golden Turon & Ube Ice Cream och len Ube Caramel Twirl – en komplett måltid utan krångliga val.</p>
+            <p>Smakrik Pancit med räkor, krispig Golden Turon & Ube Ice Cream och len Ube Caramel Twirl – en komplett måltid utan krångliga val.</p>
           </div>
           <span className="mc-menu-builder__selection-count">{formatPrice.format(SOLO_PRICE)}</span>
         </div>

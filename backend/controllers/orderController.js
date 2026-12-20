@@ -1,3 +1,4 @@
+import { smartDeliveryEnabled, verifyDeliveryQuote, evaluateDelivery } from "../utils/smartDelivery.js";
 import { listClosures, lockClosureSchedule } from "../utils/temporaryClosures.js";
 import { slotClosed } from "../utils/availability.js";
 import { estimate, slotFits, timeSlots, legacyTimeSlots, nextOpenDate, bookingLeadHours, bookingSelectionError } from "../utils/availability.js";
@@ -23,6 +24,7 @@ import { sendOrderConfirmation } from "../services/orderEmail.js";
 
 import {
   validateManilaSolo,
+  matchesSoloProductName,
   MANILA_SOLO_PRICE_ORE
 } from "../utils/manilaSolo.js";
 
@@ -709,7 +711,7 @@ const getSwedenDateFromStoredOrder = date => new Intl.DateTimeFormat('sv-SE',{ti
 const getAllowedTimeSlotsForDate = (date,closures) =>
   date ? [...timeSlots(15,date,closures), ...legacyTimeSlots(date,closures)] : [];
 const getKitchenCapacity = async (req,res) => {
-  try { res.set('Cache-Control','no-store'); return res.json({success:true,data:{...await kitchenCapacity(),closures:await listClosures()}}); }
+  try { res.set('Cache-Control','no-store'); return res.json({success:true,data:{...await kitchenCapacity(),closures:await listClosures(),smartDeliveryEnabled:smartDeliveryEnabled()}}); }
   catch { return res.status(503).json({success:false,message:'Kunde inte beräkna väntetid.'}); }
 };
 
@@ -1862,8 +1864,13 @@ const placeOrder = async (req, res) => {
     }
 
     let deliveryZone = null;
+    let smartDelivery = null;
 
-    if (deliveryMethod === "delivery") {
+    if (deliveryMethod === "delivery" && smartDeliveryEnabled()) {
+      smartDelivery = verifyDeliveryQuote(req.body?.smartDeliveryQuote, {street,city,zipcode});
+      if (!smartDelivery) return res.status(409).json({success:false,message:"Kontrollera din leveransadress på nytt innan du betalar."});
+      deliveryZone = {id:smartDelivery.zoneId,label:"Avståndsbaserad leverans",fee:smartDelivery.policy.fee};
+    } else if (deliveryMethod === "delivery") {
       deliveryZone = getDeliveryZone({
         city,
         zipcode
@@ -2175,16 +2182,8 @@ if (bundles !== undefined) {
 
       // Säkerställ även att serverns fasta ID:n pekar på rätt produkter.
       // Detta fångar förväxlade miljövariabler innan ett paket kan säljas.
-      const fixedNames = [
-        [fixedSoloIds.mealId, "pancit"],
-        [fixedSoloIds.dessertId, "golden turon & ube ice cream"],
-        [fixedSoloIds.drinkId, "ube caramel twirl"]
-      ];
-      const normalizeName = name => String(name || "")
-        .trim().toLowerCase().normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
-      if (fixedNames.some(([id, name]) =>
-        normalizeName(productMap.get(id)?.name) !== name
+      if (Object.entries(fixedSoloIds).some(([key, id]) =>
+        !matchesSoloProductName(key, productMap.get(id)?.name)
       )) {
         return res.status(503).json({
           success: false,
@@ -2527,17 +2526,23 @@ if (bundles !== undefined) {
       productTotal - roundedVat
     );
 
-    // Fri leverans baseras på produktvärdet efter rabatt
-    const qualifiesForFreeDelivery =
-      productTotal >= FREE_DELIVERY_THRESHOLD;
+    // Validate the real, server-priced product total AFTER discounts.
+    const smartPrice = smartDelivery ? evaluateDelivery(smartDelivery.policy,productTotal) : null;
+    if (smartDelivery && (!smartPrice || !smartPrice.eligible)) {
+      return res.status(400).json({success:false,message: "Lägg till produkter för att nå adressens minsta ordervärde, eller välj avhämtning."});
+    }
+    const qualifiesForFreeDelivery = smartPrice ? smartPrice.free : productTotal >= FREE_DELIVERY_THRESHOLD;
 
     const roundedDeliveryFee = roundMoney(
-      deliveryMethod === "delivery" &&
+      smartPrice ? smartPrice.fee : deliveryMethod === "delivery" &&
         deliveryZone &&
-        !qualifiesForFreeDelivery
-        ? deliveryZone.fee
-        : 0
+        !qualifiesForFreeDelivery ? deliveryZone.fee : 0
     );
+    // The amount shown to the customer must match before Stripe is opened.
+    if (smartDelivery && (typeof req.body?.deliveryFee !== "number" ||
+        roundMoney(req.body.deliveryFee) !== roundedDeliveryFee)) {
+      return res.status(409).json({success:false,message:"Leveranspriset har ändrats. Kontrollera totalsumman innan du fortsätter."});
+    }
 
     const roundedTotal = roundMoney(
       productTotal + roundedDeliveryFee
@@ -2598,6 +2603,10 @@ if (bundles !== undefined) {
       vatRate: 6,
       vatAmount: roundedVat,
       amount: roundedTotal,
+      ...(smartDelivery ? {smartDeliverySnapshot:{
+        tierMaxMeters:smartDelivery.policy.maxMeters,minimum:smartDelivery.policy.minimum,
+        fee:roundedDeliveryFee,freeFrom:smartDelivery.policy.freeFrom
+      }} : {}),
 
       address: {
         firstName,

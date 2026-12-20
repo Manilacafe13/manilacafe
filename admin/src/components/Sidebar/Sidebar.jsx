@@ -8,7 +8,7 @@ import { NavLink } from 'react-router-dom'
 
 const Sidebar = () => {
   return (
-    <div className='sidebar'>
+    <nav className='sidebar' aria-label='Administration'>
       <div className="sidebar-options">
 
         <NavLink to='/add' className="sidebar-option">
@@ -30,6 +30,11 @@ const Sidebar = () => {
           <img src={assets.order_icon} alt="" />
           <p>Beställningar</p>
           <OrdersActiveCount />
+        </NavLink>
+
+        <NavLink to='/delivery-lab' className="sidebar-option">
+          <span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:'center',fontSize:20}}>↗</span>
+          <p>Leveransanalys</p>
         </NavLink>
 
         <NavLink to='/future-products' className="sidebar-option">
@@ -68,7 +73,7 @@ const Sidebar = () => {
         </NavLink>
 
       </div>
-    </div>
+    </nav>
   )
 }
 
