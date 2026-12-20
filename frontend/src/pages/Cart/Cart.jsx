@@ -2,8 +2,9 @@ import { estimate, eligibleSlots, stockholmParts } from '../../context/availabil
 
 import React, { useContext, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { selectCartComplement, productImage, productLink } from '../../utils/manilaMerchandising.js'
-import { cartPackage, packageTotal, addPackageItems } from '../../utils/manilaPackages.js'
+import { productImage, productLink } from '../../utils/manilaMerchandising.js'
+import { cartPackage, strategicComplement, packageTotal, addPackageItems } from '../../utils/manilaPackages.js'
+import { trackCheckoutEvent } from '../../analytics/analytics.js'
 import './Cart.css'
 import './CartCustomizations.css'
 import '../../components/CheckoutPresentation/CheckoutPresentation.css'
@@ -316,7 +317,7 @@ const Cart = () => {
   const canRecommend = canCheckout && !hasManilaSolo && !blockers.length
   const suggestedPackage = canRecommend ? cartPackage(food_list, entries) : null
   const complement = canRecommend && !suggestedPackage
-    ? selectCartComplement(food_list, entries) : null
+    ? strategicComplement(food_list, entries) : null
   const packageExtra = suggestedPackage && packageTotal(suggestedPackage.missing, vatRate)
   const addRecommendation = async (products, label) => {
     if (!products.length || !canRecommend || recommendationLock.current || typeof addToCart !== 'function') return
@@ -326,7 +327,15 @@ const Cart = () => {
     setRecommendationFeedback('')
     try {
       const result = await addPackageItems(products, addToCart)
-      if (result.success) setRecommendationFeedback(label + ' har lagts i varukorgen.')
+      if (result.success) {
+        setRecommendationFeedback(label + ' har lagts i varukorgen.')
+        try {
+          trackCheckoutEvent('manila_upsell_add', {
+            product_name: products[0]?.name, item_count: products.length,
+            added_value: packageTotal(products, vatRate), currency: 'SEK'
+          })
+        } catch { /* Analytics must never affect the cart. */ }
+      }
       else setRecommendationError('Kontrollera varukorgen. Några produkter kan ha lagts till.')
     } catch { setRecommendationError('Kontrollera varukorgen innan du försöker igen.') }
     finally { recommendationLock.current = false; setRecommendationBusy(false) }

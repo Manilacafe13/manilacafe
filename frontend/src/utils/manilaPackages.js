@@ -11,23 +11,37 @@ const isMeal = product => normalize(product?.category) === 'matratter';
 const isDrink = product => ['coffee', 'shakes', 'kalla dryck', 'kalla drycker'].includes(normalize(product?.category));
 const isDessert = product => Boolean(normalize(product?.category)) && !isBig(product) && !isMeal(product) && !isDrink(product);
 const groupOf = p => isMeal(p) ? 'meal' : isDrink(p) ? 'drink' : isDessert(p) ? 'dessert' : 'other';
+// Starting assortment chosen from the December estimated fully loaded product
+// contributions; it is a curated hypothesis, not verified or live cost data.
+// Keep inexpensive add-ons and a clear full-meal option; never invent discounts.
 const definitions = [
   {
-    key: 'manila-maltid', title: 'Manila Måltid',
-    description: 'En hel Manila-upplevelse: mat, dessert och kaffe.',
-    items: [['chicken adobo', isMeal], ['mango sago', isDessert], ['ube caramel latte', isDrink]]
+    key: 'pancit-passion', title: 'Pancit & Passion',
+    description: 'En varm maträtt med en frisk passionsdryck.',
+    items: [['pancit', isMeal], ['passion paradise', isDrink]]
+  },
+  {
+    key: 'manila-maltid', title: 'Manila Signatur',
+    description: 'Chicken Adobo med krispig turon, ube-glass och latte.',
+    items: [['chicken adobo', isMeal], ['golden turon ube ice cream', isDessert], ['ube caramel latte', isDrink]]
   },
   {
     key: 'ube-duo', title: 'Ube Duo',
-    description: 'För dig som älskar den lila smaken.',
-    items: [['ube cheesecake', isDessert], ['ube caramel latte', isDrink]]
-  },
-  {
-    key: 'tropisk-duo', title: 'Tropisk Duo',
-    description: 'Krämig mango möter frisk passionsfrukt.',
-    items: [['mango sago', isDessert], ['passion paradise', isDrink]]
+    description: 'Krämig Ube Champorado tillsammans med vår ube-latte.',
+    items: [['ube champorado', isDessert], ['ube caramel latte', isDrink]]
   }
 ];
+
+// Only actively recommend shortlisted add-ons. In particular do not default
+// to low/uncertain-margin sago, or an arbitrary catalog product when sold out.
+const drinkPriority = ['ube caramel latte', 'ube caramel twirl', 'passion paradise'];
+const dessertPriority = ['golden turon ube ice cream', 'biscoff cinnamon banana float',
+  'ube champorado', 'champorado', 'ube cheesecake'];
+
+function exactProduct(catalog, name, group) {
+  const matches = catalog.filter(p => normalize(p?.name) === name && group(p));
+  return matches.length === 1 && eligible(matches[0]) ? matches[0] : null;
+}
 
 function eligible(product) {
   return validId(productId(product)) && !isBig(product) &&
@@ -56,9 +70,8 @@ function resolvePackages(catalog) {
   if (!Array.isArray(catalog)) return [];
   return definitions.flatMap(({key,title,description,items}) => {
     const products = items.map(([name,group]) => {
-      const matches = catalog.filter(p => normalize(p?.name) === name && group(p));
       // Do not guess if the catalog has multiple versions of the same name.
-      return matches.length === 1 && eligible(matches[0]) ? matches[0] : null;
+      return exactProduct(catalog, name, group);
     });
     if (products.some(p => !p) || new Set(products.map(productId)).size !== products.length) return [];
     return [{key,title,description,products}];
@@ -80,24 +93,45 @@ export function availablePackages(catalog = [], entries = []) {
   return resolvePackages(catalog).filter(bundle => bundle.products.every(p => hasRoom(p, counts)));
 }
 
-// Find one package to finish. Count regular and customized quantities, but never
-// add duplicates of a product already present. No recommendations after completion.
-export function cartPackage(catalog = [], entries = []) {
-  if (!entries.length || entries.some(e => e?.invalidCustomization)) return null;
+// One optional extra per cart view; full combos belong on the homepage.
+// Never prompt a completed package, duplicate, or unrelated main course.
+function cartState(catalog, entries) {
+  if (!Array.isArray(catalog) || !Array.isArray(entries) || !entries.length ||
+      entries.some(e => e?.invalidCustomization)) return null;
   const counts = quantities(entries);
   const known = new Map(catalog.map(p => [productId(p),p]));
-  if ([...counts.keys()].some(id => !known.has(id) || isBig(known.get(id)))) return null;
-  if (!counts.size) return null;
+  if (!counts.size || [...counts.keys()].some(id => !known.has(id) || isBig(known.get(id)))) return null;
   const existingGroups = new Set([...counts.keys()].map(id => groupOf(known.get(id))));
+  if (existingGroups.has('other') || (existingGroups.has('drink') && existingGroups.has('dessert'))) return null;
   const candidates = resolvePackages(catalog).map(bundle => ({
     ...bundle,
     missing: bundle.products.filter(p => !counts.has(productId(p)))
   }));
   if (candidates.some(b => b.missing.length === 0)) return null;
-  return candidates
-    .filter(b => b.missing.length < b.products.length && b.missing.every(p => hasRoom(p,counts) && !existingGroups.has(groupOf(p)))
-      && (b.key !== 'manila-maltid' || b.products.some(p => isMeal(p) && counts.has(productId(p)))))
-    .sort((a,b) => a.missing.length - b.missing.length || b.products.length - a.products.length)[0] || null;
+  return {counts, existingGroups, candidates};
+}
+
+export function cartPackage(catalog = [], entries = []) {
+  const state = cartState(catalog, entries);
+  if (!state) return null;
+  const {counts, existingGroups, candidates} = state;
+  return candidates.find(b => b.missing.length === 1 &&
+    hasRoom(b.missing[0], counts) && !existingGroups.has(groupOf(b.missing[0])) &&
+    !isMeal(b.missing[0])) || null;
+}
+
+export function strategicComplement(catalog = [], entries = []) {
+  const state = cartState(catalog, entries);
+  if (!state) return null;
+  const {counts, existingGroups} = state;
+  // A meal or dessert alone gets one beverage suggestion first; a drink
+  // alone or a meal with a drink may get a dessert. No further prompting
+  // once the dessert/drink pair or a curated bundle is complete.
+  const wantDrink = !existingGroups.has('drink');
+  const group = wantDrink ? isDrink : isDessert;
+  const priority = wantDrink ? drinkPriority : dessertPriority;
+  return priority.map(name => exactProduct(catalog, name, group))
+    .find(p => p && !counts.has(productId(p)) && hasRoom(p, counts)) || null;
 }
 
 // Use the existing cart action for every distinct normal product. Invoke every

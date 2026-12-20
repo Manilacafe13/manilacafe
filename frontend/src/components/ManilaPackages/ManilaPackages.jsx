@@ -4,6 +4,7 @@ import { StoreContext } from '../../context/StoreContext';
 import { getVisibleRegularCartEntries } from '../../context/cartIntegrity.js';
 import { availablePackages, packageTotal, addPackageItems } from '../../utils/manilaPackages.js';
 import { productImage, productLink } from '../../utils/manilaMerchandising.js';
+import { trackCheckoutEvent } from '../../analytics/analytics.js';
 import './ManilaPackages.css';
 
 const money = amount => amount.toLocaleString('sv-SE', {
@@ -36,6 +37,14 @@ export default function ManilaPackages() {
     try {
       const result = await addPackageItems(bundle.products, addToCart);
       setError(!result.success);
+      if (result.success) {
+        try {
+          trackCheckoutEvent('manila_package_add', {
+            package_key: bundle.key, item_count: bundle.products.length,
+            added_value: packageTotal(bundle.products, vatRate), currency: 'SEK'
+          });
+        } catch { /* Analytics must never affect the cart. */ }
+      }
       setMessage(result.success ? bundle.title + ' har lagts i varukorgen.' :
         'Kontrollera varukorgen. Några produkter kan ha lagts till.');
     } catch {
@@ -52,7 +61,7 @@ export default function ManilaPackages() {
     <section className="manila-packages" id="manila-packages" aria-labelledby="manila-packages-heading">
       <div className="manila-packages-heading">
         <h2 id="manila-packages-heading">Manila-paket</h2>
-        <p>Välj en färdig smakkombination – alla produkter läggs till till ordinarie pris.</p>
+        <p>Mat, dessert eller något att dricka – välj en färdig kombination till ordinarie pris.</p>
       </div>
       {bundles.length > 0 && <div className="manila-packages-grid">
         {bundles.map(bundle => (
