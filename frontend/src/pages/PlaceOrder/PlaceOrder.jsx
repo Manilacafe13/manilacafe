@@ -13,6 +13,7 @@ import '../../components/CheckoutPresentation/CheckoutPresentation.css'
 import CheckoutIcon from '../../components/CheckoutPresentation/CheckoutIcon.jsx'
 import { StoreContext } from '../../context/StoreContext'
 import axios from 'axios'
+import { Link } from 'react-router-dom'
 const MAX_ITEM_QUANTITY = 99
 const MAX_FIRST_NAME_LENGTH = 80
 const MAX_LAST_NAME_LENGTH = 80
@@ -1313,8 +1314,13 @@ const PlaceOrder = () => {
   return (
     <form className="manila-checkout" onSubmit={placeOrder}>
       <header className="mc-head">
-        <span className="mc-kicker">MANILA CAFÉ</span>
-        <h1>Kassa</h1>
+        <Link to="/cart" className="mc-edit-cart">← Ändra varukorg</Link>
+        <h1>Gör klart din beställning</h1>
+        <p className="mc-checkout-intro">Välj leveranssätt, tid och betala tryggt.</p>
+        <div className="mc-mobile-checkout-total" aria-live="polite">
+          <span>{deliveryMethod === "delivery" && !deliveryZone ? "Varor inkl. moms (leverans beräknas vid adress)" : "Totalt inkl. moms"}</span>
+          <strong>{checkoutTotal.toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2})} kr</strong>
+        </div>
       </header>
 
       <nav className="mc-progress" aria-label="Beställningssteg">

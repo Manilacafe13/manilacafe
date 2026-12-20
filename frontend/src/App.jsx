@@ -8,6 +8,7 @@ import LoginPopup from './components/LoginPopup/LoginPopup'
 import CookieBanner from './components/CookieBanner/CookieBanner'
 
 import Home from './pages/Home/Home'
+import MobileCart from './components/ShoppingJourney/MobileCart'
 import ClosureNotice from './components/ClosureNotice/ClosureNotice'
 
 // ======================================================
@@ -198,6 +199,7 @@ const App = () => {
       {/* FOOTER */}
 
       <Footer />
+      <MobileCart showLogin={showLogin} />
 
 
       {/* COOKIE CONSENT */}

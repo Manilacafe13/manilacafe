@@ -267,3 +267,6 @@
 }
 .manila-menu-navigation a:hover { background:var(--manila-lavender); border-color:var(--manila-purple); }
 @media(max-width:480px) { .manila-menu-navigation { gap:6px; margin:18px 0 10px; } .manila-menu-navigation a { padding:9px 12px; } }
+
+.manila-menu-navigation .manila-menu-package-link { border-color:var(--manila-purple); background:var(--manila-lavender); }
+.manila-menu-navigation a:focus-visible { outline:2px solid var(--manila-purple); outline-offset:3px; }

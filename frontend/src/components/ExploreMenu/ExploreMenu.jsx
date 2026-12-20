@@ -13,23 +13,23 @@ const ExploreMenu = ({
     desserts: {
       list: menu_list,
       id: "explore-menu",
-      title: "Upptäck våra desserter",
+      title: "Sött & tropiskt",
       description:
-        "Utforska Manila Cafés filippinska desserter i Göteborg. Välj bland tropiska favoriter som Mango Float, Ube Cake, Fruit Cup och Turon."
+        "Krämigt, fruktigt eller krispigt – välj det du är sugen på."
     },
     meals: {
       list: meal_list,
       id: "meal-menu",
-      title: "Upptäck våra maträtter",
+      title: "Filippinska maträtter",
       description:
-        "Utforska Manila Cafés filippinska maträtter och klassiska smaker från Filippinerna."
+        "Välj en klassiker från Filippinerna."
     },
     drinks: {
       list: drink_list,
       id: "drink-menu",
-      title: "Upptäck våra drycker",
+      title: "Kalla drycker & kaffe",
       description:
-        "Upptäck våra kaffedrycker på Manila Café. Fler spännande drycker och tropiska smaker kommer framöver."
+        "Njut av ube, kaffe och friska tropiska smaker."
     }
   }
 
@@ -82,6 +82,7 @@ const ExploreMenu = ({
         })}
       </div>
 
+      {category !== 'All' && <button className="explore-reset" type="button" onClick={() => setCategory('All')}>Visa alla produkter</button>}
       <hr />
     </section>
   )

@@ -524,3 +524,22 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The existing hero photograph stays untouched; only its backdrop changes. */
+.header--delivery {
+  min-height:490px;
+  background-image:linear-gradient(90deg,rgba(43,15,62,.94) 0%,rgba(53,21,76,.76) 42%,rgba(64,29,77,.25) 100%),url('/header_img.png');
+}
+.header--delivery .header-contents { padding:38px 0; gap:15px; }
+.header-delivery-card { background:rgba(48,21,67,.86); padding:14px; gap:5px; }
+.header-journey-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; width:100%; }
+.header-package-btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; color:#fff; font-weight:650; font-size:15px; padding:12px 22px; border:1px solid #fff9; border-radius:999px; background:#4d286f80; }
+.header-package-btn:hover { background:#623385; }
+.header-package-btn:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+@media(max-width:750px) {
+  .header--delivery { min-height:0; margin:15px auto 20px; background-image:linear-gradient(0deg,rgba(43,15,62,.97) 0%,rgba(43,15,62,.72) 66%,rgba(43,15,62,.45)),url('/header_img.png'); }
+  .header--delivery .header-contents { padding:42px 0 23px; gap:12px; }
+  .header--delivery .header-order-btn,.header-package-btn { width:auto; flex:1 1 130px; padding:12px 15px; font-size:14px; }
+  .header-delivery-card { padding:11px; }
+}
+@media(prefers-reduced-motion:reduce) { .header-contents { animation:none; } }

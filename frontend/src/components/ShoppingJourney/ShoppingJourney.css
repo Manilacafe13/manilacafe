@@ -1,0 +1,15 @@
+.manila-mobile-cart { display:none; }
+@media(max-width:750px) {
+  .manila-mobile-cart {
+    position:fixed; display:flex; z-index:900; align-items:center; gap:10px;
+    left:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    max-width:calc(100vw - 90px); padding:12px 16px; border-radius:999px;
+    background:var(--manila-purple-hover); color:#fff; min-height:51px;
+    box-shadow:0 5px 20px #34184e45; font-size:14px;
+  }
+  .manila-mobile-cart-count { display:grid; place-items:center; min-width:27px; height:27px; padding:0 5px; background:#fff; color:var(--manila-purple-hover); border-radius:50%; font-weight:700; }
+  .manila-mobile-cart:focus-visible { outline:3px solid #b98cde; outline-offset:3px; }
+  body:has(.cookie-banner) .manila-mobile-cart, body:has(.mc2-panel) .manila-mobile-cart { display:none; }
+  body:has(.manila-mobile-cart):not(:has(.cookie-banner)) .home,
+  body:has(.manila-mobile-cart):not(:has(.cookie-banner)) .product-page { padding-bottom:70px; }
+}

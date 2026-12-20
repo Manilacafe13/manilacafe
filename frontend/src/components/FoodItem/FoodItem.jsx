@@ -7,6 +7,7 @@ import './FoodItemCustomizations.css'
 
 import { assets } from '../../assets/assets'
 import { StoreContext } from '../../context/StoreContext'
+import { grossAmount, displayMoney } from '../../utils/manilaJourney.js'
 import { Link } from 'react-router-dom'
 
 
@@ -237,6 +238,7 @@ const FoodItem = ({
         // Delas med ProductPage. Uteblir när betalsystemet inte är klar för kundval.
         addToCartCustomized,
         customizationCheckoutReady = false,
+        vatRate = .06,
         url
     } = useContext(StoreContext)
 
@@ -757,7 +759,7 @@ const FoodItem = ({
                                                 <div className="mc-food-choice-extra" key={optionId}>
                                                     <div className="mc-food-choice-extra-label">
                                                         <strong>{option.name}</strong>
-                                                        <small>+{money(option.price)} kr/st</small>
+                                                        <small>+{displayMoney(grossAmount(option.price,vatRate))}/st</small>
                                                     </div>
                                                     <div className="mc-food-choice-extra-controls">
                                                         <button type="button" disabled={current <= 0}
@@ -776,8 +778,8 @@ const FoodItem = ({
 
                                 {selectedExtras.length > 0 && (
                                     <div className="mc-food-choices-total">
-                                        <span>Pris med extra</span>
-                                        <strong>{money(calculatedUnitPrice)} kr</strong>
+                                        <span>Pris med extra (inkl. moms)</span>
+                                        <strong>{displayMoney(grossAmount(calculatedUnitPrice,vatRate))}</strong>
                                     </div>
                                 )}
                                 <p className="mc-food-choices-allergens">
@@ -818,9 +820,9 @@ const FoodItem = ({
                     <div className="mc-availability-price-row">
                         <p
                             className="food-item-price"
-                            aria-label={`Pris ${price} kronor`}
+                            aria-label={`Pris ${displayMoney(grossAmount(price,vatRate))} inklusive moms`}
                         >
-                            {price} kr
+                            {displayMoney(grossAmount(price,vatRate))}<small className="manila-price-vat">inkl. moms</small>
                         </p>
                         <ProductAvailability product={product} />
                     </div>

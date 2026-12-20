@@ -4,8 +4,8 @@ const normalize = value => String(value ?? '').trim().toLowerCase().normalize('N
 
 const featured = [
   'chicken adobo', 'pancit', 'ube caramel latte', 'ube caramel twirl',
-  'biscoff cinnamon banana float', 'champorado', 'ube champorado', 'pandan sago',
-  'mango sago', 'ube cheesecake', 'passion paradise'
+  'biscoff cinnamon banana float', 'golden turon ube ice cream', 'champorado', 'ube champorado',
+  'ube cheesecake', 'passion paradise'
 ];
 const priority = product => {
   const index = featured.indexOf(normalize(product?.name));
@@ -49,7 +49,7 @@ export function productImage(product, url) {
 function candidates(products, excludedIds, groups) {
   const seen = new Set(excludedIds);
   return orderMenuProducts(products).filter(product => {
-    if (!available(product) || seen.has(id(product)) || !groups.includes(kind(product))) return false;
+    if (!available(product) || priority(product) === featured.length || seen.has(id(product)) || !groups.includes(kind(product))) return false;
     seen.add(id(product));
     return true;
   });

@@ -406,3 +406,5 @@
         font-size: 12.5px;
     }
 }
+.explore-reset { align-self:flex-start; font:inherit; font-size:13px; font-weight:650; color:var(--manila-purple-hover); border:0; border-bottom:1px solid currentColor; padding:6px 0; background:none; cursor:pointer; }
+.explore-menu-list-item:focus-visible { outline:2px solid var(--manila-purple); outline-offset:4px; border-radius:10px; }
