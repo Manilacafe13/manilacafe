@@ -103,7 +103,7 @@
 }
 
 .login-popup-inputs input:focus{
-    border-color: rgb(10, 125, 14);
+    border-color: var(--manila-purple);
 }
 
 
@@ -121,7 +121,7 @@
     border-radius: 4px;
 
     color: white;
-    background-color: rgb(10, 125, 14);
+    background-color: var(--manila-purple);
 
     font-size: 15px;
 
@@ -219,7 +219,7 @@
 
 }
 .login-popup-condition a{
-    color: rgb(10, 125, 14);
+    color: var(--manila-purple);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;

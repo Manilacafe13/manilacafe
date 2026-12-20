@@ -1,5 +1,6 @@
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import './Home.css'
 
@@ -12,6 +13,13 @@ import CultureSection from '../../components/CultureSection/CultureSection'
 import FutureProducts from '../../components/FutureProducts/FutureProducts'
 
 const Home = () => {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const id = hash.slice(1)
+    if (!['manila-menu-navigation','meal-menu','explore-menu','drink-menu'].includes(id)) return
+    document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  }, [hash])
 
   // ======================================================
   // CATEGORY STATES
@@ -29,6 +37,11 @@ const Home = () => {
       {/* ============================================== */}
 
       <Header />
+      <nav className="manila-menu-navigation" id="manila-menu-navigation" aria-label="Hitta i menyn">
+        <a href="#meal-menu">Maträtter <span aria-hidden="true">↓</span></a>
+        <a href="#explore-menu">Desserter <span aria-hidden="true">↓</span></a>
+        <a href="#drink-menu">Drycker <span aria-hidden="true">↓</span></a>
+      </nav>
 
 
       {/* ============================================== */}

@@ -39,7 +39,7 @@
 
     gap: 20px;
 
-    color: #49557e;
+    color: #39264c;
 
     font-size: 18px;
 }
@@ -55,7 +55,7 @@
     border: none;
     background: transparent;
 
-    color: #49557e;
+    color: #39264c;
 
     font-family: inherit;
     font-size: inherit;
@@ -74,7 +74,7 @@
 
 .navbar-menu a:hover,
 .navbar-menu button:hover {
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 }
 
 
@@ -85,7 +85,7 @@
     padding-bottom: 2px;
 
     border-bottom:
-        2px solid #49557e;
+        2px solid #39264c;
 }
 
 
@@ -95,7 +95,7 @@
 .navbar-menu button:focus-visible,
 .navbar-logo-link:focus-visible {
     outline:
-        2px solid rgb(36, 146, 24);
+        2px solid var(--manila-purple);
 
     outline-offset: 4px;
 
@@ -180,7 +180,7 @@
     padding: 0 4px;
 
     background-color:
-        rgb(3, 149, 44);
+        var(--manila-purple);
 
     color: white;
 
@@ -212,10 +212,10 @@
     font-family: inherit;
     font-size: 16px;
 
-    color: #49557e;
+    color: #39264c;
 
     border:
-        1px solid rgb(36, 146, 24);
+        1px solid var(--manila-purple);
 
     padding: 10px 30px;
 
@@ -236,7 +236,7 @@
 
 .login-button:focus-visible {
     outline:
-        2px solid rgb(36, 146, 24);
+        2px solid var(--manila-purple);
 
     outline-offset: 3px;
 }
@@ -287,7 +287,7 @@
 
 .profile-button:focus-visible {
     outline:
-        2px solid rgb(36, 146, 24);
+        2px solid var(--manila-purple);
 
     outline-offset: 3px;
 }
@@ -382,7 +382,7 @@
 
     gap: 11px;
 
-    color: #49557e;
+    color: #39264c;
 
     font-family: inherit;
     font-size: 15px;
@@ -401,13 +401,13 @@
     background-color: #f5f5f5;
 
     color:
-        rgb(36, 146, 24);
+        var(--manila-purple);
 }
 
 
 .profile-dropdown-item:focus-visible {
     outline:
-        2px solid rgb(36, 146, 24);
+        2px solid var(--manila-purple);
 
     outline-offset: 1px;
 }
@@ -659,7 +659,7 @@
 /* =================================================== */
 
 .payment-banner {
-    --payment-bg: #235b46;
+    --payment-bg: #46235b;
     --payment-gold: #f6cf80;
     --payment-text: #fff9eb;
 
@@ -879,7 +879,7 @@
 /* MANILA CAFE - PAYMENT BANNER REFINEMENT */
 .payment-banner {
   padding: 12px 0;
-  background: #235b46;
+  background: #46235b;
 }
 
 .payment-banner-track {

@@ -5,9 +5,9 @@
 .food-item--customizable .mc-food-choices {
   margin: 5px 0;
   padding: 0;
-  border: 1px solid #d9eadd;
+  border: 1px solid #e4d9ea;
   border-radius: 11px;
-  background: #f5faf6;
+  background: #f8f5fa;
   box-shadow: none;
   overflow: hidden;
   min-width: 0;
@@ -26,7 +26,7 @@
   background: transparent;
   border: 0;
   border-radius: 0;
-  color: #245b39;
+  color: #47245b;
   text-align: left;
   font-size: 0.82rem;
   font-weight: 700;
@@ -36,7 +36,7 @@
 
 .food-item--customizable .food-item-allergen-button:hover,
 .food-item--customizable .mc-food-choices-trigger:hover {
-  background: #ecf7ef;
+  background: #f3ecf7;
 }
 
 .food-item--customizable .food-item-allergen-icon,
@@ -47,8 +47,8 @@
   height: 22px;
   min-width: 22px;
   border-radius: 50%;
-  background: #dceee1;
-  color: #24623d;
+  background: #e7dcee;
+  color: #4b2462;
   font-size: 0.95rem;
   line-height: 1;
   flex: 0 0 auto;
@@ -70,9 +70,9 @@
 .food-item--customizable .mc-food-choices-content {
   margin: 0;
   padding: 7px 11px 11px;
-  border-top: 1px solid #e0eee3;
+  border-top: 1px solid #e9e0ee;
   background: #fff;
-  color: #314c3a;
+  color: #42314c;
   overflow-wrap: anywhere;
   min-width: 0;
 }
@@ -91,14 +91,14 @@
 }
 
 .food-item--customizable .mc-food-choices-fieldset + .mc-food-choices-fieldset {
-  border-top: 1px solid #e6f0e8;
+  border-top: 1px solid #ece6f0;
   padding-top: 10px;
 }
 
 .food-item--customizable .mc-food-choices-fieldset legend {
   margin: 0 0 4px;
   padding: 0;
-  color: #306547;
+  color: #523065;
   font-size: 0.76rem;
   font-weight: 800;
 }
@@ -109,7 +109,7 @@
   gap: 8px;
   padding: 7px 8px;
   margin: 5px 0;
-  border: 1px solid #e0eee3;
+  border: 1px solid #e9e0ee;
   border-radius: 8px;
   background: #f9fcfa;
   cursor: pointer;
@@ -120,13 +120,13 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: #2d7a49;
+  accent-color: #5e2d7a;
 }
 
 .food-item--customizable .mc-food-choice-check span {
   font-size: 0.8rem;
   line-height: 1.35;
-  color: #2d4e38;
+  color: #422d4e;
 }
 
 .food-item--customizable .mc-food-choice-extra {
@@ -137,7 +137,7 @@
   gap: 6px;
   padding: 7px 8px;
   margin: 5px 0;
-  border: 1px solid #e0eee3;
+  border: 1px solid #e9e0ee;
   border-radius: 8px;
   background: #f9fcfa;
 }
@@ -150,13 +150,13 @@
 }
 
 .food-item--customizable .mc-food-choice-extra-label strong {
-  color: #2d4e38;
+  color: #422d4e;
   font-size: 0.8rem;
   font-weight: 700;
 }
 
 .food-item--customizable .mc-food-choice-extra-label small {
-  color: #64806b;
+  color: #766480;
   font-size: 0.75rem;
 }
 
@@ -172,10 +172,10 @@
   place-items: center;
   width: 27px;
   height: 27px;
-  border: 1px solid #bcdcc4;
+  border: 1px solid #d0bcdc;
   border-radius: 50%;
   background: #fff;
-  color: #28673e;
+  color: #502867;
   font-size: 1rem;
   cursor: pointer;
 }
@@ -187,7 +187,7 @@
 
 .food-item--customizable .mc-food-choice-extra-controls output {
   min-width: 13px;
-  color: #285e3d;
+  color: #4a285e;
   text-align: center;
   font-size: 0.8rem;
   font-weight: 800;
@@ -199,18 +199,18 @@
   gap: 8px;
   margin: 7px 0 0;
   padding-top: 9px;
-  border-top: 1px solid #e0eee3;
-  color: #2b563d;
+  border-top: 1px solid #e9e0ee;
+  color: #462b56;
   font-size: 0.8rem;
 }
 
 .food-item--customizable .mc-food-choices-total strong {
-  color: #205a37;
+  color: #45205a;
 }
 
 .food-item--customizable .mc-food-choices-allergens {
   margin: 8px 0 0;
-  color: #687e70;
+  color: #76687e;
   font-size: 0.72rem;
   line-height: 1.4;
 }
@@ -233,8 +233,8 @@
 }
 
 .food-item--customizable .mc-food-choices-add {
-  border: 1px solid #2a7045;
-  background: #2b7747;
+  border: 1px solid #562a70;
+  background: #5b2b77;
   color: #fff;
 }
 
@@ -244,22 +244,22 @@
 }
 
 .food-item--customizable .mc-food-choices-reset {
-  border: 1px solid #cce4d2;
+  border: 1px solid #dbcce4;
   background: #fff;
-  color: #2b6841;
+  color: #522b68;
 }
 
 .food-item--customizable .mc-food-choices-warning,
 .food-item--customizable .mc-food-choices-message {
   margin: 7px 0 0;
-  color: #63796b;
+  color: #716379;
   font-size: 0.72rem;
   line-height: 1.4;
 }
 
 .food-item--customizable .mc-food-choices :is(button, input):focus-visible,
 .food-item--customizable .food-item-allergen-button:focus-visible {
-  outline: 2px solid #2c7e4b;
+  outline: 2px solid #602c7e;
   outline-offset: 2px;
 }
 

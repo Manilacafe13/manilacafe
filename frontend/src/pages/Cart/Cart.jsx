@@ -1,7 +1,8 @@
 import { estimate, eligibleSlots, stockholmParts } from '../../context/availability.js'
 
-import React, { useContext } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useContext, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { selectCartComplement, productImage, productLink } from '../../utils/manilaMerchandising.js'
 import './Cart.css'
 import './CartCustomizations.css'
 import '../../components/CheckoutPresentation/CheckoutPresentation.css'
@@ -57,6 +58,7 @@ const Cart = () => {
     cartItems = {},
     food_list = [],
     removeFromCart,
+    addToCart,
     removeFromCartCustomized,
     getCustomizedCartEntries,
     customizationCheckoutReady = false,
@@ -74,6 +76,9 @@ const Cart = () => {
   } = useContext(StoreContext)
 
   const navigate = useNavigate()
+  const recommendationLock = useRef(false)
+  const [recommendationBusy, setRecommendationBusy] = useState(false)
+  const [recommendationError, setRecommendationError] = useState('')
 
   // ====================================================
   // NORMAL PRODUCTS
@@ -306,6 +311,17 @@ const Cart = () => {
   const today = stockholmParts(now).date;
   const earliest = capacity && eligibleSlots(today,eta.pickup,now,0,capacity.closures || [])[0];
   const count = [...quantities.values()].reduce((a,b) => a+b, 0)
+  const complement = canCheckout && !hasManilaSolo && !blockers.length
+    ? selectCartComplement(food_list, entries) : null
+  const addComplement = async () => {
+    if (!complement || !canCheckout || recommendationLock.current || typeof addToCart !== 'function') return
+    recommendationLock.current = true
+    setRecommendationBusy(true)
+    setRecommendationError('')
+    try { await addToCart(complement._id) }
+    catch { setRecommendationError('Kunde inte lägga till. Försök igen via produktsidan.') }
+    finally { recommendationLock.current = false; setRecommendationBusy(false) }
+  }
   return (
     <div className="cart">
 
@@ -732,6 +748,25 @@ const Cart = () => {
           >
             Till kassan
           </button>
+          {complement && (
+            <aside className="manila-cart-complement" aria-label="Passar bra till din beställning">
+              <h3>Passar bra till</h3>
+              <div className="manila-cart-complement-row">
+                <Link to={productLink(complement)} className="manila-cart-complement-product">
+                  {productImage(complement, url) && <img src={productImage(complement, url)} alt="" loading="lazy" />}
+                  <span><strong>{complement.name}</strong><small>{formatPrice(roundMoney(Number(complement.price) * (1 + Number(vatRate))))} kr inkl. moms</small></span>
+                </Link>
+                {complement.customizations?.enabled || typeof addToCart !== 'function' ? (
+                  <Link className="manila-complement-action" to={productLink(complement)}>Välj →</Link>
+                ) : (
+                  <button type="button" className="manila-complement-action" onClick={addComplement} disabled={recommendationBusy} aria-label={`Lägg till ${complement.name}`}>
+                    {recommendationBusy ? 'Lägger till…' : '+ Lägg till'}
+                  </button>
+                )}
+              </div>
+              {recommendationError && <p role="status">{recommendationError}</p>}
+            </aside>
+          )}
 
         </div>
 

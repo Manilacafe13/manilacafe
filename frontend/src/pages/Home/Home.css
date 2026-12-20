@@ -255,3 +255,15 @@
   }
 
 }
+.manila-menu-navigation {
+  display:flex; gap:9px; justify-content:center; flex-wrap:wrap;
+  margin:24px auto 16px; max-width:1100px; scroll-margin-top:100px;
+}
+.manila-menu-navigation a {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:44px; padding:10px 19px; border:1px solid var(--manila-lavender-border);
+  border-radius:999px; background:#fff; color:var(--manila-purple-hover);
+  text-decoration:none; font-size:clamp(13px, 2.7vw, 15px); font-weight:650;
+}
+.manila-menu-navigation a:hover { background:var(--manila-lavender); border-color:var(--manila-purple); }
+@media(max-width:480px) { .manila-menu-navigation { gap:6px; margin:18px 0 10px; } .manila-menu-navigation a { padding:9px 12px; } }

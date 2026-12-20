@@ -4,6 +4,7 @@ import './FoodDisplay.css'
 
 import { StoreContext } from '../../context/StoreContext'
 import FoodItem from '../FoodItem/FoodItem'
+import { orderMenuProducts } from '../../utils/manilaMerchandising.js'
 
 const FoodDisplay = ({
   category = "All",
@@ -204,7 +205,7 @@ const FoodDisplay = ({
 
         {filteredFoods.length > 0 ? (
 
-          filteredFoods.map((item) => (
+          orderMenuProducts(filteredFoods, type).map((item) => (
 
             <FoodItem
               key={item._id}

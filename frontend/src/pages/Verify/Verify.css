@@ -75,7 +75,7 @@
 .verify-card button {
     margin-top: 25px;
     border: none;
-    background-color: rgb(3, 149, 44);
+    background-color: var(--manila-purple);
     color: white;
     padding: 13px 30px;
     border-radius: 50px;
@@ -87,7 +87,7 @@
 
 
 .verify-card button:hover {
-    background-color: rgb(2, 125, 37);
+    background-color: var(--manila-purple);
     transform: translateY(-2px);
 }
 
@@ -97,7 +97,7 @@
     height: 60px;
     margin: 0 auto;
     border: 6px solid #e5e5e5;
-    border-top: 6px solid rgb(3, 149, 44);
+    border-top: 6px solid var(--manila-purple);
     border-radius: 50%;
     animation: verify-spin 0.8s linear infinite;
 }

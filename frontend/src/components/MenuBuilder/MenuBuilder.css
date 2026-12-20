@@ -8,9 +8,9 @@
   --mb-purple: #7851a9;
   --mb-purple-dark: #60398f;
   --mb-purple-light: #f4effa;
-  --mb-green: #247a50;
-  --mb-green-dark: #1b6040;
-  --mb-green-light: #edf8f1;
+  --mb-green: #5a247a;
+  --mb-green-dark: #471b60;
+  --mb-green-light: #f4edf8;
   --mb-text: #26212d;
   --mb-muted: #746d7d;
   --mb-border: #e9e2ee;
@@ -60,7 +60,7 @@
     115deg,
     #f7f2fc 0%,
     #ffffff 70%,
-    #eef8f2 100%
+    #f4eef8 100%
   );
 
   border: 1px solid var(--mb-border);
@@ -209,13 +209,13 @@
 
   background: var(--mb-green-light);
 
-  border: 1px solid #d8e9dd;
+  border: 1px solid #e3d8e9;
   border-radius: 12px;
 }
 
 .mc-menu-builder__progress p {
   margin: 0;
-  color: #215e3e;
+  color: #48215e;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.6;
@@ -301,7 +301,7 @@
 
 .mc-menu-builder__product.is-selected {
   border: 2px solid var(--mb-green);
-  box-shadow: 0 0 0 2px rgba(36, 122, 80, 0.08);
+  box-shadow: 0 0 0 2px rgba(90, 36, 122, 0.08);
 }
 
 /* ======================================================
@@ -805,7 +805,7 @@
   padding: 12px 20px;
   margin-top: 14px;
   border-radius: 12px;
-  background: #247a50;
+  background: #5a247a;
   color: #fff;
   text-align: center;
   text-decoration: none;
@@ -813,7 +813,7 @@
 }
 
 .mc-menu-builder__cart-link:hover {
-  background: #1b6040;
+  background: #471b60;
   color: #fff;
 }
 

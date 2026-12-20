@@ -3,6 +3,7 @@ import ProductAvailability from "../../components/FoodItem/ProductAvailability.j
 import React, { useContext, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
+import { relatedProducts, productLink, productImage } from '../../utils/manilaMerchandising.js'
 import './ProductPage.css'
 import './ProductCustomizations.css'
 
@@ -183,6 +184,7 @@ const setMetaTag = (
 const ProductPage = () => {
 
   const { slug } = useParams()
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [slug])
 
   const location =
     useLocation()
@@ -1277,8 +1279,22 @@ const ProductPage = () => {
           favoriter finns det alltid något nytt att testa.
         </p>
 
+        {relatedProducts(product, food_list).length > 0 && (
+          <div className="manila-related">
+            <h3>Passar bra till</h3>
+            <div className="manila-related-list">
+              {relatedProducts(product, food_list).map(item => (
+                <Link key={item._id} to={productLink(item)} className="manila-related-item">
+                  {productImage(item, url) && <img src={productImage(item, url)} alt="" loading="lazy" />}
+                  <span>{item.name}</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         <Link
-          to="/#food-display"
+          to="/#manila-menu-navigation"
           className="product-page-more-link"
         >
           Se hela sortimentet →
