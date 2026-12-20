@@ -6,6 +6,7 @@ import './Home.css'
 
 // Components
 import Header from '../../components/Header/Header'
+import ManilaPackages from '../../components/ManilaPackages/ManilaPackages'
 import ExploreMenu from '../../components/ExploreMenu/ExploreMenu'
 import FoodDisplay from '../../components/FoodDisplay/FoodDisplay'
 import AboutUs from '../../components/AboutUs/AboutUs'
@@ -48,7 +49,8 @@ const Home = () => {
       {/* BUILD YOUR MANILA BOX */}
       {/* ============================================== */}
 
-      {/* Manila Solo är tillfälligt avstängt. */}
+      {/* Ordinarie varor i paket; Manila Solo är fortsatt avstängt. */}
+      <ManilaPackages />
 
 
       {/* ============================================== */}
