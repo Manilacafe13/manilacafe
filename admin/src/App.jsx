@@ -38,6 +38,8 @@ import 'react-toastify/dist/ReactToastify.css'
 // Lazy loaded to keep admin fast
 // ======================================================
 
+const DeliveryLab = lazy(() => import('./pages/DeliveryLab/DeliveryLab'))
+
 const ChatInbox = lazy(() =>
   import('./pages/ChatInbox/ChatInbox')
 )
@@ -387,6 +389,8 @@ const App = () => {
               }
             />
 
+
+            <Route path="/delivery-lab" element={<DeliveryLab url={url} />} />
 
             {/* FUTURE PRODUCTS */}
 

@@ -679,6 +679,16 @@ discountValue: {
     },
 
 
+    // Price-policy snapshot, not a stored geocode or route.
+    smartDeliverySnapshot: {
+      type: new mongoose.Schema({
+        tierMaxMeters:{type:Number,required:true,min:1,max:30000},
+        minimum:{type:Number,required:true,min:0},
+        fee:{type:Number,required:true,min:0},
+        freeFrom:{type:Number,required:true,min:0}
+      },{_id:false}), default:undefined
+    },
+
     // ==================================================
     // CUSTOMER / DELIVERY INFORMATION
     // ==================================================

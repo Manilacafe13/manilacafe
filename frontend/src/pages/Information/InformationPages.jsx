@@ -264,6 +264,13 @@ export const DeliveryPage = () => {
         <h2>Leverans</h2>
 
         <p>
+          Leveransavgift och eventuellt minsta ordervärde visas i kassan
+          när du kontrollerat adressen. Rabatter räknas av innan villkoren
+          beräknas. Upphämtning är alltid kostnadsfri.
+          Längre resor kan behöva bokas separat.
+        </p>
+
+        <p>
           Vid leverans ansvarar kunden för att ange
           korrekt namn, telefonnummer och leveransadress.
         </p>
@@ -358,6 +365,12 @@ export const PrivacyPage = () => {
           tjänsteleverantörer när det krävs för
           exempelvis betalning, webbhosting,
           serverdrift och databaslagring.
+        </p>
+
+        <p>
+          När avståndsbaserad leverans är aktiverad används Mapbox för att
+          kontrollera körsträckan. Endast gatuadress, postnummer och ort
+          skickas vid adresskontrollen, inte namn, e-post eller telefonnummer.
         </p>
       </section>
 

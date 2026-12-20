@@ -6,7 +6,8 @@ const normalize = value => String(value ?? '').trim().toLowerCase().normalize('N
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const productId = product => String(product?._id ?? '').toLowerCase();
 const validId = id => /^[a-f0-9]{24}$/.test(id);
-const isBig = product => normalize(product?.category) === 'big size' || Boolean(product?.bigSize);
+const isBig = product => normalize(product?.category) === 'big size' ||
+  normalize(product?.name).startsWith('big size ') || Boolean(product?.bigSize);
 const isMeal = product => normalize(product?.category) === 'matratter';
 const isDrink = product => ['coffee', 'shakes', 'kalla dryck', 'kalla drycker'].includes(normalize(product?.category));
 const isDessert = product => Boolean(normalize(product?.category)) && !isBig(product) && !isMeal(product) && !isDrink(product);
@@ -14,21 +15,29 @@ const groupOf = p => isMeal(p) ? 'meal' : isDrink(p) ? 'drink' : isDessert(p) ? 
 // Starting assortment chosen from the December estimated fully loaded product
 // contributions; it is a curated hypothesis, not verified or live cost data.
 // Keep inexpensive add-ons and a clear full-meal option; never invent discounts.
+// The live product is Pancit med räkor; preserve the former exact title as an
+// alias, without silently selecting one if both exist.
+const pancitNames = ['pancit med rakor', 'pancit'];
 const definitions = [
   {
     key: 'pancit-passion', title: 'Pancit & Passion',
     description: 'En varm maträtt med en frisk passionsdryck.',
-    items: [['pancit', isMeal], ['passion paradise', isDrink]]
+    items: [[pancitNames, isMeal], ['passion paradise', isDrink]]
   },
   {
     key: 'manila-maltid', title: 'Manila Signatur',
-    description: 'Chicken Adobo med krispig turon, ube-glass och latte.',
-    items: [['chicken adobo', isMeal], ['golden turon ube ice cream', isDessert], ['ube caramel latte', isDrink]]
+    description: 'Pancit med räkor, krispig turon, ube-glass och latte.',
+    items: [[pancitNames, isMeal], ['golden turon ube ice cream', isDessert], ['ube caramel latte', isDrink]]
   },
   {
     key: 'ube-duo', title: 'Ube Duo',
-    description: 'Krämig Ube Champorado tillsammans med vår ube-latte.',
-    items: [['ube champorado', isDessert], ['ube caramel latte', isDrink]]
+    description: 'Krämig Ube Cheesecake tillsammans med vår ube-latte.',
+    items: [['ube cheesecake', isDessert], ['ube caramel latte', isDrink]]
+  },
+  {
+    key: 'banana-sunshine', title: 'Tropisk Duo',
+    description: 'Krämig Biscoff Banana Float med en frisk mango- och ananasdryck.',
+    items: [['biscoff cinnamon banana float', isDessert], ['mango pineapple sunshine', isDrink]]
   }
 ];
 
@@ -39,7 +48,8 @@ const dessertPriority = ['golden turon ube ice cream', 'biscoff cinnamon banana 
   'ube champorado', 'champorado', 'ube cheesecake'];
 
 function exactProduct(catalog, name, group) {
-  const matches = catalog.filter(p => normalize(p?.name) === name && group(p));
+  const names = Array.isArray(name) ? name : [name];
+  const matches = catalog.filter(p => names.includes(normalize(p?.name)) && group(p));
   return matches.length === 1 && eligible(matches[0]) ? matches[0] : null;
 }
 

@@ -1,0 +1,134 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+// Approved pilot values (gross SEK); the legacy flow remains active unless
+// explicitly enabled after the operator has verified costs and map setup.
+const LOCAL_TIERS = Object.freeze([
+  Object.freeze({maxMeters:3000,minimum:199,fee:0,freeFrom:199}),
+  Object.freeze({maxMeters:5000,minimum:199,fee:59,freeFrom:449}),
+  Object.freeze({maxMeters:7000,minimum:249,fee:79,freeFrom:549})
+]);
+const ORIGIN = [11.915791,57.6565884];
+const QUOTE_LIFETIME = 30 * 60 * 1000;
+const canonical = value => String(value ?? "").trim().normalize("NFC").toLowerCase().replace(/\s+/g," ");
+const zipOf = value => String(value ?? "").replace(/\s/g,"");
+const amountCents = v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 10000000 ? Math.round(v*100) : null;
+const safeInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+export const smartDeliveryEnabled = (env = process.env) => env.MANILA_SMART_DELIVERY_ENABLED === "true";
+function configuredTiers(env) {
+  if (!env.MANILA_SMART_DELIVERY_OUTER_TIERS) return [...LOCAL_TIERS];
+  let rows;
+  try { rows=JSON.parse(env.MANILA_SMART_DELIVERY_OUTER_TIERS); } catch { throw new Error("Ogiltig leveranskonfiguration."); }
+  if (!Array.isArray(rows) || rows.length>6) throw new Error("Ogiltig leveranskonfiguration.");
+  let last=7000;
+  let previous=LOCAL_TIERS.at(-1);
+  for (const row of rows) {
+    if (!row || !safeInt(row.maxMeters,last+1,30000) || !safeInt(row.minimum,previous.minimum,10000) ||
+        !safeInt(row.fee,previous.fee,2000) || !safeInt(row.freeFrom,Math.max(row.minimum,previous.freeFrom),20000)) throw new Error("Ogiltig leveranskonfiguration.");
+    last=row.maxMeters; previous=row;
+  }
+  return [...LOCAL_TIERS,...rows.map(({maxMeters,minimum,fee,freeFrom})=>({maxMeters,minimum,fee,freeFrom}))];
+}
+export function policyForDistance(meters, env = process.env) {
+  if (!Number.isFinite(meters) || meters<0 || meters>30000) return null;
+  const distanceMeters=Math.ceil(meters);
+  const tier=configuredTiers(env).find(t=>distanceMeters<=t.maxMeters);
+  return tier ? {...tier,distanceMeters} : null;
+}
+export function evaluateDelivery(policy, productGross) {
+  const product=amountCents(productGross);
+  if (!policy || product==null || !safeInt(policy.minimum,0,10000) || !safeInt(policy.fee,0,2000) ||
+      !safeInt(policy.freeFrom,policy.minimum,20000)) return null;
+  const missing=Math.max(0,policy.minimum*100-product);
+  const fee=product>=policy.freeFrom*100 ? 0 : policy.fee;
+  return {eligible:missing===0,missing:missing/100,fee,free:missing===0 && fee===0,
+    untilFree:Math.max(0,policy.freeFrom*100-product)/100};
+}
+function normalizedAddress(address) {
+  if (!address || typeof address.street!=="string" || typeof address.city!=="string" || typeof address.zipcode!=="string") return null;
+  const street=canonical(address.street),city=canonical(address.city),zipcode=zipOf(address.zipcode);
+  if (!street || street.length>150 || !city || city.length>100 || !/^\d{5}$/.test(zipcode) ||
+      !/\d/.test(street) || /[;\n\r]/.test(street+city)) return null;
+  if ((street+" "+city+" "+zipcode).length>256 || (street+" "+city+" "+zipcode).split(/\s+/).length>20) return null;
+  return {street,city,zipcode};
+}
+const signature = (key, message) => createHmac("sha256",key).update(message).digest("base64url");
+const addressTag = (key,address) => signature(key, JSON.stringify(address));
+function getSecret(env) {
+  const secret=env.MANILA_DELIVERY_QUOTE_SECRET;
+  if (typeof secret!=="string" || secret.length<32) throw new Error("Leveransberäkningen är inte konfigurerad.");
+  return secret;
+}
+const equalSig=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+function zoneForRoute(meters, durationSeconds) {
+  // Existing shared availability model uses these conservative travel buckets.
+  const mins=Math.ceil(durationSeconds/60);
+  const floor=meters<=3000?10:meters<=5000?15:meters<=7000?25:30;
+  const need=Math.max(mins,floor);
+  return [[10,"frolunda"],[15,"west"],[25,"central"],[30,"east"],[35,"northeast"],[40,"partille-lerum"],[45,"kungsbacka"],[50,"grabo"]].find(([m])=>m>=need)?.[1] || null;
+}
+function makeQuote(address,distanceMeters,durationSeconds, env,now) {
+  const secret=getSecret(env),policy=policyForDistance(distanceMeters,env);
+  const zoneId=zoneForRoute(distanceMeters,durationSeconds);
+  if (!policy || !zoneId) return null;
+  const expiresAt=now+QUOTE_LIFETIME;
+  const payload=Buffer.from(JSON.stringify({version:1,distanceMeters:policy.distanceMeters,durationSeconds:Math.ceil(durationSeconds),expiresAt,address:addressTag(secret,address),policy})).toString("base64url");
+  return {policy,zoneId,expiresAt,token:payload+"."+signature(secret,payload)};
+}
+// Quote is tied to exact normalized address and current policy; verify with
+// server-owned secret, never trust submitted distance, tier, fee or cart total.
+export function verifyDeliveryQuote(token,address,env=process.env,now=Date.now()) {
+  try {
+    if (typeof token!=="string" || token.length>2200 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) return null;
+    const secret=getSecret(env),normalized=normalizedAddress(address);
+    if (!normalized) return null;
+    const [encoded,sig]=token.split(".");
+    if (!equalSig(sig,signature(secret,encoded))) return null;
+    const data=JSON.parse(Buffer.from(encoded,"base64url").toString("utf8"));
+    if (data.version!==1 || !safeInt(data.expiresAt,now+1,now+QUOTE_LIFETIME) ||
+        !equalSig(data.address,addressTag(secret,normalized)) || !safeInt(data.durationSeconds,1,3600)) return null;
+    const policy=policyForDistance(data.distanceMeters,env);
+    if (!policy || JSON.stringify(data.policy)!==JSON.stringify(policy)) return null;
+    const zoneId=zoneForRoute(policy.distanceMeters,data.durationSeconds);
+    return zoneId ? {policy,zoneId,expiresAt:data.expiresAt} : null;
+  } catch { return null; }
+}
+async function requestJson(url,request) {
+  const r=await request(url,{signal:AbortSignal.timeout(7000),redirect:"error",headers:{Accept:"application/json"}});
+  if (!r.ok) throw new Error("Karttjänsten kunde inte beräkna leverans.");
+  return r.json();
+}
+function exactAddressFeature(feature,address) {
+  const p=feature?.properties,ctx=p?.context,match=p?.match_code;
+  const coordinate=feature?.geometry?.coordinates;
+  if (p?.feature_type!=="address" || !["exact","high"].includes(match?.confidence) ||
+      match?.address_number!=="matched" || match?.street!=="matched" ||
+      canonical(ctx?.country?.country_code)!=="se" || zipOf(ctx?.postcode?.name)!==address.zipcode ||
+      canonical(p?.name)!==address.street || !Array.isArray(coordinate) || coordinate.length!==2 ||
+      !coordinate.every(Number.isFinite) || Math.abs(coordinate[0]-ORIGIN[0])>0.7 || Math.abs(coordinate[1]-ORIGIN[1])>0.4) return null;
+  return coordinate;
+}
+export async function quoteDelivery(rawAddress, {env=process.env,request=fetch,now=Date.now()}={}) {
+  if (!smartDeliveryEnabled(env)) return {status:"disabled"};
+  const address=normalizedAddress(rawAddress);
+  if (!address) return {status:"invalid",message:"Ange en komplett gatuadress med husnummer och femsiffrigt postnummer."};
+  try {
+    getSecret(env); configuredTiers(env);
+    const token=env.MAPBOX_ACCESS_TOKEN;
+    if (typeof token!=="string" || !token.trim()) throw new Error("Karttjänsten är inte konfigurerad.");
+    const q=new URL("https://api.mapbox.com/search/geocode/v6/forward");
+    q.search=new URLSearchParams({q:address.street+", "+address.zipcode+" "+address.city,country:"se",types:"address",autocomplete:"false",limit:"5",proximity:ORIGIN.join(","),access_token:token}).toString();
+    const geocoded=await requestJson(q,request);
+    const matching=(Array.isArray(geocoded.features)?geocoded.features:[]).map(f=>exactAddressFeature(f,address)).filter(Boolean);
+    const unique=[...new Set(matching.map(c=>c.join(",")))];
+    if (unique.length!==1) return {status:"invalid",message:"Vi kunde inte bekräfta adressen. Kontrollera gata, nummer och postnummer."};
+    const coordinate=unique[0];
+    const routeUrl=new URL("https://api.mapbox.com/directions/v5/mapbox/driving/"+ORIGIN.join(",")+";"+coordinate);
+    routeUrl.search=new URLSearchParams({overview:"false",alternatives:"false",steps:"false",access_token:token}).toString();
+    const result=await requestJson(routeUrl,request);
+    const route=result.routes?.[0];
+    if (result.code!=="Ok" || !Number.isFinite(route?.distance) || route.distance<0 || !Number.isFinite(route.duration) || route.duration<=0) return {status:"unavailable",message:"Vi kunde inte beräkna en körbar väg till adressen."};
+    const quote=makeQuote(address,route.distance,route.duration,env,now);
+    if (!quote) return {status:"manual",message:"Kontakta oss för en planerad leverans till din adress, eller välj avhämtning."};
+    return {status:"ok",...quote};
+  } catch { return {status:"unavailable",message:"Leveransberäkningen är tillfälligt otillgänglig. Försök igen eller välj avhämtning."}; }
+}
