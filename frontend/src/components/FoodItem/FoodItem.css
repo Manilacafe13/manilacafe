@@ -886,3 +886,5 @@
 .manila-card-discover:hover, a.food-item-in-cart:hover { text-decoration:underline; }
 a.food-item-in-cart { color:var(--manila-purple-hover); }
 .manila-counter-plus { display:grid; place-items:center; width:30px; height:30px; background:var(--manila-lavender); color:var(--manila-purple-hover); border-radius:50%; font-size:23px; font-weight:650; line-height:1; }
+
+.manila-price-vat { display:block; font-size:11px; line-height:1.3; font-weight:500; color:#665b6d; margin-top:2px; white-space:nowrap; }

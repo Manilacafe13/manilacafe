@@ -71,3 +71,11 @@
 .mc-product-list{display:grid;gap:8px;padding:15px 0;border-bottom:1px solid var(--mc-border)}
 .mc-product-item{font-size:12px;color:var(--mc-ink);line-height:1.4}
 .mc-product-list>p{color:var(--mc-muted);font-size:12px;margin:0}
+.mc-checkout-intro { color:var(--mc-muted); font-size:14px; margin:7px 0 0; }
+.mc-edit-cart { display:inline-block; text-decoration:underline; font-size:13px; font-weight:650; color:var(--manila-purple-hover); margin:0 0 10px; }
+.mc-mobile-checkout-total { display:none; }
+@media(max-width:750px) {
+  .mc-mobile-checkout-total { display:flex; text-align:left; justify-content:space-between; align-items:center; gap:12px; margin:15px 0 0; padding:11px 13px; background:var(--manila-lavender); color:var(--manila-plum); border:1px solid var(--manila-lavender-border); border-radius:11px; }
+  .mc-mobile-checkout-total span { font-size:12px; line-height:1.35; }
+  .mc-mobile-checkout-total strong { white-space:nowrap; font-size:17px; }
+}

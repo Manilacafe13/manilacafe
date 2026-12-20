@@ -308,7 +308,7 @@ const Verify = () => {
 
 
             <h2>
-              Beställningen är bekräftad!
+              Salamat! Din beställning är bekräftad.
             </h2>
 
 
@@ -319,9 +319,7 @@ const Verify = () => {
 
             <p className="verify-info">
 
-              Vi har tagit emot din order och
-              kommer att påbörja hanteringen
-              av din beställning.
+              Tack för att du väljer Manila Café. Vi har tagit emot din beställning.
 
             </p>
 

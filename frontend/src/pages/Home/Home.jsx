@@ -1,8 +1,11 @@
 
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import './Home.css'
+import { StoreContext } from '../../context/StoreContext'
+import { getVisibleRegularCartEntries } from '../../context/cartIntegrity.js'
+import { availablePackages, packageTotal } from '../../utils/manilaPackages.js'
 
 // Components
 import Header from '../../components/Header/Header'
@@ -15,12 +18,17 @@ import FutureProducts from '../../components/FutureProducts/FutureProducts'
 
 const Home = () => {
   const { hash } = useLocation()
+  const {food_list=[], cartItems={}, getCustomizedCartEntries, manilaSolo, vatRate=.06} = useContext(StoreContext) || {}
+  const entries = [...getVisibleRegularCartEntries(cartItems,food_list),
+    ...(typeof getCustomizedCartEntries === 'function' ? getCustomizedCartEntries() : [])]
+  const hasPackages = !manilaSolo && !entries.some(e => e.invalidCustomization) &&
+    availablePackages(food_list, entries).some(b => packageTotal(b.products,vatRate) !== null)
   useEffect(() => {
     if (!hash) return
     const id = hash.slice(1)
-    if (!['manila-menu-navigation','meal-menu','explore-menu','drink-menu'].includes(id)) return
+    if (!['manila-menu-navigation','manila-packages','meal-menu','explore-menu','drink-menu','big-size-display','food-display','culture','about-us','footer'].includes(id)) return
     document.getElementById(id)?.scrollIntoView({ block: 'start' })
-  }, [hash])
+  }, [hash, hasPackages, food_list.length])
 
   // ======================================================
   // CATEGORY STATES
@@ -37,8 +45,9 @@ const Home = () => {
       {/* HEADER */}
       {/* ============================================== */}
 
-      <Header />
+      <Header hasPackages={hasPackages} />
       <nav className="manila-menu-navigation" id="manila-menu-navigation" aria-label="Hitta i menyn">
+        {hasPackages && <a className="manila-menu-package-link" href="#manila-packages">Paket <span aria-hidden="true">↓</span></a>}
         <a href="#meal-menu">Maträtter <span aria-hidden="true">↓</span></a>
         <a href="#explore-menu">Desserter <span aria-hidden="true">↓</span></a>
         <a href="#drink-menu">Drycker <span aria-hidden="true">↓</span></a>
@@ -67,6 +76,8 @@ const Home = () => {
         category={mealCategory}
         type="meals"
       />
+
+      <CultureSection />
 
 
       {/* ============================================== */}
@@ -145,7 +156,7 @@ const Home = () => {
       {/* FILIPPINSK KULTUR */}
       {/* ============================================== */}
 
-      <CultureSection />
+
 
 
       {/* ============================================== */}

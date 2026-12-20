@@ -2,6 +2,7 @@ import { estimate, eligibleSlots, stockholmParts } from '../../context/availabil
 
 import React, { useContext, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { grossAmount, displayMoney } from '../../utils/manilaJourney.js'
 import { productImage, productLink } from '../../utils/manilaMerchandising.js'
 import { cartPackage, strategicComplement, packageTotal, addPackageItems } from '../../utils/manilaPackages.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js'
@@ -349,14 +350,15 @@ const Cart = () => {
       {/* PRODUCT LIST */}
       {/* ============================================== */}
 
+      <div className="manila-cart-heading"><h1>Din varukorg</h1>{!isEmpty && <Link to="/#manila-menu-navigation">← Fortsätt handla</Link>}</div>
       <div className="cart-items">
 
         <div className="cart-items-title mc-cart-column-headings">
           <p>Produkt</p>
           <p>Namn</p>
-          <p>Pris</p>
+          <p>Pris inkl. moms</p>
           <p>Mängd</p>
-          <p>Totalt</p>
+          <p>Totalt inkl. moms</p>
           <p>Ta bort</p>
         </div>
 
@@ -366,8 +368,8 @@ const Cart = () => {
 
         {isEmpty && (
           <div className="mc-cart-empty">
-            Din varukorg är tom. Utforska gärna våra
-            maträtter och desserter!
+            <p>Din varukorg är tom.</p>
+            <Link to="/#manila-menu-navigation" className="manila-cart-continue">Upptäck menyn →</Link>
           </div>
         )}
 
@@ -422,7 +424,7 @@ const Cart = () => {
 
               <p className="mc-cart-cell--price">
                 <span className="mc-cart-mobile-label">
-                  Styckpris:{' '}
+                  Styckpris inkl. moms:{' '}
                 </span>
 
                 {soloPriceIsValid
@@ -443,7 +445,7 @@ const Cart = () => {
 
               <p className="mc-cart-cell--total">
                 <span className="mc-cart-mobile-label">
-                  Radsumma:{' '}
+                  Radsumma inkl. moms:{' '}
                 </span>
 
                 {soloValid
@@ -569,7 +571,7 @@ const Cart = () => {
                                   <li key={extra.optionId}>
                                     {extra.quantity} × {extra.name}{' '}
                                     <span className="mc-cart-extra-price">
-                                      (+{formatPrice(extra.price)} kr/st)
+                                      (+{displayMoney(grossAmount(extra.price,vatRate))}/st)
                                     </span>
                                   </li>
                                 ))}
@@ -589,11 +591,11 @@ const Cart = () => {
 
                 <p className="mc-cart-cell--price">
                   <span className="mc-cart-mobile-label">
-                    Styckpris:{' '}
+                    Styckpris inkl. moms:{' '}
                   </span>
 
                   {validPrice
-                    ? `${formatPrice(price)} kr`
+                    ? displayMoney(grossAmount(price,vatRate))
                     : '—'}
                 </p>
 
@@ -610,11 +612,11 @@ const Cart = () => {
 
                 <p className="mc-cart-cell--total">
                   <span className="mc-cart-mobile-label">
-                    Radsumma:{' '}
+                    Radsumma inkl. moms:{' '}
                   </span>
 
                   {rowTotal !== null
-                    ? `${formatPrice(rowTotal)} kr`
+                    ? displayMoney(grossAmount(rowTotal,vatRate))
                     : '—'}
                 </p>
 
@@ -676,7 +678,7 @@ const Cart = () => {
             {/* SUBTOTAL */}
 
             <div className="cart-total-details">
-              <p>Delsumma</p>
+              <p>Delsumma exkl. moms</p>
               <p>
                 {invalidCustomizedEntries ||
                   (hasManilaSolo && !soloValid)
@@ -690,7 +692,7 @@ const Cart = () => {
             {/* VAT */}
 
             <div className="cart-total-details">
-              <p>Moms (6%)</p>
+              <p>Moms ({Number(vatRate)*100} %)</p>
               <p>
                 {invalidCustomizedEntries ||
                   (hasManilaSolo && !soloValid)
@@ -704,7 +706,7 @@ const Cart = () => {
             {/* GRAND TOTAL */}
 
             <div className="cart-total-details cart-grand-total">
-              <b>Totalt</b>
+              <b>Totalt inkl. moms</b>
               <b>
                 {invalidCustomizedEntries ||
                   (hasManilaSolo && !soloValid)

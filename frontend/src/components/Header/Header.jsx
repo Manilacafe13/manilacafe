@@ -3,7 +3,7 @@ import {StoreContext} from '../../context/StoreContext'
 import {estimate,eligibleSlots,stockholmParts,preparationMinutes} from '../../context/availability.js'
 import './Header.css'
 
-const Header = () => {
+const Header = ({hasPackages=false}) => {
   const {capacity,food_list=[]} = useContext(StoreContext) || {};
   const now=new Date(); const day=stockholmParts(now).date;
   const fast=food_list.find(p=>Number(p.sameDayStock)>0 && preparationMinutes(p)===15);
@@ -18,11 +18,12 @@ const Header = () => {
         </span>
 
         <h1>
-          Filippinsk mat & desserter, direkt till dig.
+          En smak av Filippinerna.
         </h1>
 
         <p className="header-intro">
-          {pickup || delivery ? "Beställ idag – njut idag! Avhämtning och hemleverans när lager och tillagningstid tillåter." : "Välj dina favoriter och en tillgänglig dag i kassan."}
+          Filippinska maträtter, tropiska desserter och vår lila ube – direkt till dig i Göteborg.
+          {' '}{pickup || delivery ? "Tillgängliga tider visas i kassan." : "Förbeställ till en tillgänglig dag."}
         </p>
 
         <div className="header-delivery-options">
@@ -41,13 +42,10 @@ const Header = () => {
           </div>
         </div>
 
-        <a href="#manila-menu-navigation" className="header-order-btn">
-          Se vår meny ↓
-        </a>
-
-        <p className="header-order-steps">
-          Välj produkter → Lägg i varukorgen → Välj leveranssätt i kassan
-        </p>
+        <div className="header-journey-actions">
+          <a href="#manila-menu-navigation" className="header-order-btn">Upptäck menyn ↓</a>
+          {hasPackages && <a href="#manila-packages" className="header-package-btn">Våra paket →</a>}
+        </div>
       </div>
     </header>
   )

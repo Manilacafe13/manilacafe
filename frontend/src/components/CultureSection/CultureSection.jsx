@@ -1,179 +1,35 @@
-import React from 'react'
+import React, { useContext } from 'react'
+import { Link } from 'react-router-dom'
+import { StoreContext } from '../../context/StoreContext'
+import { discoverTastes, displayMoney, grossAmount } from '../../utils/manilaJourney.js'
+import { productImage, productLink } from '../../utils/manilaMerchandising.js'
+import { trackCheckoutEvent } from '../../analytics/analytics.js'
 import './CultureSection.css'
 
-
-const CultureSection = () => {
-
-  const cultureCards = [
-
-    {
-      icon: "🥭",
-      title: "Mango",
-      subtitle: "Tropisk sötma",
-      text:
-        "Mango är en populär smak i filippinska desserter. Hos Manila Café möter du den bland annat i Mango Float – en kall och krämig dessert med mango, grädde och Graham crackers."
-    },
-
-    {
-      icon: "💜",
-      title: "Ube",
-      subtitle: "Den lila favoriten",
-      text:
-        "Ube är en lila jams som används i många filippinska desserter och sötsaker. Den är känd för sin karakteristiska lila färg och milda, söta smak. Hos oss hittar du den bland annat i Ube Cake."
-    },
-
-    {
-      icon: "🥥",
-      title: "Kokos",
-      subtitle: "En tropisk klassiker",
-      text:
-        "Kokos används på många olika sätt i filippinsk matkultur och passar särskilt bra i söta och krämiga desserter. Smaken kombineras ofta med ingredienser som ube och tropisk frukt."
-    },
-
-    {
-      icon: "🍧",
-      title: "Halo-halo",
-      subtitle: "En filippinsk dessertklassiker",
-      text:
-        "Halo-halo är en välkänd filippinsk dessert där flera ingredienser, färger och texturer blandas tillsammans. Namnet förknippas med att blanda och desserten kan innehålla bland annat is, mjölk och olika söta ingredienser."
-    },
-
-    {
-      icon: "🥛",
-      title: "Taho",
-      subtitle: "En klassisk Filipino-favorit",
-      text:
-        "Taho är en klassisk filippinsk rätt med silkeslen tofu, söt sirap och sagopärlor. Kombinationen ger en mjuk och söt upplevelse som skiljer sig från många traditionella svenska desserter."
-    },
-
-    {
-      icon: "🍓",
-      title: "Fruit Cup",
-      subtitle: "Krämigt & fruktigt",
-      text:
-        "Vår Fruit Cup är inspirerad av filippinsk fruit salad och kombinerar frukt med söta och krämiga smaker. En kall dessert för dig som gillar tropisk frukt och vill prova något annorlunda."
-    }
-
-  ]
-
-
+export default function CultureSection() {
+  const {food_list = [], url, vatRate = .06} = useContext(StoreContext) || {}
+  const stories = discoverTastes(food_list)
+  if (!stories.length) return null
   return (
-
-    <section
-      className="culture-section"
-      id="culture"
-      aria-labelledby="culture-title"
-    >
-
-      {/* =================================================
-          HEADING
-      ================================================= */}
-
-      <div className="culture-heading">
-
-        <span className="section-eyebrow">
-          SMAKER & KULTUR
-        </span>
-
-        <h2 id="culture-title">
-          Upptäck filippinska desserter
-          <span> genom smaken</span>
-        </h2>
-
-        <p>
-          Från mango och ube till kokos och Taho –
-          filippinska desserter bjuder på smaker,
-          ingredienser och kombinationer som skiljer sig
-          från mycket annat. Här kan du upptäcka några
-          av smakerna och desserttraditionerna bakom
-          Manila Café.
-        </p>
-
+    <section className="manila-taste-journey" id="culture" aria-labelledby="culture-title">
+      <div className="manila-taste-heading">
+        <h2 id="culture-title">Hitta din filippinska favorit</h2>
+        <p>Från den lila uben till krispig turon och friska tropiska smaker.</p>
       </div>
-
-
-      {/* =================================================
-          CULTURE CARDS
-      ================================================= */}
-
-      <div className="culture-grid">
-
-        {cultureCards.map((item) => (
-
-          <article
-            className="culture-card"
-            key={item.title}
-          >
-
-            <div
-              className="culture-icon"
-              aria-hidden="true"
-            >
-              {item.icon}
+      <div className="manila-taste-grid">
+        {stories.map(({key,title,text,product}) => (
+          <Link className="manila-taste-card" key={key} to={productLink(product)}
+            onClick={() => { try { trackCheckoutEvent('manila_taste_select', {taste_key:key, product_name:product.name}) } catch {} }}>
+            {productImage(product,url) && <img src={productImage(product,url)} alt="" loading="lazy" decoding="async" />}
+            <div className="manila-taste-copy">
+              <h3>{title}</h3>
+              <p>{text}</p>
+              <span className="manila-taste-product">{product.name}</span>
+              <span className="manila-taste-price">{displayMoney(grossAmount(product.price,vatRate))} <small>inkl. moms</small><span aria-hidden="true"> →</span></span>
             </div>
-
-
-            <span className="culture-subtitle">
-              {item.subtitle}
-            </span>
-
-
-            <h3>
-              {item.title}
-            </h3>
-
-
-            <p>
-              {item.text}
-            </p>
-
-
-            <div
-              className="culture-card-line"
-              aria-hidden="true"
-            >
-            </div>
-
-          </article>
-
+          </Link>
         ))}
-
       </div>
-
-
-      {/* =================================================
-          CULTURE FACT
-      ================================================= */}
-
-      <div className="culture-fact">
-
-        <div className="culture-fact-label">
-          Visste du att?
-        </div>
-
-
-        <div>
-
-          <h3>
-            Filippinsk matkultur handlar också om gemenskap.
-          </h3>
-
-          <p>
-            Mat och desserter delas ofta tillsammans med
-            familj, vänner och gäster. Med Manila Café vill
-            vi göra det enklare att upptäcka filippinska
-            smaker och desserttraditioner här i Göteborg.
-          </p>
-
-        </div>
-
-      </div>
-
     </section>
-
   )
-
 }
-
-
-export default CultureSection

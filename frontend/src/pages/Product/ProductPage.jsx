@@ -1,9 +1,13 @@
 import ProductStickers from "../../components/ProductStickers/ProductStickers.jsx";
 import ProductAvailability from "../../components/FoodItem/ProductAvailability.jsx"
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
-import { relatedProducts, productLink, productImage } from '../../utils/manilaMerchandising.js'
+import { productLink, productImage } from '../../utils/manilaMerchandising.js'
+import { grossAmount, displayMoney, menuSection, productPairing } from '../../utils/manilaJourney.js'
+import { getVisibleRegularCartEntries } from '../../context/cartIntegrity.js'
+import { addPackageItems } from '../../utils/manilaPackages.js'
+import { trackCheckoutEvent } from '../../analytics/analytics.js'
 import './ProductPage.css'
 import './ProductCustomizations.css'
 
@@ -197,6 +201,7 @@ const ProductPage = () => {
     // StoreContext exposes this only when the complete checkout is enabled.
     // Until then, users can see customer choices without risking incorrect orders.
     addToCartCustomized,
+    getCustomizedCartEntries, manilaSolo, vatRate = .06,
     url
   } = useContext(StoreContext)
 
@@ -206,6 +211,10 @@ const ProductPage = () => {
   const [extraQuantities, setExtraQuantities] = useState({})
   const [addingCustomizedItem, setAddingCustomizedItem] = useState(false)
   const [customizationMessage, setCustomizationMessage] = useState('')
+  const pairLock = useRef(false)
+  const [pairBusy,setPairBusy] = useState(false)
+  const [pairMessage,setPairMessage] = useState('')
+  useEffect(() => { setPairMessage('') }, [slug])
 
 
   // ==================================================
@@ -749,7 +758,7 @@ const ProductPage = () => {
           "SEK",
 
         price:
-          String(product.price),
+          grossAmount(product.price,vatRate)?.toFixed(2),
 
         seller: {
           "@type":
@@ -820,7 +829,8 @@ const ProductPage = () => {
     product,
     seo,
     imageUrl,
-    productUrl
+    productUrl,
+    vatRate
   ])
 
 
@@ -894,6 +904,25 @@ const ProductPage = () => {
     cartItems[product._id] || 0
 
 
+  const section = menuSection(product)
+  const entries = [...getVisibleRegularCartEntries(cartItems, food_list),
+    ...(typeof getCustomizedCartEntries === 'function' ? getCustomizedCartEntries() : [])]
+  const pairing = !manilaSolo ? productPairing(product, food_list, entries) : null
+  const addPairing = async () => {
+    if (!pairing?.canAdd || pairLock.current || pairing.product.customizations?.enabled) return
+    pairLock.current = true
+    setPairBusy(true)
+    setPairMessage('')
+    try {
+      const result = await addPackageItems([pairing.product], addToCart)
+      setPairMessage(result.success ? pairing.product.name + ' har lagts i varukorgen.' : 'Kontrollera varukorgen innan du försöker igen.')
+      if (result.success) {
+        try { trackCheckoutEvent('manila_upsell_add', {placement:'product', product_name:pairing.product.name,
+          item_count:1, added_value:grossAmount(pairing.product.price,vatRate), currency:'SEK'}) } catch {}
+      }
+    } catch { setPairMessage('Kontrollera varukorgen innan du försöker igen.') }
+    finally { pairLock.current = false; setPairBusy(false) }
+  }
   // ==================================================
   // JSX
   // ==================================================
@@ -920,8 +949,8 @@ const ProductPage = () => {
           /
         </span>
 
-        <Link to="/#food-display">
-          {isMealRoute ? "Maträtter" : "Desserter"}
+        <Link to={`/#${section.id}`}>
+          {section.label}
         </Link>
 
         <span aria-hidden="true">
@@ -1010,7 +1039,7 @@ const ProductPage = () => {
           {/* PRICE + AVAILABILITY */}
 
           <div className="mc-availability-price-row mc-availability-price-row--detail">
-            <div className="product-page-price">{product.price} kr</div>
+            <div className="product-page-price">{displayMoney(grossAmount(product.price,vatRate))}<small className="manila-price-vat">inkl. moms</small></div>
             <ProductAvailability product={product} detailed />
           </div>
 
@@ -1084,7 +1113,7 @@ const ProductPage = () => {
                         <div className="mc-product-extra" key={id}>
                           <div className="mc-product-extra-label">
                             <strong>{option.name}</strong>
-                            <small>+{formatPrice(option.price)} kr/st</small>
+                            <small>+{displayMoney(grossAmount(option.price,vatRate))}/st</small>
                           </div>
                           <div className="mc-product-extra-counter">
                             <button
@@ -1114,10 +1143,10 @@ const ProductPage = () => {
 
               <div className="mc-product-customization-total">
                 <span>Pris per produkt med valda tillägg</span>
-                <strong>{formatPrice(customizedUnitTotal)} kr</strong>
+                <strong>{displayMoney(grossAmount(customizedUnitTotal,vatRate))}</strong>
               </div>
               <p className="mc-product-customization-vat">
-                Priser exklusive moms. Slutbelopp visas i kassan.
+                Priser inklusive moms. Slutbeloppet beräknas i kassan.
               </p>
               <p className="mc-product-customization-allergy">
                 Att välja bort en ingrediens garanterar inte att maten är fri
@@ -1144,7 +1173,7 @@ const ProductPage = () => {
               >
                 {addingCustomizedItem
                   ? 'Lägger till…'
-                  : `Lägg anpassad produkt i varukorgen · ${formatPrice(customizedUnitTotal)} kr`}
+                  : `Lägg anpassad produkt i varukorgen · ${displayMoney(grossAmount(customizedUnitTotal,vatRate))}`}
               </button>
 
               {typeof addToCartCustomized !== 'function' && (
@@ -1257,49 +1286,27 @@ const ProductPage = () => {
       </section>
 
 
-      {/* ========================================== */}
-      {/* DISCOVERY */}
-      {/* ========================================== */}
-
-      <section className="product-page-discovery">
-
-        <span className="section-eyebrow">
-          FILIPINO FOOD & DESSERTS
-        </span>
-
-        <h2>
-          Upptäck fler filippinska smaker
-          i Göteborg
-        </h2>
-
-        <p>
-          Utforska Manila Cafés filippinska maträtter
-          och desserter. Från klassiska rätter till
-          mango, ube, kokos och andra filippinska
-          favoriter finns det alltid något nytt att testa.
-        </p>
-
-        {relatedProducts(product, food_list).length > 0 && (
+      <section className="product-page-discovery manila-product-journey">
+        {(pairing || pairMessage) && (
           <div className="manila-related">
-            <h3>Passar bra till</h3>
-            <div className="manila-related-list">
-              {relatedProducts(product, food_list).map(item => (
-                <Link key={item._id} to={productLink(item)} className="manila-related-item">
-                  {productImage(item, url) && <img src={productImage(item, url)} alt="" loading="lazy" />}
-                  <span>{item.name}</span>
+            {pairing && <>
+              <h2>Passar bra till {product.name}</h2>
+              <div className="manila-product-pair">
+                <Link to={productLink(pairing.product)} className="manila-related-item"
+                  onClick={() => { try { trackCheckoutEvent('manila_pair_select',{product_name:pairing.product.name}) } catch {} }}>
+                  {productImage(pairing.product,url) && <img src={productImage(pairing.product,url)} alt="" loading="lazy" />}
+                  <span><strong>{pairing.product.name}</strong><small>{displayMoney(grossAmount(pairing.product.price,vatRate))} inkl. moms</small></span>
                   <span aria-hidden="true">→</span>
                 </Link>
-              ))}
-            </div>
+                {pairing.canAdd && !pairing.product.customizations?.enabled && typeof addToCart === 'function' &&
+                  <button type="button" className="manila-pair-add" disabled={pairBusy} onClick={addPairing}>{pairBusy ? 'Lägger till…' : '+ Lägg till'}</button>}
+              </div>
+            </>}
+            {pairMessage && <p role="status" className="manila-pair-status">{pairMessage} <Link to="/cart">Visa varukorg →</Link></p>}
           </div>
         )}
-        <Link
-          to="/#manila-menu-navigation"
-          className="product-page-more-link"
-        >
-          Se hela sortimentet →
-        </Link>
-
+        <Link to={`/#${section.id}`} className="product-page-more-link">Till {section.label.toLowerCase()} →</Link>
+        <Link to="/#manila-menu-navigation" className="manila-product-menu-link">Hela menyn</Link>
       </section>
 
     </main>

@@ -359,3 +359,8 @@
 .cart .cart-total .manila-package-cart-action { width:100%; min-height:44px; margin:0 0 7px; }
 .manila-cart-package-message { margin:10px 0 0; font-size:13px; color:var(--manila-purple-hover); line-height:1.4; }
 .manila-cart-package-message.is-error { color:#8b2e2e; }
+
+.manila-cart-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 20px; color:var(--manila-plum); }
+.manila-cart-heading h1 { font-size:clamp(25px,3vw,34px); }
+.manila-cart-heading a,.manila-cart-continue { font-size:14px; font-weight:650; color:var(--manila-purple-hover); text-decoration:underline; }
+.manila-cart-continue { display:inline-block; margin:12px 0 0; }

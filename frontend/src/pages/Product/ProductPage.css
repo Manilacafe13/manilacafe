@@ -520,3 +520,16 @@
 .manila-related-item span:first-of-type { flex:1; overflow-wrap:anywhere; }
 .manila-related-item:hover { border-color:var(--manila-purple); background:var(--manila-lavender); }
 @media(max-width:540px) { .manila-related-list { grid-template-columns:1fr; } }
+
+.manila-product-journey { margin:30px auto 55px; padding:24px; background:linear-gradient(130deg,#f6effc,#fff9ec); }
+.manila-product-journey .manila-related { max-width:750px; margin:0 auto 20px; }
+.manila-product-journey .manila-related h2 { font-size:clamp(18px,2.4vw,25px); margin:0 0 11px; color:var(--manila-plum); }
+.manila-product-pair { display:flex; align-items:stretch; gap:9px; }
+.manila-product-pair .manila-related-item { flex:1; min-width:0; background:#fff; }
+.manila-product-pair .manila-related-item small { display:block; font-size:12px; color:#5f4b70; margin-top:3px; }
+.manila-pair-add { min-height:44px; border:0; border-radius:10px; padding:10px 15px; background:var(--manila-purple); color:white; font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
+.manila-pair-add:disabled { opacity:.6; }
+.manila-pair-status { font-size:14px; margin:10px 0 0; color:var(--manila-plum); }
+.manila-pair-status a,.manila-product-menu-link { text-decoration:underline; font-weight:650; }
+.manila-product-menu-link { display:block; margin-top:12px; color:var(--manila-purple-hover); font-size:14px; }
+@media(max-width:480px) { .manila-product-journey { padding:15px; } .manila-product-pair { flex-direction:column; } }

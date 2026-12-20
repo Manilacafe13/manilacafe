@@ -8,21 +8,23 @@ const drink = p('c','Ube Caramel Latte','Coffee');
 const empty = p('d','Pandan Sago','Sago',0);
 const unknown = p('e','New recipe','Sago');
 const big = p('f','Big cake','Big Size');
+const strong = p('g','Golden Turon & Ube Ice Cream','Dessert');
 const cart = (...products) => products.map(product => ({ productId:product._id, quantity:1 }));
-const catalog = [unknown, empty, dessert, drink, big, meal];
+const catalog = [unknown, empty, dessert, drink, big, meal, strong];
 test('available featured products lead without hiding future orders or mutating input', () => {
-  assert.deepEqual(orderMenuProducts([unknown, empty, dessert]), [dessert, unknown, empty]);
+  assert.deepEqual(orderMenuProducts([unknown, empty, dessert, strong]), [strong, unknown, dessert, empty]);
   assert.deepEqual(orderMenuProducts([empty, big], 'big-size'), [empty, big]);
-  assert.deepEqual(catalog,[unknown,empty,dessert,drink,big,meal]);
+  assert.deepEqual(catalog,[unknown,empty,dessert,drink,big,meal,strong]);
 });
 test('recommendations are unique and only from eligible catalog products', () => {
-  assert.deepEqual(relatedProducts(meal,catalog), [dessert,drink]);
+  assert.deepEqual(relatedProducts(meal,catalog), [strong,drink]);
   assert.deepEqual(relatedProducts(big,catalog), []);
   assert.deepEqual(relatedProducts(meal,[empty,big]), []);
-  assert.deepEqual(relatedProducts(meal,[dessert,{...dessert},drink]), [dessert,drink]);
+  assert.deepEqual(relatedProducts(meal,[strong,{...strong},drink,dessert]), [strong,drink]);
+  assert.deepEqual(relatedProducts(meal,[dessert,unknown]), []);
 });
 test('completes pairings without forced additions, repeats or endless prompts', () => {
-  assert.equal(selectCartComplement(catalog,cart(meal)),dessert);
+  assert.equal(selectCartComplement(catalog,cart(meal)),strong);
   assert.equal(selectCartComplement(catalog,cart(meal,dessert)),drink);
   assert.equal(selectCartComplement(catalog,cart(dessert)),drink);
   assert.equal(selectCartComplement(catalog,cart(meal,dessert,drink)),null);
@@ -31,7 +33,7 @@ test('completes pairings without forced additions, repeats or endless prompts', 
   assert.equal(selectCartComplement([meal,empty],cart(meal)),null);
 });
 test('unavailable, zero-priced, missing stock and disabled excluded', () => {
-  for (const bad of [{...dessert,available:false},{...dessert,isAvailable:false},{...dessert,price:0},{...dessert,sameDayStock:undefined}])
+  for (const bad of [{...strong,available:false},{...strong,isAvailable:false},{...strong,price:0},{...strong,sameDayStock:undefined}])
     assert.equal(selectCartComplement([meal,bad],cart(meal)),null);
 });
 test('existing product route and original image URL conventions', () => {

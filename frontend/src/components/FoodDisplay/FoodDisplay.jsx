@@ -182,21 +182,10 @@ const FoodDisplay = ({
       aria-labelledby={titleId}
     >
 
-      <div className="food-display-intro">
-
-        <span className="food-display-eyebrow">
-          {currentSection.eyebrow}
-        </span>
-
-        <h2 id={titleId}>
-          {currentSection.title}
-        </h2>
-
-        <p>
-          {currentSection.description}
-        </p>
-
-      </div>
+      {isBigSize ? <div className="food-display-intro">
+        <h2 id={titleId}>{currentSection.title}</h2>
+        <p>{currentSection.description}</p>
+      </div> : <h2 id={titleId} className="manila-visually-hidden">{currentSection.title}</h2>}
 
       <div
         className="food-display-list"

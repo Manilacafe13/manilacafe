@@ -147,11 +147,11 @@ const Navbar = ({ setShowLogin }) => {
         </span>
 
         <div className="payment-banner-track" aria-hidden="true">
-          {[0, 1].map((copy) => (
+          {[0].map((copy) => (
             <div className="payment-banner-group" key={copy}>
               <span className="payment-banner-intro">
                 <span className="payment-banner-icon">✦</span>
-                TRYGG & SMIDIG BETALNING
+                Trygg betalning
               </span>
 
               {paymentOptions.map((option) => (
