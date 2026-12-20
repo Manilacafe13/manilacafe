@@ -1,3 +1,4 @@
+import { SOLO_PRODUCT_NAMES, matchesSoloProductName } from "../../utils/manilaSolo.js"
 import { deliveryAddressKey, activeDeliveryQuote, displayDeliveryTerms } from "../../utils/deliveryQuoteView.js"
 import { estimate, eligibleSlots, stockholmParts, nextOpenDate, bookingLeadHours, minimumBookingDate, bookingSelectionError, timeSlots } from '../../context/availability.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js';
@@ -363,15 +364,6 @@ const PlaceOrder = () => {
   // Frontendmiljövariabler eller DEV-läge får inte kunna kringgå detta.
   const SOLO_CHECKOUT_READY = true
 
-  const FIXED_SOLO_NAMES = {
-    mealId: 'chicken adobo',
-    dessertId: 'golden turon & ube ice cream',
-    drinkId: 'ube caramel twirl'
-  }
-  const normalizeSoloName = (name = '') =>
-    String(name).trim().toLowerCase().normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-
   const hasManilaSolo =
     manilaSolo?.type === 'manila-solo'
 
@@ -392,9 +384,9 @@ const PlaceOrder = () => {
   const soloValid =
     hasManilaSolo &&
     soloProducts.length === 3 &&
-    Object.entries(FIXED_SOLO_NAMES).every(([key, name], index) =>
+    Object.keys(SOLO_PRODUCT_NAMES).every((key, index) =>
       soloProducts[index] &&
-      normalizeSoloName(soloProducts[index].name) === name &&
+      matchesSoloProductName(key, soloProducts[index].name) &&
       soloProducts[index].available !== false &&
       soloProducts[index].isAvailable !== false &&
       String(soloProducts[index]._id).toLowerCase() ===

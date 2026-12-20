@@ -24,6 +24,7 @@ import { sendOrderConfirmation } from "../services/orderEmail.js";
 
 import {
   validateManilaSolo,
+  matchesSoloProductName,
   MANILA_SOLO_PRICE_ORE
 } from "../utils/manilaSolo.js";
 
@@ -2181,16 +2182,8 @@ if (bundles !== undefined) {
 
       // Säkerställ även att serverns fasta ID:n pekar på rätt produkter.
       // Detta fångar förväxlade miljövariabler innan ett paket kan säljas.
-      const fixedNames = [
-        [fixedSoloIds.mealId, "pancit"],
-        [fixedSoloIds.dessertId, "golden turon & ube ice cream"],
-        [fixedSoloIds.drinkId, "ube caramel twirl"]
-      ];
-      const normalizeName = name => String(name || "")
-        .trim().toLowerCase().normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
-      if (fixedNames.some(([id, name]) =>
-        normalizeName(productMap.get(id)?.name) !== name
+      if (Object.entries(fixedSoloIds).some(([key, id]) =>
+        !matchesSoloProductName(key, productMap.get(id)?.name)
       )) {
         return res.status(503).json({
           success: false,

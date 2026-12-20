@@ -81,13 +81,30 @@ test('Code regression: checkout verification clears all cart types', async () =>
   }
 });
 
-test('Code regression: Manila Solo checkout matches server-defined meal', async () => {
+test('Code regression: all Manila Solo consumers match the server product allowlist', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { fileURLToPath } = await import('node:url');
-  const { dirname, resolve } = await import('node:path');
-  const current = dirname(fileURLToPath(import.meta.url));
-  const checkout = await readFile(resolve(current, '../src/pages/PlaceOrder/PlaceOrder.jsx'), 'utf8');
-  const backend = await readFile(resolve(current, '../../backend/utils/manilaSolo.js'), 'utf8');
-  assert.match(checkout, /mealId: 'chicken adobo'/);
-  assert.match(backend, /\{ key: 'mealId', name: 'chicken adobo'/);
+  const frontend = await import('../src/utils/manilaSolo.js');
+  const backend = await import('../../backend/utils/manilaSolo.js');
+  assert.deepEqual(frontend.SOLO_PRODUCT_NAMES, backend.SOLO_PRODUCT_NAMES);
+  for (const [key, name, expected] of [
+    ['mealId', 'Pancit med räkor', true],
+    ['mealId', 'Pancit', true],
+    ['mealId', '  PANCIT  MED RÄKOR ', true],
+    ['mealId', 'Chicken Adobo', false],
+    ['mealId', 'Pancit Special', false],
+    ['dessertId', 'Golden Turon & Ube Ice Cream', true],
+    ['drinkId', 'Ube Caramel Twirl', true],
+    ['drinkId', 'Ube Caramel Latte', false],
+    ['unknown', 'Pancit', false]
+  ]) {
+    assert.equal(frontend.matchesSoloProductName(key, name), expected);
+    assert.equal(backend.matchesSoloProductName(key, name), expected);
+  }
+  for (const path of ['context/StoreContext.jsx','pages/Cart/Cart.jsx',
+    'pages/PlaceOrder/PlaceOrder.jsx','components/MenuBuilder/MenuBuilder.jsx']) {
+    assert.match(await readFile(new URL('../src/'+path, import.meta.url), 'utf8'),
+      /matchesSoloProductName\(/);
+  }
+  assert.match(await readFile(new URL('../../backend/controllers/orderController.js', import.meta.url), 'utf8'),
+    /matchesSoloProductName\(key, productMap/);
 });
