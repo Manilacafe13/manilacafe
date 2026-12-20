@@ -1,5 +1,5 @@
 /* Manila Café • minimal 3-step checkout. Import after PlaceOrder.css. */
-.manila-checkout{--mc-ink:#262626;--mc-muted:#777777;--mc-accent:rgb(3, 149, 44);--mc-bg:#ffffff;--mc-border:#e5e5e5;color:var(--mc-ink);max-width:1140px;margin:36px auto 90px;padding:0 20px;font-family:inherit}
+.manila-checkout{--mc-ink:#262626;--mc-muted:#777777;--mc-accent:var(--manila-purple);--mc-bg:#ffffff;--mc-border:#e5e5e5;color:var(--mc-ink);max-width:1140px;margin:36px auto 90px;padding:0 20px;font-family:inherit}
 .manila-checkout *{box-sizing:border-box}
 .manila-checkout button,.manila-checkout input,.manila-checkout select{font:inherit}
 .mc-head{text-align:center;margin:5px 0 25px}
@@ -19,7 +19,7 @@
 .mc-option,.mc-date-pill{cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
 .mc-options{display:grid;gap:12px;margin:26px 0 24px}
 .mc-option{display:flex;align-items:center;gap:14px;border:1.5px solid var(--mc-border);border-radius:13px;padding:17px;background:var(--mc-bg)}
-.mc-option.selected,.mc-date-pill.selected{background:#f4fbf5;border-color:rgb(3, 149, 44);box-shadow:0 0 0 1px rgba(3,149,44,.12)}
+.mc-option.selected,.mc-date-pill.selected{background:#f8f4fb;border-color:var(--manila-purple);box-shadow:0 0 0 1px rgba(88, 32, 120, .12)}
 .mc-option input,.mc-date-pill input{accent-color:var(--mc-accent);margin:0;width:17px;height:17px;flex-shrink:0}
 .mc-option-icon{font-size:24px;min-width:28px;text-align:center}
 .mc-option-text{display:grid;gap:4px;flex:1}
@@ -39,11 +39,11 @@
 .mc-fields .mc-field,.mc-two-columns>.mc-field{margin-top:0}
 .mc-field label{font-weight:600;font-size:13px}
 .manila-checkout .mc-field input,.manila-checkout .mc-field select{display:block;width:100%;min-width:0;height:49px;padding:0 14px;background:#fff;border:1px solid #c5c5c5;border-radius:9px;color:var(--mc-ink);outline:none}
-.manila-checkout .mc-field :is(input,select):focus{border-color:var(--mc-accent);box-shadow:0 0 0 3px rgba(3,149,44,.11)}
-.manila-checkout :is(button,input,select):focus-visible{outline:3px solid rgb(3, 149, 44);outline-offset:2px}
+.manila-checkout .mc-field :is(input,select):focus{border-color:var(--mc-accent);box-shadow:0 0 0 3px rgba(88, 32, 120, .11)}
+.manila-checkout :is(button,input,select):focus-visible{outline:3px solid var(--manila-purple);outline-offset:2px}
 .mc-address{margin-top:25px;padding-top:20px;border-top:1px solid var(--mc-border)}
 .mc-address h3{font-size:17px;margin:0}
-.mc-hint{font-size:12px;color:#555;line-height:1.5;background:#f4fbf5;padding:11px 14px;border-radius:8px;margin:13px 0}
+.mc-hint{font-size:12px;color:#555;line-height:1.5;background:#f8f4fb;padding:11px 14px;border-radius:8px;margin:13px 0}
 .mc-error{font-size:13px;line-height:1.5;color:#a52323;background:#fff1ef;padding:10px 14px;border-radius:8px;margin:13px 0}
 .mc-reassurance{font-size:12px;color:var(--mc-muted);margin:23px 0 0}
 .mc-actions{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-top:26px}
@@ -52,7 +52,7 @@
 .manila-checkout .mc-actions button.mc-primary{margin-top:0}
 .manila-checkout button.mc-secondary{background:#fff;color:var(--mc-ink);border-color:var(--mc-border)}
 .manila-checkout button.mc-primary:disabled{opacity:.46;cursor:not-allowed}
-.manila-checkout button.mc-primary:not(:disabled):hover{background:rgb(0, 126, 35)}
+.manila-checkout button.mc-primary:not(:disabled):hover{background:var(--manila-purple-hover)}
 .mc-summary{padding:24px;position:sticky;top:24px}
 .mc-summary-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--mc-border)}
 .mc-summary h2{font-size:19px;margin:0}
@@ -63,7 +63,7 @@
 .mc-summary-lines strong,.mc-price-lines strong{font-size:13px;text-align:right;font-weight:650;overflow-wrap:anywhere}
 .mc-summary-total{padding:21px 0 10px;font-weight:800;font-size:16px}
 .mc-summary-total strong{font-size:23px}
-.mc-free-delivery{background:#f5f7f2;border-radius:8px;color:#47623e;padding:10px;font-size:12px;margin:12px 0 0}
+.mc-free-delivery{background:#f5f7f2;border-radius:8px;color:#553e62;padding:10px;font-size:12px;margin:12px 0 0}
 .mc-summary-note{margin:13px 0 0;line-height:1.5}
 @media(max-width:750px){.manila-checkout{padding:0 14px;margin:18px auto 60px}.mc-layout{grid-template-columns:1fr;gap:16px}.mc-panel{padding:21px;min-height:0}.mc-summary{position:static;order:2;padding:18px}.mc-option{padding:14px}.mc-progress{margin-bottom:22px}.mc-head{margin-bottom:22px}.mc-head h1{font-size:28px}.mc-date-options{gap:7px}.mc-date-pill{padding:10px;min-height:115px}.mc-date-pill strong{font-size:13px}.mc-date-pill small{font-size:11px}.mc-two-columns{grid-template-columns:1fr}.mc-actions .mc-primary{flex:1}.mc-actions .mc-secondary{padding:14px}}
 @media(max-width:390px){.mc-progress-item{min-width:80px;font-size:11px}.mc-panel{padding:17px}.mc-date-options{grid-template-columns:1fr}.mc-date-pill{min-height:0;display:grid;grid-template-columns:20px 1fr;align-items:center;gap:5px 8px}.mc-date-pill small{grid-column:2}}

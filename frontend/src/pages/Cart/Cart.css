@@ -36,7 +36,7 @@
 
 .cart hr {
     height: 1px;
-    background-color: green;
+    background-color: var(--manila-purple);
     border: none;
 }
 
@@ -106,7 +106,7 @@
 .cart-total button {
     border: none;
     color: white;
-    background-color: green;
+    background-color: var(--manila-purple);
     width: max(15vw, 200px);
     padding: 12px 20px;
     border-radius: 4px;
@@ -117,7 +117,7 @@
 }
 
 .cart-total button:hover:not(:disabled) {
-    background-color: #006400;
+    background-color: var(--manila-purple-hover);
 }
 
 .cart-total button:disabled {
@@ -332,3 +332,22 @@
     }
 
 }
+
+.cart .manila-cart-complement {
+  margin-top:16px; padding:13px; border:1px solid var(--manila-lavender-border);
+  border-radius:13px; background:var(--manila-lavender);
+}
+.manila-cart-complement h3 { margin:0 0 10px; color:var(--manila-plum); font-size:14px; font-weight:700; }
+.manila-cart-complement-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.manila-cart-complement-product { display:flex; gap:10px; flex:1 1 155px; align-items:center; min-width:0; text-decoration:none; color:var(--manila-plum); }
+.manila-cart-complement-product img { width:46px; height:46px; object-fit:contain; border-radius:6px; flex:none; }
+.manila-cart-complement-product strong { display:block; font-size:13px; overflow-wrap:anywhere; }
+.manila-cart-complement-product small { display:block; margin-top:3px; font-size:12px; color:#5f4b70; }
+.cart .cart-total .manila-complement-action, .cart .cart-total .manila-complement-action:hover:not(:disabled) {
+  display:inline-flex; align-items:center; justify-content:center; text-decoration:none;
+  width:auto; min-width:0; min-height:40px; margin:0; padding:8px 12px; border:1px solid var(--manila-purple);
+  border-radius:9px; background:white; color:var(--manila-purple-hover); font-weight:650; font-size:13px;
+}
+.cart .cart-total .manila-complement-action:hover:not(:disabled) { background:var(--manila-purple);color:white; }
+.cart .cart-total .manila-complement-action:disabled { opacity:.6; }
+.manila-cart-complement [role="status"] { font-size:12px; margin-top:10px; }

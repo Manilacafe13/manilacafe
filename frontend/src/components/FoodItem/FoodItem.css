@@ -141,7 +141,7 @@
 
 
 .food-item-add-button:focus-visible {
-    outline: 3px solid #6f4c86;
+    outline: 3px solid var(--manila-purple);
     outline-offset: 3px;
 }
 
@@ -213,7 +213,7 @@
 
 
 .food-item-counter-button:focus-visible {
-    outline: 2px solid #6f4c86;
+    outline: 2px solid var(--manila-purple);
     outline-offset: 2px;
 }
 
@@ -255,7 +255,7 @@
 
     margin-bottom: 8px;
 
-    color: #6f4c86;
+    color: var(--manila-purple);
 
     font-size: 11px;
     font-weight: 700;
@@ -370,7 +370,7 @@
 .food-item-allergen-icon {
     flex: 0 0 auto;
 
-    color: #6f4c86;
+    color: var(--manila-purple);
 
     font-size: 20px;
     font-weight: 400;
@@ -382,14 +382,14 @@
 @media (hover: hover) {
 
     .food-item-allergen-button:hover {
-        color: #6f4c86;
+        color: var(--manila-purple);
     }
 
 }
 
 
 .food-item-allergen-button:focus-visible {
-    outline: 2px solid #6f4c86;
+    outline: 2px solid var(--manila-purple);
     outline-offset: 3px;
 
     border-radius: 4px;
@@ -469,7 +469,7 @@
 .food-item-price {
     margin: 0;
 
-    color: #2e8123;
+    color: var(--manila-purple);
 
     font-size: 22px;
     font-weight: 700;
@@ -483,7 +483,7 @@
    ========================================================= */
 
 .food-item-in-cart {
-    color: #6f4c86;
+    color: var(--manila-purple);
 
     font-size: 11px;
     font-weight: 600;
@@ -723,11 +723,11 @@
 }
 
 .food-item-product-link:hover {
-    color: #6f4c86;
+    color: var(--manila-purple);
 }
 
 .food-item-product-link:focus-visible {
-    outline: 2px solid #6f4c86;
+    outline: 2px solid var(--manila-purple);
     outline-offset: 3px;
     border-radius: 3px;
 }
@@ -878,3 +878,11 @@
         font-size: 12px;
     }
 }
+.manila-card-discover {
+  display:inline-flex; align-items:center; gap:6px; width:fit-content;
+  margin:6px 0 11px; color:var(--manila-purple-hover); font-size:13px;
+  font-weight:650; text-decoration:none;
+}
+.manila-card-discover:hover, a.food-item-in-cart:hover { text-decoration:underline; }
+a.food-item-in-cart { color:var(--manila-purple-hover); }
+.manila-counter-plus { display:grid; place-items:center; width:30px; height:30px; background:var(--manila-lavender); color:var(--manila-purple-hover); border-radius:50%; font-size:23px; font-weight:650; line-height:1; }

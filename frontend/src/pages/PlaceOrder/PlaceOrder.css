@@ -36,7 +36,7 @@
 }
 
 .place-order-left input:focus{
-    border-color: rgb(3, 149, 44);
+    border-color: var(--manila-purple);
 }
 
 .place-order-left > input{
@@ -85,12 +85,12 @@
 }
 
 .delivery-method-option:hover{
-    border-color: rgb(3, 149, 44);
+    border-color: var(--manila-purple);
 }
 
 .delivery-method-option.active{
-    border-color: rgb(3, 149, 44);
-    background-color: #f4fbf5;
+    border-color: var(--manila-purple);
+    background-color: #f8f4fb;
 }
 
 .delivery-method-option input[type="radio"]{
@@ -98,7 +98,7 @@
     height: 18px;
     margin: 2px 0 0;
     padding: 0;
-    accent-color: rgb(3, 149, 44);
+    accent-color: var(--manila-purple);
     cursor: pointer;
     flex-shrink: 0;
 }
@@ -200,12 +200,12 @@
 }
 
 .delivery-option:hover{
-    border-color: rgb(3, 149, 44);
+    border-color: var(--manila-purple);
 }
 
 .delivery-option.active{
-    border-color: rgb(3, 149, 44);
-    background-color: #f4fbf5;
+    border-color: var(--manila-purple);
+    background-color: #f8f4fb;
 }
 
 .delivery-option.disabled{
@@ -223,7 +223,7 @@
     height: 18px;
     margin: 2px 0 0;
     padding: 0;
-    accent-color: rgb(3, 149, 44);
+    accent-color: var(--manila-purple);
     cursor: pointer;
     flex-shrink: 0;
 }
@@ -310,7 +310,7 @@
 
 .delivery-time-field select:hover,
 .delivery-time-field select:focus{
-    border-color: rgb(3, 149, 44);
+    border-color: var(--manila-purple);
 }
 
 
@@ -402,7 +402,7 @@
 .cart-total button{
     border: none;
     color: white;
-    background-color: rgb(3, 149, 44);
+    background-color: var(--manila-purple);
     width: max(15vw, 200px);
     padding: 13px 20px;
     border-radius: 6px;
@@ -413,7 +413,7 @@
 }
 
 .cart-total button:hover:not(:disabled){
-    background-color: rgb(0, 126, 35);
+    background-color: var(--manila-purple-hover);
 }
 
 .cart-total button:disabled{

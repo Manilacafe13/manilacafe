@@ -527,11 +527,7 @@ const FoodItem = ({
                             aria-label={`Lägg till en ${name}`}
                         >
 
-                            <img
-                                src={assets.add_icon_green}
-                                alt=""
-                                aria-hidden="true"
-                            />
+                            <span aria-hidden="true" className="manila-counter-plus">+</span>
 
                         </button>
 
@@ -585,6 +581,9 @@ const FoodItem = ({
                 <p className="food-item-desc">
                     {description}
                 </p>
+                <Link to={productPath} className="manila-card-discover" aria-label={`Upptäck smaken av ${name}`}>
+                    Upptäck smaken <span aria-hidden="true">→</span>
+                </Link>
 
 
                 {/* INGREDIENTS & ALLERGENS */}
@@ -828,9 +827,9 @@ const FoodItem = ({
 
                     {quantity > 0 && (
 
-                        <span className="food-item-in-cart">
-                            {quantity} i varukorgen
-                        </span>
+                        <Link to="/cart" className="food-item-in-cart">
+                            {quantity} i varukorgen →
+                        </Link>
 
                     )}
 

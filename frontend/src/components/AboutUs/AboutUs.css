@@ -30,7 +30,7 @@
     background:
         radial-gradient(
             circle at 10% 20%,
-            rgba(65, 145, 75, 0.10),
+            rgba(116, 65, 145, 0.10),
             transparent 30%
         ),
         radial-gradient(
@@ -41,7 +41,7 @@
         linear-gradient(
             135deg,
             #fffdf7,
-            #f8fff6
+            #fbf8fd
         );
 
     z-index: -1;
@@ -98,18 +98,18 @@
     flex-direction: column;
     justify-content: center;
 
-    border: 1px solid rgba(36, 146, 24, 0.12);
+    border: 1px solid rgba(98, 36, 134, 0.12);
     border-radius: 28px;
 
     background:
         linear-gradient(
             145deg,
             rgba(255, 255, 255, 0.97),
-            rgba(246, 255, 243, 0.96)
+            rgba(250, 246, 252, 0.96)
         );
 
     box-shadow:
-        0 24px 60px rgba(46, 79, 47, 0.10);
+        0 24px 60px rgba(67, 46, 79, 0.10);
 
     z-index: 2;
 }
@@ -124,7 +124,7 @@
 
     margin-bottom: 17px;
 
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 
     font-size: 12px;
     font-weight: 700;
@@ -153,7 +153,7 @@
 
 
 .about-us-main-card h2 span {
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 }
 
 
@@ -191,12 +191,12 @@
 .about-us-flavours span {
     padding: 8px 15px;
 
-    border: 1px solid rgba(36, 146, 24, 0.08);
+    border: 1px solid rgba(98, 36, 134, 0.08);
     border-radius: 30px;
 
-    background: #edf7ed;
+    background: #f3edf7;
 
-    color: #47604b;
+    color: #574760;
 
     font-size: 13px;
     font-weight: 600;
@@ -250,8 +250,8 @@
 
     border-radius: 50%;
 
-    background: #edf8ee;
-    color: rgb(36, 146, 24);
+    background: #f4edf8;
+    color: var(--manila-purple);
 
     font-size: 20px;
 }
@@ -311,8 +311,8 @@
     background:
         radial-gradient(
             circle,
-            rgba(42, 135, 62, 0.18),
-            rgba(42, 135, 62, 0.03)
+            rgba(101, 42, 135, 0.18),
+            rgba(101, 42, 135, 0.03)
         );
 }
 
@@ -352,7 +352,7 @@
 
     margin-bottom: 14px;
 
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 
     font-size: 12px;
     font-weight: 700;
@@ -381,7 +381,7 @@
 
 
 .about-us-content h2 span {
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 }
 
 
@@ -423,7 +423,7 @@
 
     padding: 22px 25px 22px 55px;
 
-    border-left: 3px solid rgb(36, 146, 24);
+    border-left: 3px solid var(--manila-purple);
     border-radius: 0 12px 12px 0;
 
     background: rgba(255, 255, 255, 0.72);
@@ -436,7 +436,7 @@
     left: 20px;
     top: 7px;
 
-    color: rgba(36, 146, 24, 0.35);
+    color: rgba(98, 36, 134, 0.35);
 
     font-size: 50px;
 

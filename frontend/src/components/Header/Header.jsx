@@ -41,7 +41,7 @@ const Header = () => {
           </div>
         </div>
 
-        <a href="#explore-menu" className="header-order-btn">
+        <a href="#manila-menu-navigation" className="header-order-btn">
           Se vår meny ↓
         </a>
 

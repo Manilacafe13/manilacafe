@@ -28,7 +28,7 @@
 
 
 .product-breadcrumb a {
-    color: #6f4c86;
+    color: var(--manila-purple);
 
     text-decoration: none;
 }
@@ -94,7 +94,7 @@
 
     margin-bottom: 14px;
 
-    color: #6f4c86;
+    color: var(--manila-purple);
 
     font-size: 12px;
     font-weight: 700;
@@ -145,7 +145,7 @@
 .product-page-price {
     margin: 27px 0 22px;
 
-    color: #2e8123;
+    color: var(--manila-purple);
 
     font-size: 30px;
     font-weight: 700;
@@ -164,7 +164,7 @@
     border: none;
     border-radius: 50px;
 
-    background: #6f4c86;
+    background: var(--manila-purple);
 
     color: #ffffff;
 
@@ -253,7 +253,7 @@
 
 
 .product-page-view-cart {
-    color: #6f4c86;
+    color: var(--manila-purple);
 
     font-size: 14px;
     font-weight: 600;
@@ -301,7 +301,7 @@
         linear-gradient(
             135deg,
             #fffdf7,
-            #f8fff6
+            #fbf8fd
         );
 }
 
@@ -330,7 +330,7 @@
 
 
 .product-page-more-link {
-    color: #6f4c86;
+    color: var(--manila-purple);
 
     font-size: 14px;
     font-weight: 700;
@@ -356,7 +356,7 @@
 
 
 .product-page-state > span {
-    color: #6f4c86;
+    color: var(--manila-purple);
 
     font-size: 12px;
     font-weight: 700;
@@ -388,7 +388,7 @@
 
     border-radius: 50px;
 
-    background: #6f4c86;
+    background: var(--manila-purple);
 
     color: #ffffff;
 
@@ -507,3 +507,16 @@
     }
 
 }
+.manila-related { max-width:680px; margin:22px auto 24px; text-align:left; }
+.manila-related h3 { font-size:16px; margin:0 0 10px; color:var(--manila-plum); }
+.manila-related-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.manila-related-item {
+  display:flex; align-items:center; min-width:0; gap:10px; padding:9px 12px;
+  border:1px solid var(--manila-lavender-border); border-radius:12px;
+  background:#fff; color:var(--manila-purple-hover); font-size:14px; font-weight:650;
+  text-decoration:none;
+}
+.manila-related-item img { width:56px; height:56px; object-fit:contain; border-radius:7px; flex:none; }
+.manila-related-item span:first-of-type { flex:1; overflow-wrap:anywhere; }
+.manila-related-item:hover { border-color:var(--manila-purple); background:var(--manila-lavender); }
+@media(max-width:540px) { .manila-related-list { grid-template-columns:1fr; } }

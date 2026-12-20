@@ -8,7 +8,7 @@
     background:
         radial-gradient(
             circle at 10% 10%,
-            rgba(102, 174, 92, 0.16),
+            rgba(144, 92, 174, 0.16),
             transparent 30%
         ),
 
@@ -20,8 +20,8 @@
 
         linear-gradient(
             135deg,
-            #183c26,
-            #102d1d
+            #2f183c,
+            #22102d
         );
 
     overflow: hidden;
@@ -70,7 +70,7 @@
     background:
         radial-gradient(
             circle,
-            rgba(113, 190, 110, 0.12),
+            rgba(161, 110, 190, 0.12),
             transparent 70%
         );
 
@@ -107,7 +107,7 @@
 
     margin-bottom: 12px;
 
-    color: #acd5a9;
+    color: #c5a9d5;
 
     font-size: 11px;
     font-weight: 700;
@@ -134,7 +134,7 @@
 .footer-content-left > p{
     max-width: 420px;
 
-    color: #c9d6cd;
+    color: #d1c9d6;
 
     font-size: 14px;
     line-height: 1.8;
@@ -144,7 +144,7 @@
 .footer-message{
     margin-top: 12px;
 
-    color: #e4ebe5 !important;
+    color: #e8e4eb !important;
     font-weight: 500;
 }
 
@@ -220,7 +220,7 @@
 
 
 .footer-content-center li{
-    color: #c5d2c8;
+    color: #cdc5d2;
 
     font-size: 14px;
 }
@@ -259,7 +259,7 @@
 
 
 .footer-contact-label{
-    color: #94ad9b;
+    color: #a494ad;
 
     font-size: 11px;
     font-weight: 600;
@@ -270,7 +270,7 @@
 
 
 .footer-contact-item a{
-    color: #e4ebe5;
+    color: #e8e4eb;
 
     font-size: 14px;
 
@@ -317,7 +317,7 @@
 .footer-contact-note p{
     margin: 0;
 
-    color: #bdc9c0;
+    color: #c5bdc9;
 
     font-size: 12px;
     line-height: 1.6;
@@ -362,14 +362,14 @@
 .footer-bottom-message{
     margin: 0;
 
-    color: #9faf9f;
+    color: #a99faf;
 
     font-size: 12px;
 }
 
 
 .footer-bottom-message{
-    color: #c8d4ca;
+    color: #d0c8d4;
 }
 
 

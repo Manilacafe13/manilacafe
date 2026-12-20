@@ -36,7 +36,7 @@
 .refresh-orders {
     background: transparent;
     color: #49557e;
-    border: 1px solid rgb(36, 146, 24);
+    border: 1px solid var(--manila-purple);
     padding: 9px 22px;
     border-radius: 50px;
     cursor: pointer;
@@ -492,7 +492,7 @@
     background: transparent;
     font-size: 15px;
     color: #49557e;
-    border: 1px solid rgb(36, 146, 24);
+    border: 1px solid var(--manila-purple);
     padding: 10px 25px;
     border-radius: 50px;
     cursor: pointer;
@@ -523,7 +523,7 @@
     width: 38px;
     height: 38px;
     border: 4px solid #e5e5e5;
-    border-top-color: rgb(36, 146, 24);
+    border-top-color: var(--manila-purple);
     border-radius: 50%;
     animation: ordersSpin 0.8s linear infinite;
 }

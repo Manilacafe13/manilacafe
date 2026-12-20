@@ -209,7 +209,7 @@ const Navbar = ({ setShowLogin }) => {
 
           <button
             type="button"
-            onClick={() => goToSection('explore-menu', 'menu')}
+            onClick={() => goToSection('manila-menu-navigation', 'menu')}
             className={menu === 'menu' ? 'active' : ''}
           >
             Meny
@@ -246,7 +246,6 @@ const Navbar = ({ setShowLogin }) => {
 
         {/* HÖGERSIDA */}
         <div className="navbar-right">
-          <img src={assets.search_icon} alt="Sök" className="navbar-search" />
 
           <div className="navbar-search-icon">
             <Link

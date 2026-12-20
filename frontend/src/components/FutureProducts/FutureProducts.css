@@ -25,7 +25,7 @@
     background:
         radial-gradient(
             circle at 5% 15%,
-            rgba(77, 153, 83, 0.12),
+            rgba(112, 64, 160, 0.12),
             transparent 28%
         ),
 
@@ -37,8 +37,8 @@
 
         linear-gradient(
             135deg,
-            #f5fbf2,
-            #fffaf0
+            #f5eefb,
+            #f5eefb
         );
 
     z-index: -1;
@@ -63,7 +63,7 @@
 
     margin-bottom: 14px;
 
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 
     font-size: 12px;
     font-weight: 700;
@@ -85,7 +85,7 @@
 
 
 .future-products-header h2 span{
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 }
 
 
@@ -202,8 +202,8 @@
     background:
         linear-gradient(
             135deg,
-            #eff8eb,
-            #fff5d9
+            #f5eefb,
+            #f5eefb
         );
 }
 
@@ -358,7 +358,7 @@
 
 
 .your-vote{
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 
     font-size: 12px;
     font-weight: 600;
@@ -377,12 +377,12 @@
     padding: 13px 18px;
 
     border:
-        1px solid rgb(36, 146, 24);
+        1px solid var(--manila-purple);
 
     border-radius: 50px;
 
     background-color:
-        rgb(36, 146, 24);
+        var(--manila-purple);
 
     color: #ffffff;
 
@@ -400,10 +400,10 @@
 
 .future-vote-button:hover:not(:disabled){
     background-color:
-        rgb(25, 124, 21);
+        var(--manila-purple);
 
     border-color:
-        rgb(25, 124, 21);
+        var(--manila-purple);
 
     transform:
         translateY(-1px);
@@ -506,7 +506,7 @@
 
     background-color: #edf8ee;
 
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 
     font-size: 24px;
 }
@@ -624,7 +624,7 @@
         4px solid #e2e8df;
 
     border-top-color:
-        rgb(36, 146, 24);
+        var(--manila-purple);
 
     border-radius: 50%;
 
@@ -673,7 +673,7 @@
 
     margin-bottom: 12px;
 
-    color: rgb(36, 146, 24);
+    color: var(--manila-purple);
 
     font-size: 32px;
 }
@@ -697,7 +697,7 @@
     padding: 10px 22px;
 
     border:
-        1px solid rgb(36, 146, 24);
+        1px solid var(--manila-purple);
 
     border-radius: 50px;
 
