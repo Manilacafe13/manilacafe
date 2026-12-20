@@ -32,6 +32,11 @@ const Sidebar = () => {
           <OrdersActiveCount />
         </NavLink>
 
+        <NavLink to='/delivery-lab' className="sidebar-option">
+          <span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:'center',fontSize:20}}>↗</span>
+          <p>Leveransanalys</p>
+        </NavLink>
+
         <NavLink to='/future-products' className="sidebar-option">
           <img src={assets.add_icon} alt="" />
           <p>Framtida produkter</p>
