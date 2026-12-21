@@ -1421,7 +1421,7 @@ const PlaceOrder = () => {
                       {deliveryQuoteLoading && <p className="mc-hint" role="status">Beräknar din leverans…</p>}
                       {quoteError && <p className="mc-error" role="alert">{quoteError} <button type="button" className="mc-delivery-retry" onClick={() => {setDeliveryQuoteError(null);setDeliveryQuoteRetry(count=>count+1)}}>Försök igen</button> · <Link to="/kontakt">Kontakta oss</Link></p>}
                       {smartQuote && smartTerms && <div aria-live="polite">
-                        <p><strong>{deliveryZone.label}</strong> · Minsta ordervärde {smartQuote.policy.minimum} kr</p>
+                        <p><strong>{deliveryZone.label}</strong>{smartQuote.policy.minimum > 0 ? ` · Minsta ordervärde ${smartQuote.policy.minimum} kr` : " · Inget minsta ordervärde"}</p>
                         {smartTerms.eligible ? <p>{smartTerms.free?"Fri leverans":`Leverans ${smartTerms.fee} kr`}</p> :
                           <div className="mc-error" role="status">Lägg till produkter för {smartTerms.missing.toFixed(2).replace(".",",")} kr till för att få hemleverans. <Link to="/cart" onClick={saveDeliveryForCart}>Komplettera beställningen →</Link></div>}
                         {smartTerms.eligible && !smartTerms.free && <p>Fri leverans vid {smartQuote.policy.freeFrom} kr i produktvärde.</p>}
