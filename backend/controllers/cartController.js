@@ -1,3 +1,4 @@
+import { menuGross, splitGross } from "../utils/menuPricing.js";
 import userModel from "../models/userModel.js";
 import foodModel from "../models/foodmodel.js";
 import mongoose from "mongoose";
@@ -84,7 +85,7 @@ const calculateCartTotals = async (
     });
 
 
-  let subtotal = 0;
+  let grossTotal = 0;
 
 
   for (const product of products) {
@@ -112,38 +113,16 @@ const calculateCartTotals = async (
       price >= 0
     ) {
 
-      subtotal +=
-        price * quantity;
+      grossTotal +=
+        menuGross(price) * quantity;
 
     }
 
   }
 
 
-  const vatAmount =
-    subtotal * VAT_RATE;
-
-
-  const total =
-    subtotal + vatAmount;
-
-
-  return {
-
-    subtotal:
-      roundMoney(subtotal),
-
-    vatRate:
-      6,
-
-    vatAmount:
-      roundMoney(vatAmount),
-
-    total:
-      roundMoney(total)
-
-  };
-
+  const {net, vat, total} = splitGross(grossTotal);
+  return {subtotal: net, vatRate: 6, vatAmount: vat, total};
 };
 
 

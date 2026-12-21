@@ -207,7 +207,7 @@ const sendOrderConfirmation =
 
           const price =
             Number(
-              item.price || 0
+              item.priceIncludingVat ?? item.price ?? 0
             );
 
 
@@ -242,7 +242,7 @@ const sendOrderConfirmation =
                   border-bottom: 1px solid #eeeeee;
                 "
               >
-                ${formatMoney(rowTotal)}
+                ${formatMoney(rowTotal)}${item.priceIncludingVat != null ? " inkl. moms" : " exkl. moms"}
               </td>
             </tr>
           `;
@@ -491,7 +491,7 @@ const sendOrderConfirmation =
                     margin: 8px 0;
                   "
                 >
-                  <span>Delsumma</span>
+                  <span>Delsumma exkl. moms</span>
 
                   <strong>
                     ${formatMoney(order.subtotal)}
@@ -610,13 +610,13 @@ const sendOrderConfirmation =
 
           const total =
             Number(
-              item.price || 0
+              item.priceIncludingVat ?? item.price ?? 0
             ) *
             quantity;
 
 
           return (
-            `${item.name} × ${quantity} - ${formatMoney(total)}`
+            `${item.name} × ${quantity} - ${formatMoney(total)}${item.priceIncludingVat != null ? " inkl. moms" : " exkl. moms"}`
           );
 
         })
@@ -639,7 +639,7 @@ DIN BESTÄLLNING
 
 ${textItems}
 
-Delsumma: ${formatMoney(order.subtotal)}
+Delsumma exkl. moms: ${formatMoney(order.subtotal)}
 Moms (6%): ${formatMoney(order.vatAmount)}
 Totalt: ${formatMoney(order.amount)}
 

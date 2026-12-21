@@ -860,7 +860,7 @@ const List = () => {
           </b>
 
           <b>
-            Pris
+            Kundpris
           </b>
 
           <b>
@@ -948,8 +948,8 @@ const List = () => {
 
                 {
                   Number(
-                    item.price || 0
-                  ).toFixed(2)
+                    item.priceIncludingVat ?? (Math.round(Number(item.price || 0) * 106) / 100)
+                  ).toLocaleString('sv-SE', {maximumFractionDigits:2})
                 }
 
                 {" kr"}
@@ -1167,7 +1167,7 @@ const List = () => {
                   <div className="mc-customization-section-header">
                     <div>
                       <h3>Extra tillval</h3>
-                      <p>Priser anges exklusive moms. Maxantal gäller per produkt.</p>
+                      <p>Priser anges exklusive moms. Kundpriset avrundas till närmaste hela krona inklusive moms. Maxantal gäller per produkt.</p>
                     </div>
                     <span>{extraOptions.length}/{MAX_CUSTOMIZATION_OPTIONS}</span>
                   </div>

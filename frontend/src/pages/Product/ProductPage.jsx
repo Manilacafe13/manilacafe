@@ -4,7 +4,8 @@ import React, { useContext, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { productLink, productImage } from '../../utils/manilaMerchandising.js'
-import { grossAmount, displayMoney, menuSection, productPairing } from '../../utils/manilaJourney.js'
+import { menuPrice, configuredPrice, hasGross } from '../../utils/menuPricing.js'
+import { displayMoney, menuSection, productPairing } from '../../utils/manilaJourney.js'
 import { getVisibleRegularCartEntries } from '../../context/cartIntegrity.js'
 import { addPackageItems } from '../../utils/manilaPackages.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js'
@@ -315,7 +316,8 @@ const ProductPage = () => {
         return {
           optionId: String(option._id),
           quantity: Math.floor(quantity),
-          unitPrice: Number(option.price)
+          unitPrice: Number(option.price),
+          ...(hasGross(option) ? {priceIncludingVat: option.priceIncludingVat} : {})
         }
       }).filter(option => option.quantity > 0)
     : []
@@ -323,13 +325,7 @@ const ProductPage = () => {
   const hasSelectedCustomizations =
     selectedRemovedIds.length > 0 || selectedExtras.length > 0
 
-  const customizationExtraTotal = selectedExtras.reduce(
-    (sum, option) => sum + option.unitPrice * option.quantity,
-    0
-  )
-
-  const customizedUnitTotal =
-    Number(product?.price || 0) + customizationExtraTotal
+  const customizedUnitTotal = configuredPrice(product, selectedExtras, vatRate)
 
   const formatPrice = value =>
     Number(value).toLocaleString('sv-SE', {
@@ -758,7 +754,7 @@ const ProductPage = () => {
           "SEK",
 
         price:
-          grossAmount(product.price,vatRate)?.toFixed(2),
+          menuPrice(product,vatRate)?.toFixed(2),
 
         seller: {
           "@type":
@@ -918,7 +914,7 @@ const ProductPage = () => {
       setPairMessage(result.success ? pairing.product.name + ' har lagts i varukorgen.' : 'Kontrollera varukorgen innan du försöker igen.')
       if (result.success) {
         try { trackCheckoutEvent('manila_upsell_add', {placement:'product', product_name:pairing.product.name,
-          item_count:1, added_value:grossAmount(pairing.product.price,vatRate), currency:'SEK'}) } catch {}
+          item_count:1, added_value:menuPrice(pairing.product,vatRate), currency:'SEK'}) } catch {}
       }
     } catch { setPairMessage('Kontrollera varukorgen innan du försöker igen.') }
     finally { pairLock.current = false; setPairBusy(false) }
@@ -1039,7 +1035,7 @@ const ProductPage = () => {
           {/* PRICE + AVAILABILITY */}
 
           <div className="mc-availability-price-row mc-availability-price-row--detail">
-            <div className="product-page-price">{displayMoney(grossAmount(product.price,vatRate))}<small className="manila-price-vat">inkl. moms</small></div>
+            <div className="product-page-price">{displayMoney(menuPrice(product,vatRate))}</div>
             <ProductAvailability product={product} detailed />
           </div>
 
@@ -1113,7 +1109,7 @@ const ProductPage = () => {
                         <div className="mc-product-extra" key={id}>
                           <div className="mc-product-extra-label">
                             <strong>{option.name}</strong>
-                            <small>+{displayMoney(grossAmount(option.price,vatRate))}/st</small>
+                            <small>+{displayMoney(menuPrice(option,vatRate))}/st</small>
                           </div>
                           <div className="mc-product-extra-counter">
                             <button
@@ -1143,10 +1139,10 @@ const ProductPage = () => {
 
               <div className="mc-product-customization-total">
                 <span>Pris per produkt med valda tillägg</span>
-                <strong>{displayMoney(grossAmount(customizedUnitTotal,vatRate))}</strong>
+                <strong>{displayMoney(customizedUnitTotal)}</strong>
               </div>
               <p className="mc-product-customization-vat">
-                Priser inklusive moms. Slutbeloppet beräknas i kassan.
+                Slutbeloppet beräknas i kassan.
               </p>
               <p className="mc-product-customization-allergy">
                 Att välja bort en ingrediens garanterar inte att maten är fri
@@ -1173,7 +1169,7 @@ const ProductPage = () => {
               >
                 {addingCustomizedItem
                   ? 'Lägger till…'
-                  : `Lägg anpassad produkt i varukorgen · ${displayMoney(grossAmount(customizedUnitTotal,vatRate))}`}
+                  : `Lägg anpassad produkt i varukorgen · ${displayMoney(customizedUnitTotal)}`}
               </button>
 
               {typeof addToCartCustomized !== 'function' && (
@@ -1295,7 +1291,7 @@ const ProductPage = () => {
                 <Link to={productLink(pairing.product)} className="manila-related-item"
                   onClick={() => { try { trackCheckoutEvent('manila_pair_select',{product_name:pairing.product.name}) } catch {} }}>
                   {productImage(pairing.product,url) && <img src={productImage(pairing.product,url)} alt="" loading="lazy" />}
-                  <span><strong>{pairing.product.name}</strong><small>{displayMoney(grossAmount(pairing.product.price,vatRate))} inkl. moms</small></span>
+                  <span><strong>{pairing.product.name}</strong><small>{displayMoney(menuPrice(pairing.product,vatRate))}</small></span>
                   <span aria-hidden="true">→</span>
                 </Link>
                 {pairing.canAdd && !pairing.product.customizations?.enabled && typeof addToCart === 'function' &&

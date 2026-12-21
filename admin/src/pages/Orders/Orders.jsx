@@ -162,14 +162,14 @@ const OrderCustomerChoices = ({ item }) => {
             {extras.map((option, index) => {
               const count = Number(option.quantity)
               const validCount = Number.isInteger(count) && count > 0
-              const price = Number(option.price)
+              const price = Number(option.priceIncludingVat ?? option.price)
               const validPrice = option.price !== null && option.price !== undefined &&
                 Number.isFinite(price) && price >= 0
               return (
                 <li key={String(option.optionId || index)}>
                   <span aria-hidden="true">+</span>
                   {validCount ? `${count} × ` : ''}{option.name}
-                  {validPrice && <small>({formatMoney(price)} / st, exkl. moms)</small>}
+                  {validPrice && <small>({formatMoney(price)} / st, {option.priceIncludingVat != null ? "inkl. moms" : "exkl. moms"})</small>}
                 </li>
               )
             })}
@@ -769,10 +769,10 @@ const Orders = ({ url }) => {
                             {bundles.some(bundle => bundle.bundleKey === item.bundleKey) && (
                               <small style={{ color: '#7544a5', fontWeight: 700 }}>Ingår i Manila Solo</small>
                             )}
-                            <span>{Number(item.quantity || 0)} st × {formatMoney(item.price)} (exkl. moms, paketandel)</span>
+                            <span>{Number(item.quantity || 0)} st × {formatMoney(item.priceIncludingVat ?? item.price)} ({item.priceIncludingVat != null ? "inkl. moms" : "exkl. moms"}{item.bundleKey ? ", paketandel" : ""})</span>
                             <OrderCustomerChoices item={item} />
                           </div>
-                          <strong>{formatMoney(Number(item.quantity || 0) * Number(item.price || 0))}</strong>
+                          <strong>{formatMoney(Number(item.quantity || 0) * Number(item.priceIncludingVat ?? item.price ?? 0))}</strong>
                         </div>
                       ))}
                      </section>

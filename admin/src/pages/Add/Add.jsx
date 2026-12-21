@@ -584,7 +584,7 @@ const Add = ({ url }) => {
           <div className="add-price flex-col">
 
             <p>
-              Pris exkl. moms
+              Pris exkl. moms (kundpriset avrundas till närmaste hela krona inkl. moms)
             </p>
 
             <input

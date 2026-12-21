@@ -1,5 +1,6 @@
 // Curated regular-product combinations, not a separate SKU or discounted checkout flow.
 // All prices and availability come from the current product catalog.
+import { hasGross, cartPrice } from './menuPricing.js';
 import { MAX_CART_QUANTITY } from '../context/customizedCart.js';
 
 const normalize = value => String(value ?? '').trim().toLowerCase().normalize('NFD')
@@ -93,6 +94,7 @@ export function packageTotal(products, vatRate) {
   const rate = Number(vatRate);
   if (!Number.isFinite(rate) || rate < 0 || !Array.isArray(products) ||
       products.some(p => p?.price == null || !Number.isFinite(Number(p.price)) || Number(p.price) <= 0)) return null;
+  if (products.every(hasGross)) return cartPrice(products.map(p=>({...p,quantity:1})),rate).total;
   const subtotal = Number(products.reduce((sum,p) => sum + Number(p.price), 0).toFixed(2));
   const vat = Number((subtotal * rate).toFixed(2));
   return Number((subtotal + vat).toFixed(2));

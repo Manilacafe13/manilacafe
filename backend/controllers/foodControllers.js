@@ -1,6 +1,7 @@
 import { uploadProductImageToR2, deleteProductImageFromR2 } from "../utils/r2Images.js";
 import foodModel from "../models/foodmodel.js";
 import { isBigSize, normalizeBigSize } from "../utils/bigSize.js";
+import { withMenuPrice } from "../utils/menuPricing.js";
 import { attachProductStickers } from "./productStickerController.js";
 import mongoose from "mongoose";
 import fs from "fs";
@@ -728,7 +729,7 @@ const listFood = async (
         foods.length,
 
       data:
-        await attachProductStickers(foods)
+        (await attachProductStickers(foods)).map(withMenuPrice)
 
     });
 

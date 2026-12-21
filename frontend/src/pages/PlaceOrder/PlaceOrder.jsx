@@ -1,3 +1,5 @@
+import { cartPrice } from '../../utils/menuPricing.js'
+import { getVisibleRegularCartEntries } from '../../context/cartIntegrity.js'
 import { displayMoney } from '../../utils/manilaJourney.js'
 import { SOLO_PRODUCT_NAMES, matchesSoloProductName } from "../../utils/manilaSolo.js"
 import { deliveryAddressKey, activeDeliveryQuote, displayDeliveryTerms } from "../../utils/deliveryQuoteView.js"
@@ -342,9 +344,7 @@ const PlaceOrder = () => {
   }, []);
 
   const {
-    getTotalCartAmount,
-    getVatAmount,
-    getTotalWithVat,
+    vatRate = .06,
     token,
     cartItems,
     food_list,
@@ -512,42 +512,12 @@ const PlaceOrder = () => {
   // ======================================================
   // TOTALS
   // ======================================================
-  const normalSubtotal = getTotalCartAmount()
-  const customizedSubtotal = customizedEntries.reduce((sum, entry) => {
-    if (entry.invalidCustomization || entry.price === null ||
-      !Number.isFinite(Number(entry.price)) ||
-      !Number.isInteger(Number(entry.quantity)) ||
-      Number(entry.quantity) < 1) {
-      return sum
-    }
-    return sum + Number(entry.price) * Number(entry.quantity)
-  }, 0)
-
-
-  const subtotal = Number((
-    normalSubtotal +
-    customizedSubtotal +
-    soloSubtotal
-  ).toFixed(2))
-
-  const regularSubtotal =
-    normalSubtotal + customizedSubtotal
-
-  const regularVat = hasCustomizedEntries
-    ? Number((regularSubtotal * 0.06).toFixed(2))
-    : getVatAmount()
-
-  const vatAmount = Number((
-    regularVat + soloVat
-  ).toFixed(2))
-
-  const regularTotal = hasCustomizedEntries
-    ? Number((regularSubtotal + regularVat).toFixed(2))
-    : getTotalWithVat()
-
-  const total = Number((
-    regularTotal + soloTotal
-  ).toFixed(2))
+  const regularPrice = cartPrice([
+    ...getVisibleRegularCartEntries(cartItems, food_list), ...customizedEntries
+  ], vatRate)
+  const subtotal = Number((regularPrice.net + soloSubtotal).toFixed(2))
+  const vatAmount = Number((regularPrice.vat + soloVat).toFixed(2))
+  const total = Number((regularPrice.total + soloTotal).toFixed(2))
 
   // Rabattförhandsvisning. Backend beräknar alltid slutpriset på nytt.
   const productDiscount = appliedDiscount?.code === discountCode.trim().toUpperCase()
@@ -1215,6 +1185,8 @@ const PlaceOrder = () => {
         // PRODUCTS
         // ================================================
        items: orderItems,
+        expectedProductTotal: total,
+        expectedCheckoutTotal: checkoutTotal,
 ...(orderBundles ? { bundles: orderBundles } : {}),
         // ================================================
         // PICKUP / DELIVERY
@@ -1298,6 +1270,10 @@ const PlaceOrder = () => {
         setAutoAdvanceRequested(false)
         setCheckoutStep(1)
         setStepError("Leveransvillkoren behöver kontrolleras på nytt. Granska den uppdaterade totalsumman innan du fortsätter.")
+        return
+      }
+      if (error.response?.data?.code === "PRICE_CHANGED") {
+        alert("Priset har ändrats. Ladda om sidan och kontrollera varukorgen innan du betalar.")
         return
       }
       alert(

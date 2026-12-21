@@ -73,7 +73,8 @@ const extraSnapshotSchema = new mongoose.Schema(
       required: true,
       min: 0,
       max: 100000
-    }
+    },
+    priceIncludingVat: { type: Number, min: 0, max: 106000 }
   },
   { _id: false }
 );
@@ -217,6 +218,9 @@ const orderItemSchema = new mongoose.Schema(
       min: 0,
       max: 100000
     },
+
+    // Actual immutable customer price per unit. Absent on historic orders.
+    priceIncludingVat: { type: Number, min: 0, max: 106000 },
 
 
     quantity: {

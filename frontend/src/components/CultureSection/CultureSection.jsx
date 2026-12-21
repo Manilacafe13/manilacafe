@@ -1,7 +1,8 @@
 import React, { useContext } from 'react'
 import { Link } from 'react-router-dom'
 import { StoreContext } from '../../context/StoreContext'
-import { discoverTastes, displayMoney, grossAmount } from '../../utils/manilaJourney.js'
+import { menuPrice } from '../../utils/menuPricing.js'
+import { discoverTastes, displayMoney } from '../../utils/manilaJourney.js'
 import { productImage, productLink } from '../../utils/manilaMerchandising.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js'
 import './CultureSection.css'
@@ -25,7 +26,7 @@ export default function CultureSection() {
               <h3>{title}</h3>
               <p>{text}</p>
               <span className="manila-taste-product">{product.name}</span>
-              <span className="manila-taste-price">{displayMoney(grossAmount(product.price,vatRate))} <small>inkl. moms</small><span aria-hidden="true"> →</span></span>
+              <span className="manila-taste-price">{displayMoney(menuPrice(product,vatRate))}<span aria-hidden="true"> →</span></span>
             </div>
           </Link>
         ))}

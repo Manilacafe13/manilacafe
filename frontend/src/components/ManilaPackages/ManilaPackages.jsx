@@ -8,7 +8,7 @@ import { trackCheckoutEvent } from '../../analytics/analytics.js';
 import './ManilaPackages.css';
 
 const money = amount => amount.toLocaleString('sv-SE', {
-  minimumFractionDigits:2, maximumFractionDigits:2
+  minimumFractionDigits:Number.isInteger(amount) ? 0 : 2, maximumFractionDigits:2
 });
 
 export default function ManilaPackages() {
@@ -81,7 +81,7 @@ export default function ManilaPackages() {
               </ul>
             </div>
             <div className="manila-package-bottom">
-              <div><strong>{money(packageTotal(bundle.products,vatRate))} kr</strong><small>inkl. moms</small></div>
+              <div><strong>{money(packageTotal(bundle.products,vatRate))} kr</strong></div>
               <button type="button" disabled={Boolean(busy) || typeof addToCart !== 'function'}
                 aria-label={`Lägg till ${bundle.title} i varukorgen`} onClick={() => add(bundle.key)}>
                 {busy === bundle.key ? 'Lägger till…' : '+ Lägg till paket'}

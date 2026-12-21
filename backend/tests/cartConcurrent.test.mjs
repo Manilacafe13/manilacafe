@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { menuGross, splitGross } from '../utils/menuPricing.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -38,7 +39,7 @@ function fixture(initial = {}) {
   async find(){return [{_id:{toString:()=>A},price:65},{_id:{toString:()=>B},price:65}]}
  };
  const mongoose={isValidObjectId:id=>/^[a-f0-9]{24}$/i.test(String(id))};
- const sandbox={userModel,foodModel,mongoose,console:{error(){}}};
+ const sandbox={userModel,foodModel,mongoose,menuGross,splitGross,console:{error(){}}};
  const c=vm.runInNewContext(src+'; ({addToCart,removeFromCart,replaceCart,getCart})',sandbox);
  const res=()=>({code:200,body:null,status(n){this.code=n;return this},json(v){this.body=v;return this}});
  const request=(itemId,cartData)=>({userId:U,body:{itemId,cartData}});

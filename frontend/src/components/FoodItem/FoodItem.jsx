@@ -7,7 +7,8 @@ import './FoodItemCustomizations.css'
 
 import { assets } from '../../assets/assets'
 import { StoreContext } from '../../context/StoreContext'
-import { grossAmount, displayMoney } from '../../utils/manilaJourney.js'
+import { menuPrice, configuredPrice, hasGross } from '../../utils/menuPricing.js'
+import { displayMoney } from '../../utils/manilaJourney.js'
 import { Link } from 'react-router-dom'
 
 
@@ -372,13 +373,12 @@ const FoodItem = ({
             const count = Math.min(maxQuantity, Math.max(0,
                 Math.floor(Number(extraQuantities[String(option._id)]) || 0)
             ))
-            return { optionId: String(option._id), quantity: count, unitPrice: Number(option.price) }
+            return { optionId: String(option._id), quantity: count, unitPrice: Number(option.price), ...(hasGross(option) ? {priceIncludingVat: option.priceIncludingVat} : {}) }
         }).filter(option => option.quantity > 0)
         : []
 
     const hasSelectedCustomizations = selectedRemovedIds.length > 0 || selectedExtras.length > 0
-    const calculatedUnitPrice = Number(product?.price ?? price ?? 0) +
-        selectedExtras.reduce((sum, option) => sum + option.unitPrice * option.quantity, 0)
+    const calculatedUnitPrice = configuredPrice(product || {price}, selectedExtras, vatRate)
 
     const money = value => Number(value || 0).toLocaleString('sv-SE', {
         minimumFractionDigits: 2, maximumFractionDigits: 2
@@ -759,7 +759,7 @@ const FoodItem = ({
                                                 <div className="mc-food-choice-extra" key={optionId}>
                                                     <div className="mc-food-choice-extra-label">
                                                         <strong>{option.name}</strong>
-                                                        <small>+{displayMoney(grossAmount(option.price,vatRate))}/st</small>
+                                                        <small>+{displayMoney(menuPrice(option,vatRate))}/st</small>
                                                     </div>
                                                     <div className="mc-food-choice-extra-controls">
                                                         <button type="button" disabled={current <= 0}
@@ -778,8 +778,8 @@ const FoodItem = ({
 
                                 {selectedExtras.length > 0 && (
                                     <div className="mc-food-choices-total">
-                                        <span>Pris med extra (inkl. moms)</span>
-                                        <strong>{displayMoney(grossAmount(calculatedUnitPrice,vatRate))}</strong>
+                                        <span>Pris med extra</span>
+                                        <strong>{displayMoney(calculatedUnitPrice)}</strong>
                                     </div>
                                 )}
                                 <p className="mc-food-choices-allergens">
@@ -820,9 +820,9 @@ const FoodItem = ({
                     <div className="mc-availability-price-row">
                         <p
                             className="food-item-price"
-                            aria-label={`Pris ${displayMoney(grossAmount(price,vatRate))} inklusive moms`}
+                            aria-label={`Pris ${displayMoney(menuPrice(product || {price},vatRate))} inklusive moms`}
                         >
-                            {displayMoney(grossAmount(price,vatRate))}<small className="manila-price-vat">inkl. moms</small>
+                            {displayMoney(menuPrice(product || {price},vatRate))}
                         </p>
                         <ProductAvailability product={product} />
                     </div>

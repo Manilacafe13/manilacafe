@@ -1,17 +1,10 @@
 // Display-only helpers. Checkout continues to calculate prices server-side.
+export { grossAmount } from './menuPricing.js';
 import { packageTotal, cartPackage, strategicComplement } from './manilaPackages.js';
 
-export function grossAmount(net, vatRate = .06) {
-  const value = Number(net);
-  const rate = Number(vatRate);
-  if (net == null || net === '' || !Number.isFinite(value) || value < 0 ||
-      !Number.isFinite(rate) || rate < 0) return null;
-  const subtotal = Number(value.toFixed(2));
-  return Number((subtotal + Number((subtotal * rate).toFixed(2))).toFixed(2));
-}
 export function displayMoney(amount) {
   return amount == null ? '—' : Number(amount).toLocaleString('sv-SE', {
-    minimumFractionDigits: 2, maximumFractionDigits: 2
+    minimumFractionDigits: Number.isInteger(Number(amount)) ? 0 : 2, maximumFractionDigits: 2
   }) + ' kr';
 }
 const normalize = s => String(s ?? '').toLowerCase().trim().normalize('NFD')

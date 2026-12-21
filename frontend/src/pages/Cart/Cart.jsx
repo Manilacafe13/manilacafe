@@ -3,7 +3,8 @@ import { estimate, eligibleSlots, stockholmParts } from '../../context/availabil
 
 import React, { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { grossAmount, displayMoney } from '../../utils/manilaJourney.js'
+import { cartPrice, menuPrice } from '../../utils/menuPricing.js'
+import { displayMoney } from '../../utils/manilaJourney.js'
 import { productImage, productLink } from '../../utils/manilaMerchandising.js'
 import { cartPackage, strategicComplement, packageTotal, addPackageItems } from '../../utils/manilaPackages.js'
 import { trackCheckoutEvent } from '../../analytics/analytics.js'
@@ -62,9 +63,6 @@ const Cart = () => {
     removeFromCartCustomized,
     getCustomizedCartEntries,
     customizationCheckoutReady = false,
-    getTotalCartAmount,
-    getVatAmount,
-    getTotalWithVat,
     vatRate = 0.06,
 
     // Manila Solo
@@ -175,35 +173,7 @@ const Cart = () => {
   // NORMAL AND CUSTOMIZED TOTALS
   // ====================================================
 
-  const normalSubtotal = getTotalCartAmount()
-
-  const customizedSubtotal = customizedEntries.reduce(
-    (sum, entry) => {
-      if (
-        entry.invalidCustomization ||
-        entry.price === null ||
-        !Number.isFinite(Number(entry.price))
-      ) {
-        return sum
-      }
-
-      return sum +
-        Number(entry.price) * Number(entry.quantity)
-    },
-    0
-  )
-
-  const regularSubtotal = roundMoney(
-    normalSubtotal + customizedSubtotal
-  )
-
-  const regularVat = hasCustomizedEntries
-    ? roundMoney(regularSubtotal * vatRate)
-    : getVatAmount()
-
-  const regularTotal = hasCustomizedEntries
-    ? roundMoney(regularSubtotal + regularVat)
-    : getTotalWithVat()
+  const {net: regularSubtotal, vat: regularVat, total: regularTotal} = cartPrice(entries, vatRate)
 
   // ====================================================
   // MANILA SOLO VAT
@@ -501,14 +471,10 @@ const Cart = () => {
             Number.isFinite(Number(entry.price)) &&
             Number(entry.price) >= 0
 
-          const price = validPrice
-            ? Number(entry.price)
-            : null
-
           const quantity = Number(entry.quantity)
 
           const rowTotal = validPrice
-            ? price * quantity
+            ? menuPrice(entry,vatRate) * quantity
             : null
 
           const imgSrc = getImageUrl(
@@ -575,7 +541,7 @@ const Cart = () => {
                                   <li key={extra.optionId}>
                                     {extra.quantity} × {extra.name}{' '}
                                     <span className="mc-cart-extra-price">
-                                      (+{displayMoney(grossAmount(extra.price,vatRate))}/st)
+                                      (+{displayMoney(menuPrice(extra,vatRate))}/st)
                                     </span>
                                   </li>
                                 ))}
@@ -599,7 +565,7 @@ const Cart = () => {
                   </span>
 
                   {validPrice
-                    ? displayMoney(grossAmount(price,vatRate))
+                    ? displayMoney(menuPrice(entry,vatRate))
                     : '—'}
                 </p>
 
@@ -620,7 +586,7 @@ const Cart = () => {
                   </span>
 
                   {rowTotal !== null
-                    ? displayMoney(grossAmount(rowTotal,vatRate))
+                    ? displayMoney(rowTotal)
                     : '—'}
                 </p>
 
@@ -789,7 +755,7 @@ const Cart = () => {
               <div className="manila-cart-complement-row">
                 <Link to={productLink(complement)} className="manila-cart-complement-product">
                   {productImage(complement, url) && <img src={productImage(complement, url)} alt="" loading="lazy" />}
-                  <span><strong>{complement.name}</strong><small>{formatPrice(roundMoney(Number(complement.price) * (1 + Number(vatRate))))} kr inkl. moms</small></span>
+                  <span><strong>{complement.name}</strong><small>{formatPrice(menuPrice(complement,vatRate))} kr inkl. moms</small></span>
                 </Link>
                 {complement.customizations?.enabled || typeof addToCart !== 'function' ? (
                   <Link className="manila-complement-action" to={productLink(complement)}>Välj →</Link>

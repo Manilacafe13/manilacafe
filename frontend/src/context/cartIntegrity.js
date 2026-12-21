@@ -31,6 +31,7 @@ export const getVisibleRegularCartEntries = (cartItems, foodList) => {
       name: product.name,
       image: product.image,
       price,
+      ...(typeof product.priceIncludingVat === "number" ? {priceIncludingVat: product.priceIncludingVat} : {}),
       quantity,
       isCustomized: false,
       invalidCustomization: false

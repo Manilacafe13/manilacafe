@@ -7,7 +7,8 @@ import {
 } from "react";
 
 import axios from "axios";
-import { sanitizeRegularCart, pruneRegularCart } from "./cartIntegrity.js";
+import { cartPrice } from "../utils/menuPricing.js";
+import { sanitizeRegularCart, pruneRegularCart, getVisibleRegularCartEntries } from "./cartIntegrity.js";
 import {
     CUSTOMIZED_CART_STORAGE_KEY,
     MAX_CART_QUANTITY,
@@ -885,126 +886,10 @@ const getManilaSoloOrderPayload = () => {
         = subtotal EXCLUDING VAT
     */
 
-    const getTotalCartAmount = () => {
-
-        let subtotal = 0;
-
-
-        for (
-            const itemId in cartItems
-        ) {
-
-            const quantity =
-                Number(
-                    cartItems[itemId]
-                );
-
-
-            if (
-                !Number.isFinite(
-                    quantity
-                ) ||
-                quantity <= 0
-            ) {
-
-                continue;
-
-            }
-
-
-            const itemInfo =
-                food_list.find(
-
-                    (product) =>
-                        product._id ===
-                        itemId
-
-                );
-
-
-            if (!itemInfo) {
-
-                continue;
-
-            }
-
-
-            const price =
-                Number(
-                    itemInfo.price
-                );
-
-
-            if (
-                !Number.isFinite(
-                    price
-                ) ||
-                price < 0
-            ) {
-
-                continue;
-
-            }
-
-
-            subtotal +=
-                price * quantity;
-
-        }
-
-
-        return Number(
-            subtotal.toFixed(2)
-        );
-
-    };
-
-
-    // ==================================================
-    // CALCULATE VAT
-    // ==================================================
-
-    const getVatAmount = () => {
-
-        const subtotal =
-            getTotalCartAmount();
-
-
-        const vatAmount =
-            subtotal * VAT_RATE;
-
-
-        return Number(
-            vatAmount.toFixed(2)
-        );
-
-    };
-
-
-    // ==================================================
-    // CALCULATE TOTAL INCLUDING VAT
-    // ==================================================
-
-    const getTotalWithVat = () => {
-
-        const subtotal =
-            getTotalCartAmount();
-
-
-        const vatAmount =
-            getVatAmount();
-
-
-        const total =
-            subtotal + vatAmount;
-
-
-        return Number(
-            total.toFixed(2)
-        );
-
-    };
-
+    const getRegularPrice = () => cartPrice(getVisibleRegularCartEntries(cartItems, food_list), VAT_RATE);
+    const getTotalCartAmount = () => getRegularPrice().net;
+    const getVatAmount = () => getRegularPrice().vat;
+    const getTotalWithVat = () => getRegularPrice().total;
 
     // ==================================================
     // FETCH PRODUCTS

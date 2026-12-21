@@ -1128,7 +1128,7 @@ const MyOrders = () => {
 
                         const price =
                           Number(
-                            item.price || 0
+                            item.priceIncludingVat ?? item.price ?? 0
                           )
 
 
@@ -1195,7 +1195,7 @@ const MyOrders = () => {
                                   price
                                 )}
 
-                                {" / st"}
+                                {item.priceIncludingVat != null ? " / st inkl. moms" : " / st exkl. moms"}
 
                               </p>
 
@@ -1234,7 +1234,7 @@ const MyOrders = () => {
                   <div className="order-summary-row">
 
                     <span>
-                      Delsumma
+                      Delsumma exkl. moms
                     </span>
 
                     <span>

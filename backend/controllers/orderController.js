@@ -1,3 +1,4 @@
+import { menuGross, splitGross } from "../utils/menuPricing.js";
 import { smartDeliveryEnabled, verifyDeliveryQuote, evaluateDelivery } from "../utils/smartDelivery.js";
 import { listClosures, lockClosureSchedule } from "../utils/temporaryClosures.js";
 import { slotClosed } from "../utils/availability.js";
@@ -166,6 +167,7 @@ const resolveProductSelection = (product, selection) => {
   });
 
   let extraCents = 0;
+  let extraGrossCents = 0;
   const extras = selection.extras.map(({ optionId, quantity }) => {
     const option = extrasMap.get(optionId);
     if (!option) throw new Error(`Ett tillval för ${product.name} är inte längre tillgängligt.`);
@@ -179,13 +181,15 @@ const resolveProductSelection = (product, selection) => {
       throw new Error(`Ett tillval för ${product.name} har ändrats.`);
     }
     extraCents += Math.round(price * 100) * quantity;
+    extraGrossCents += menuGross(price) * 100 * quantity;
     return {
       optionId: option._id, name: String(option.name || ""), quantity,
-      price: Math.round(price * 100) / 100
+      price: splitGross(menuGross(price)).net,
+      priceIncludingVat: menuGross(price)
     };
   });
 
-  return { removedIngredients, extras, extraCents };
+  return { removedIngredients, extras, extraCents, extraGrossCents };
 };
 
 // Gruppvis lagerhantering behövs när samma produkt beställs både
@@ -2283,7 +2287,8 @@ if (bundles !== undefined) {
 
 
     const verifiedItems = [];
-    let subtotalCents = 0;
+    let legacySubtotalCents = 0;
+    let grossSubtotalCents = 0;
 
     try {
       for (const item of normalizedItems) {
@@ -2308,6 +2313,11 @@ if (bundles !== undefined) {
         let unitCents =
           Math.round(basePrice * 100) +
           (snapshot?.extraCents || 0);
+
+        legacySubtotalCents += unitCents * item.quantity;
+        const unitGrossCents = soloBundle
+          ? MANILA_SOLO_PRICE_ORE / 3
+          : menuGross(basePrice) * 100 + (snapshot?.extraGrossCents || 0);
 
         if (soloBundle) {
 
@@ -2340,17 +2350,20 @@ if (bundles !== undefined) {
             (bundleIndex < remainder ? 1 : 0);
         }
 
-        if (!Number.isSafeInteger(unitCents) || unitCents > 10000000) {
+        if (!soloBundle) unitCents = Math.round(splitGross(unitGrossCents / 100).net * 100);
+        if (!Number.isSafeInteger(unitCents) || unitCents > 10000000 ||
+            !Number.isSafeInteger(unitGrossCents) || unitGrossCents < 0) {
           throw new Error(`Priset för ${product.name} är för högt.`);
         }
 
-        subtotalCents += unitCents * item.quantity;
+        grossSubtotalCents += unitGrossCents * item.quantity;
 
         verifiedItems.push({
           _id: product._id,
           bundleKey: soloBundle ? "solo-1" : undefined,
           name: product.name,
           price: unitCents / 100,
+          priceIncludingVat: unitGrossCents / 100,
           quantity: item.quantity,
           image: product.image,
           ...(snapshot ? {
@@ -2398,7 +2411,20 @@ if (bundles !== undefined) {
       }
     }
 
-    const subtotal = subtotalCents / 100;
+    const grossSubtotal = grossSubtotalCents / 100;
+    const subtotal = splitGross(grossSubtotal).net;
+    // Old open browser tabs still have pre-rounding prices. Reject any changed
+    // total before creating Stripe sessions; prompt the customer to reload.
+    const expectedProductTotal = req.body?.expectedProductTotal;
+    const oldGross = soloBundle ? MANILA_SOLO_PRICE_ORE / 100
+      : roundMoney(legacySubtotalCents / 100 + roundMoney(legacySubtotalCents / 100 * VAT_RATE));
+    if ((expectedProductTotal !== undefined &&
+         (typeof expectedProductTotal !== "number" || !Number.isFinite(expectedProductTotal) ||
+          Math.round(expectedProductTotal * 100) !== grossSubtotalCents)) ||
+        (expectedProductTotal === undefined && Math.round(oldGross * 100) !== grossSubtotalCents)) {
+      return res.status(409).json({success:false,code:"PRICE_CHANGED",
+        message:"Priset har ändrats. Ladda om sidan och kontrollera varukorgen innan du betalar."});
+    }
 
     // ==================================================
     // VALIDATE DISCOUNT CODE
@@ -2456,9 +2482,7 @@ if (bundles !== undefined) {
       }
 
       // Produktvärde inklusive moms, före rabatt
-      const productTotalBeforeDiscount = roundMoney(
-        subtotal + roundMoney(subtotal * VAT_RATE)
-      );
+      const productTotalBeforeDiscount = grossSubtotal;
 
       if (
         productTotalBeforeDiscount <
@@ -2491,7 +2515,7 @@ if (bundles !== undefined) {
     // Paketsumman ska alltid bli exakt 249,00 kr inklusive 6 % moms.
     // Stoppa hela beställningen vid oväntad avrundning eller felkonfiguration.
     if (soloBundle &&
-        Math.round((roundedSubtotal + roundMoney(roundedSubtotal * VAT_RATE)) * 100) !== MANILA_SOLO_PRICE_ORE) {
+        grossSubtotalCents !== MANILA_SOLO_PRICE_ORE) {
       return res.status(503).json({
         success: false,
         message: "Manila Solo-priset kunde inte verifieras."
@@ -2499,10 +2523,7 @@ if (bundles !== undefined) {
     }
 
     // Produkter inklusive moms, före rabatt
-    const productTotalBeforeDiscount = roundMoney(
-      roundedSubtotal +
-      roundMoney(roundedSubtotal * VAT_RATE)
-    );
+    const productTotalBeforeDiscount = grossSubtotal;
 
     // Rabatt gäller endast produkter, inte leverans
     const discountAmount = appliedDiscount
@@ -2518,13 +2539,7 @@ if (bundles !== undefined) {
     );
 
     // Räkna om moms efter rabatt
-    const roundedVat = roundMoney(
-      productTotal * VAT_RATE / (1 + VAT_RATE)
-    );
-
-    const subtotalAfterDiscount = roundMoney(
-      productTotal - roundedVat
-    );
+    const { vat: roundedVat, net: subtotalAfterDiscount } = splitGross(productTotal);
 
     // Validate the real, server-priced product total AFTER discounts.
     const smartPrice = smartDelivery ? evaluateDelivery(smartDelivery.policy,productTotal) : null;
@@ -2547,6 +2562,14 @@ if (bundles !== undefined) {
     const roundedTotal = roundMoney(
       productTotal + roundedDeliveryFee
     );
+
+    if (req.body?.expectedCheckoutTotal !== undefined &&
+        (typeof req.body.expectedCheckoutTotal !== "number" ||
+         !Number.isFinite(req.body.expectedCheckoutTotal) ||
+         Math.round(req.body.expectedCheckoutTotal * 100) !== Math.round(roundedTotal * 100))) {
+      return res.status(409).json({success:false,code:"PRICE_CHANGED",
+        message:"Totalsumman har ändrats. Kontrollera varukorgen igen innan du betalar."});
+    }
 
     // ==================================================
     // CREATE ORDER

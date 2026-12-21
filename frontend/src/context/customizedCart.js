@@ -2,6 +2,8 @@
 // All prices here are DISPLAY estimates; the checkout backend must reprice
 // every product and selected option using current MongoDB values.
 
+import { configuredPrice, hasGross } from '../utils/menuPricing.js';
+
 export const CUSTOMIZED_CART_STORAGE_KEY = 'manilaCafeCustomizedCart';
 export const MAX_CUSTOMIZED_LINES = 200;
 export const MAX_CART_QUANTITY = 99;
@@ -87,7 +89,7 @@ export const validateSelectionForProduct = (product, selection) => {
       throw new Error('Ett tillval har ändrats. Välj det igen.');
     }
     extrasTotal += price * quantity;
-    return { optionId, name: String(option.name || ''), quantity, price };
+    return { optionId, name: String(option.name || ''), quantity, price, ...(hasGross(option) ? {priceIncludingVat: option.priceIncludingVat} : {}) };
   });
   const basePrice = Number(product.price);
   if (!Number.isFinite(basePrice) || basePrice < 0 || basePrice > 100000) {
@@ -97,7 +99,8 @@ export const validateSelectionForProduct = (product, selection) => {
     ...clean,
     removedIngredientNames,
     selectedExtras,
-    unitPrice: Number((basePrice + extrasTotal).toFixed(2))
+    unitPrice: Number((basePrice + extrasTotal).toFixed(2)),
+    ...(hasGross(product) && selectedExtras.every(hasGross) ? {priceIncludingVat: configuredPrice(product,selectedExtras)} : {})
   };
 };
 
@@ -138,6 +141,7 @@ export const buildCustomizedCartEntries = (customizedCartItems, foodList) => {
         image: product.image,
         quantity: item.quantity,
         price: validated.unitPrice,
+        ...(hasGross(validated) ? {priceIncludingVat: validated.priceIncludingVat} : {}),
         isCustomized: true,
         invalidCustomization: false,
         removedIngredientIds: validated.removedIngredientIds,
