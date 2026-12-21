@@ -1868,7 +1868,7 @@ const placeOrder = async (req, res) => {
 
     if (deliveryMethod === "delivery" && smartDeliveryEnabled()) {
       smartDelivery = verifyDeliveryQuote(req.body?.smartDeliveryQuote, {street,city,zipcode});
-      if (!smartDelivery) return res.status(409).json({success:false,message:"Kontrollera din leveransadress på nytt innan du betalar."});
+      if (!smartDelivery) return res.status(409).json({success:false,code:"DELIVERY_QUOTE_CHANGED",message:"Kontrollera din leveransadress på nytt innan du betalar."});
       deliveryZone = {id:smartDelivery.zoneId,label:"Avståndsbaserad leverans",fee:smartDelivery.policy.fee};
     } else if (deliveryMethod === "delivery") {
       deliveryZone = getDeliveryZone({
@@ -2541,7 +2541,7 @@ if (bundles !== undefined) {
     // The amount shown to the customer must match before Stripe is opened.
     if (smartDelivery && (typeof req.body?.deliveryFee !== "number" ||
         roundMoney(req.body.deliveryFee) !== roundedDeliveryFee)) {
-      return res.status(409).json({success:false,message:"Leveranspriset har ändrats. Kontrollera totalsumman innan du fortsätter."});
+      return res.status(409).json({success:false,code:"DELIVERY_QUOTE_CHANGED",message:"Leveranspriset har ändrats. Kontrollera totalsumman innan du fortsätter."});
     }
 
     const roundedTotal = roundMoney(
