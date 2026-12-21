@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 // Approved pilot values (gross SEK); the legacy flow remains active unless
 // explicitly enabled after the operator has verified costs and map setup.
 const LOCAL_TIERS = Object.freeze([
-  Object.freeze({maxMeters:3000,minimum:199,fee:0,freeFrom:199}),
+  Object.freeze({maxMeters:3000,minimum:0,fee:0,freeFrom:0}),
   Object.freeze({maxMeters:5000,minimum:199,fee:59,freeFrom:449}),
   Object.freeze({maxMeters:7000,minimum:249,fee:79,freeFrom:549})
 ]);
