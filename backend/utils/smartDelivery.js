@@ -1,21 +1,19 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-// Approved pilot values (gross SEK); the legacy flow remains active unless
-// explicitly enabled after the operator has verified costs and map setup.
-const LOCAL_TIERS = Object.freeze([
-  Object.freeze({maxMeters:3000,minimum:0,fee:0,freeFrom:0}),
-  Object.freeze({maxMeters:5000,minimum:199,fee:59,freeFrom:449}),
-  Object.freeze({maxMeters:7000,minimum:249,fee:79,freeFrom:549})
-]);
-// Pilot tiers. An explicit environment override continues to take precedence;
-// [] is an intentional rollback to local delivery only.
-const OUTER_TIERS = Object.freeze([
-  Object.freeze({maxMeters:10000,minimum:349,fee:99,freeFrom:749}),
-  Object.freeze({maxMeters:15000,minimum:449,fee:129,freeFrom:999}),
-  Object.freeze({maxMeters:20000,minimum:549,fee:159,freeFrom:1299}),
-  Object.freeze({maxMeters:25000,minimum:649,fee:169,freeFrom:1499}),
-  Object.freeze({maxMeters:30000,minimum:799,fee:199,freeFrom:1699})
-]);
+// Owner-approved gross SEK by verified postal area. Delivery distance is
+// used solely for the approved local free zone, service limit and scheduling.
+const AREA_TERMS = Object.freeze({
+  local: Object.freeze({areaId:"local",areaLabel:"Tynnered – Axel Dahlströms torg",minimum:0,fee:0,freeFrom:0}),
+  west: Object.freeze({areaId:"west",areaLabel:"Frölunda / Västra Göteborg",minimum:150,fee:39,freeFrom:null}),
+  hisingen: Object.freeze({areaId:"hisingen",areaLabel:"Hisingen",minimum:250,fee:69,freeFrom:null}),
+  south: Object.freeze({areaId:"south",areaLabel:"Mölndal / Södra Göteborg",minimum:250,fee:69,freeFrom:null}),
+  central: Object.freeze({areaId:"central",areaLabel:"Centrala Göteborg",minimum:250,fee:59,freeFrom:null}),
+  northeast: Object.freeze({areaId:"northeast",areaLabel:"Nordöstra Göteborg",minimum:330,fee:79,freeFrom:null}),
+  partille: Object.freeze({areaId:"partille",areaLabel:"Partille / Lerum",minimum:600,fee:110,freeFrom:null}),
+  kungsbacka: Object.freeze({areaId:"kungsbacka",areaLabel:"Kungsbacka",minimum:600,fee:130,freeFrom:null})
+});
+const SERVICE_MAX_METERS=30000;
+const LOCAL_MAX_METERS=3000;
 const ORIGIN = [11.915791,57.6565884];
 const QUOTE_LIFETIME = 30 * 60 * 1000;
 const canonical = value => String(value ?? "").trim().normalize("NFC").toLowerCase().replace(/\s+/g," ");
@@ -24,34 +22,42 @@ const zipOf = value => String(value ?? "").replace(/\s/g,"");
 const amountCents = v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 10000000 ? Math.round(v*100) : null;
 const safeInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 export const smartDeliveryEnabled = (env = process.env) => env.MANILA_SMART_DELIVERY_ENABLED === "true";
-function configuredTiers(env) {
-  if (!env.MANILA_SMART_DELIVERY_OUTER_TIERS) return [...LOCAL_TIERS,...OUTER_TIERS];
-  let rows;
-  try { rows=JSON.parse(env.MANILA_SMART_DELIVERY_OUTER_TIERS); } catch { throw new Error("Ogiltig leveranskonfiguration."); }
-  if (!Array.isArray(rows) || rows.length>6) throw new Error("Ogiltig leveranskonfiguration.");
-  let last=7000;
-  let previous=LOCAL_TIERS.at(-1);
-  for (const row of rows) {
-    if (!row || !safeInt(row.maxMeters,last+1,30000) || !safeInt(row.minimum,previous.minimum,10000) ||
-        !safeInt(row.fee,previous.fee,2000) || !safeInt(row.freeFrom,Math.max(row.minimum,previous.freeFrom),20000)) throw new Error("Ogiltig leveranskonfiguration.");
-    last=row.maxMeters; previous=row;
-  }
-  return [...LOCAL_TIERS,...rows.map(({maxMeters,minimum,fee,freeFrom})=>({maxMeters,minimum,fee,freeFrom}))];
+// Postal codes are verified against the Mapbox address feature before this
+// function is used for a quote. Never accept a caller-selected area/district.
+// An unlisted area stays manual rather than automatically using a cheaper zone.
+export function priceAreaForPostcode(zipcode) {
+  const zip=zipOf(zipcode);
+  if (!/^\d{5}$/.test(zip)) return null;
+  const prefix=zip.slice(0,3);
+  const number=Number(zip);
+  // Högsbo (including Marklandsgatan and Axel Dahlströms torg) belongs to the
+  // western zone. The rest of the 414 area (Majorna) is central.
+  if (["421","426"].includes(prefix) || (number>=41477 && number<=41483)) return "west";
+  if (["417","418","422","423","425"].includes(prefix)) return "hisingen";
+  if (["427","428","431","436","437"].includes(prefix)) return "south";
+  if (["411","412","413","414","416"].includes(prefix)) return "central";
+  if (["415","424"].includes(prefix)) return "northeast";
+  if (["433","443"].includes(prefix)) return "partille";
+  if (["434","439"].includes(prefix)) return "kungsbacka";
+  return null;
 }
-export function policyForDistance(meters, env = process.env) {
-  if (!Number.isFinite(meters) || meters<0 || meters>30000) return null;
+export function policyForAddress(zipcode,meters) {
+  if (!Number.isFinite(meters) || meters<0 || meters>SERVICE_MAX_METERS) return null;
+  const area=priceAreaForPostcode(zipcode);
+  if (!area) return null;
   const distanceMeters=Math.ceil(meters);
-  const tier=configuredTiers(env).find(t=>distanceMeters<=t.maxMeters);
-  return tier ? {...tier,distanceMeters} : null;
+  const local=area==="west" && distanceMeters<=LOCAL_MAX_METERS;
+  const terms=AREA_TERMS[local?"local":area];
+  return {...terms,maxMeters:local?LOCAL_MAX_METERS:SERVICE_MAX_METERS,distanceMeters};
 }
 export function evaluateDelivery(policy, productGross) {
   const product=amountCents(productGross);
   if (!policy || product==null || !safeInt(policy.minimum,0,10000) || !safeInt(policy.fee,0,2000) ||
-      !safeInt(policy.freeFrom,policy.minimum,20000)) return null;
+      (policy.freeFrom!==null && !safeInt(policy.freeFrom,policy.minimum,20000))) return null;
   const missing=Math.max(0,policy.minimum*100-product);
-  const fee=product>=policy.freeFrom*100 ? 0 : policy.fee;
+  const fee=policy.freeFrom!==null && product>=policy.freeFrom*100 ? 0 : policy.fee;
   return {eligible:missing===0,missing:missing/100,fee,free:missing===0 && fee===0,
-    untilFree:Math.max(0,policy.freeFrom*100-product)/100};
+    untilFree:policy.freeFrom===null ? null : Math.max(0,policy.freeFrom*100-product)/100};
 }
 function normalizedAddress(address) {
   if (!address || typeof address.street!=="string" || typeof address.city!=="string" || typeof address.zipcode!=="string") return null;
@@ -77,11 +83,11 @@ function zoneForRoute(meters, durationSeconds) {
   return [[10,"frolunda"],[15,"west"],[25,"central"],[30,"east"],[35,"northeast"],[40,"partille-lerum"],[45,"kungsbacka"],[50,"grabo"]].find(([m])=>m>=need)?.[1] || null;
 }
 function makeQuote(address,distanceMeters,durationSeconds, env,now) {
-  const secret=getSecret(env),policy=policyForDistance(distanceMeters,env);
+  const secret=getSecret(env),policy=policyForAddress(address.zipcode,distanceMeters);
   const zoneId=policy && zoneForRoute(policy.distanceMeters,Math.ceil(durationSeconds));
   if (!policy || !zoneId) return null;
   const expiresAt=now+QUOTE_LIFETIME;
-  const payload=Buffer.from(JSON.stringify({version:1,distanceMeters:policy.distanceMeters,durationSeconds:Math.ceil(durationSeconds),expiresAt,address:addressTag(secret,address),policy})).toString("base64url");
+  const payload=Buffer.from(JSON.stringify({version:2,distanceMeters:policy.distanceMeters,durationSeconds:Math.ceil(durationSeconds),expiresAt,address:addressTag(secret,address),policy})).toString("base64url");
   return {policy,zoneId,expiresAt,token:payload+"."+signature(secret,payload)};
 }
 // Quote is tied to exact normalized address and current policy; verify with
@@ -94,9 +100,9 @@ export function verifyDeliveryQuote(token,address,env=process.env,now=Date.now()
     const [encoded,sig]=token.split(".");
     if (!equalSig(sig,signature(secret,encoded))) return null;
     const data=JSON.parse(Buffer.from(encoded,"base64url").toString("utf8"));
-    if (data.version!==1 || !safeInt(data.expiresAt,now+1,now+QUOTE_LIFETIME) ||
+    if (data.version!==2 || !safeInt(data.expiresAt,now+1,now+QUOTE_LIFETIME) ||
         !equalSig(data.address,addressTag(secret,normalized)) || !safeInt(data.durationSeconds,1,3600)) return null;
-    const policy=policyForDistance(data.distanceMeters,env);
+    const policy=policyForAddress(normalized.zipcode,data.distanceMeters);
     if (!policy || JSON.stringify(data.policy)!==JSON.stringify(policy)) return null;
     const zoneId=zoneForRoute(policy.distanceMeters,data.durationSeconds);
     return zoneId ? {policy,zoneId,expiresAt:data.expiresAt} : null;
@@ -138,7 +144,7 @@ export async function quoteDelivery(rawAddress, {env=process.env,request=fetch,n
   const address=normalizedAddress(rawAddress);
   if (!address) return {status:"invalid",message:"Ange en komplett gatuadress med husnummer och femsiffrigt postnummer."};
   try {
-    getSecret(env); configuredTiers(env);
+    getSecret(env);
     const token=env.MAPBOX_ACCESS_TOKEN;
     if (typeof token!=="string" || !token.trim()) throw new Error("Karttjänsten är inte konfigurerad.");
     const q=new URL("https://api.mapbox.com/search/geocode/v6/forward");
@@ -156,6 +162,7 @@ export async function quoteDelivery(rawAddress, {env=process.env,request=fetch,n
       unique=uniqueCoordinates(await requestJson(fallback,request),address);
     }
     if (unique.length!==1) return {status:"invalid",message:"Vi kunde inte bekräfta adressen. Kontrollera gata, nummer och postnummer."};
+    if (!priceAreaForPostcode(address.zipcode)) return manualDelivery();
     const coordinate=unique[0];
     const [lon,lat]=coordinate.split(",").map(Number);
     // This coarse gate is strictly outside 30 km. Avoid paid routing calls
@@ -171,4 +178,5 @@ export async function quoteDelivery(rawAddress, {env=process.env,request=fetch,n
     return {status:"ok",...quote};
   } catch { return {status:"unavailable",message:"Leveransberäkningen är tillfälligt otillgänglig. Försök igen eller välj avhämtning."}; }
 }
+
 
