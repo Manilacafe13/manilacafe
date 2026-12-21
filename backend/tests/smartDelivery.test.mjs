@@ -17,7 +17,7 @@ function provider({features=[feature()],distance=4500,duration=700,code='Ok'}={}
   return {calls,request};
 }
 test('distance tiers round up across every approved boundary; outside defaults to manual',()=>{
-  for (const [meters,max,min,fee,free] of [[0,3000,199,0,199],[3000,3000,199,0,199],[3000.01,5000,199,59,449],[5000,5000,199,59,449],[5000.01,7000,249,79,549],[7000,7000,249,79,549]]) {
+  for (const [meters,max,min,fee,free] of [[0,3000,0,0,0],[3000,3000,0,0,0],[3000.01,5000,199,59,449],[5000,5000,199,59,449],[5000.01,7000,249,79,549],[7000,7000,249,79,549]]) {
     assert.deepEqual(policyForDistance(meters,env),{maxMeters:max,minimum:min,fee,freeFrom:free,distanceMeters:Math.ceil(meters)});
   }
   for(const distance of [7000.01,-1,Infinity,NaN]) assert.equal(policyForDistance(distance,env),null);
@@ -25,7 +25,7 @@ test('distance tiers round up across every approved boundary; outside defaults t
 test('gross product value excluding fee, after discount, controls minimum and free delivery',()=>{
   for (const d of [2000,4000,6000]) {
     const p=policyForDistance(d,env);
-    assert.equal(evaluateDelivery(p,p.minimum-.01).eligible,false);
+    if(p.minimum>0) assert.equal(evaluateDelivery(p,p.minimum-.01).eligible,false);
     assert.equal(evaluateDelivery(p,p.minimum).eligible,true);
     assert.equal(evaluateDelivery(p,p.freeFrom).free,true);
     assert.equal(evaluateDelivery(p,p.freeFrom).fee,0);
@@ -99,4 +99,19 @@ test('Swedish postcodes are formatted for Mapbox even when checkout sends five d
     assert.equal(calls[0].searchParams.get('q'),'exempelgatan 12, 421 00 göteborg');
     assert.ok(verifyDeliveryQuote(result.token,address,env,now));
   }
+});
+
+test('free local zone accepts a single small product without minimum, while outer rules remain unchanged',async()=>{
+  for(const distance of [0,629,2412,3000]) {
+    const {request}=provider({distance,duration:Math.max(1,Math.ceil(distance/5))});
+    const result=await quoteDelivery(address,{env,request,now});
+    assert.equal(result.status,'ok');
+    assert.equal(result.policy.minimum,0);
+    assert.equal(result.policy.freeFrom,0);
+    assert.deepEqual(evaluateDelivery(result.policy,58.30),{eligible:true,missing:0,fee:0,free:true,untilFree:0});
+    assert.deepEqual(verifyDeliveryQuote(result.token,address,env,now),{policy:result.policy,zoneId:result.zoneId,expiresAt:result.expiresAt});
+  }
+  assert.equal(evaluateDelivery(policyForDistance(3000.01,env),58.30).missing,140.70);
+  assert.equal(evaluateDelivery(policyForDistance(3000.01,env),199).fee,59);
+  assert.equal(evaluateDelivery(policyForDistance(5000.01,env),249).fee,79);
 });
