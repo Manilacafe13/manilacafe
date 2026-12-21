@@ -44,7 +44,7 @@ test('exact geocode and driving route produce signed quote bound to address, pol
   const result=await quoteDelivery({...address,email:'not-sent@example.invalid',phone:'not-sent',firstName:'not-sent'},{env,request,now});
   assert.equal(result.status,'ok');assert.equal(result.policy.fee,59);assert.equal(result.zoneId,'west');
   assert.equal(calls.length,2);
-  assert.match(calls[0].searchParams.get('q'),/exempelgatan 12/);
+  assert.equal(calls[0].searchParams.get('q'),'exempelgatan 12, 421 00 göteborg');
   assert.equal(calls[0].searchParams.get('country'),'se');
   assert.ok(calls.every(u=>!u.href.includes('not-sent')));
   assert.equal(JSON.stringify(result).includes(env.MAPBOX_ACCESS_TOKEN),false);
@@ -89,4 +89,14 @@ test('checkout validates quote and verified product total before creating order'
   const k=controller.indexOf('const newOrder = new orderModel',j);
   assert.ok(i>0&&j>i&&k>j);
   assert.ok(controller.indexOf('roundMoney(req.body.deliveryFee)',j)<k);
+});
+
+test('Swedish postcodes are formatted for Mapbox even when checkout sends five digits',async()=>{
+  for (const zipcode of ['42100','421 00',' 421 00 ']) {
+    const {request,calls}=provider();
+    const result=await quoteDelivery({...address,zipcode},{env,request,now});
+    assert.equal(result.status,'ok');
+    assert.equal(calls[0].searchParams.get('q'),'exempelgatan 12, 421 00 göteborg');
+    assert.ok(verifyDeliveryQuote(result.token,address,env,now));
+  }
 });

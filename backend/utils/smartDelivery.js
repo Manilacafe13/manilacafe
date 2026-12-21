@@ -116,7 +116,10 @@ export async function quoteDelivery(rawAddress, {env=process.env,request=fetch,n
     const token=env.MAPBOX_ACCESS_TOKEN;
     if (typeof token!=="string" || !token.trim()) throw new Error("Karttjänsten är inte konfigurerad.");
     const q=new URL("https://api.mapbox.com/search/geocode/v6/forward");
-    q.search=new URLSearchParams({q:address.street+", "+address.zipcode+" "+address.city,country:"se",types:"address",autocomplete:"false",limit:"5",proximity:ORIGIN.join(","),access_token:token}).toString();
+    // Mapbox Smart Address Match expects Swedish postal codes as NNN NN.
+    // Keep the canonical five digits for address tags and equality checks.
+    const providerZip=address.zipcode.slice(0,3)+" "+address.zipcode.slice(3);
+    q.search=new URLSearchParams({q:address.street+", "+providerZip+" "+address.city,country:"se",types:"address",autocomplete:"false",limit:"5",proximity:ORIGIN.join(","),access_token:token}).toString();
     const geocoded=await requestJson(q,request);
     const matching=(Array.isArray(geocoded.features)?geocoded.features:[]).map(f=>exactAddressFeature(f,address)).filter(Boolean);
     const unique=[...new Set(matching.map(c=>c.join(",")))];
