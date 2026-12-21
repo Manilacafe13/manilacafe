@@ -61,8 +61,11 @@
 .mc-summary-lines>div,.mc-price-lines>div,.mc-summary-total{display:flex;gap:10px;justify-content:space-between;align-items:baseline;font-size:13px}
 .mc-summary-lines span,.mc-price-lines span{color:var(--mc-muted)}
 .mc-summary-lines strong,.mc-price-lines strong{font-size:13px;text-align:right;font-weight:650;overflow-wrap:anywhere}
-.mc-summary-total{padding:21px 0 10px;font-weight:800;font-size:16px}
-.mc-summary-total strong{font-size:23px}
+/* The label may wrap, but the full monetary value must remain visible on one line. */
+.mc-price-lines .mc-money{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;text-align:right;font-variant-numeric:tabular-nums}
+.mc-summary-total{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:12px;align-items:center;padding:21px 0 10px;font-weight:800;font-size:16px}
+.mc-summary-total>span{min-width:0;line-height:1.4;overflow-wrap:break-word}
+.mc-summary-total>strong{font-size:clamp(18px,5.6vw,23px);line-height:1.2;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .mc-free-delivery{background:#f5f7f2;border-radius:8px;color:#553e62;padding:10px;font-size:12px;margin:12px 0 0}
 .mc-summary-note{margin:13px 0 0;line-height:1.5}
 @media(max-width:750px){.manila-checkout{padding:0 14px;margin:18px auto 60px}.mc-layout{grid-template-columns:1fr;gap:16px}.mc-panel{padding:21px;min-height:0}.mc-summary{position:static;order:2;padding:18px}.mc-option{padding:14px}.mc-progress{margin-bottom:22px}.mc-head{margin-bottom:22px}.mc-head h1{font-size:28px}.mc-date-options{gap:7px}.mc-date-pill{padding:10px;min-height:115px}.mc-date-pill strong{font-size:13px}.mc-date-pill small{font-size:11px}.mc-two-columns{grid-template-columns:1fr}.mc-actions .mc-primary{flex:1}.mc-actions .mc-secondary{padding:14px}}
