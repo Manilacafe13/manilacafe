@@ -7,15 +7,25 @@ const LOCAL_TIERS = Object.freeze([
   Object.freeze({maxMeters:5000,minimum:199,fee:59,freeFrom:449}),
   Object.freeze({maxMeters:7000,minimum:249,fee:79,freeFrom:549})
 ]);
+// Pilot tiers. An explicit environment override continues to take precedence;
+// [] is an intentional rollback to local delivery only.
+const OUTER_TIERS = Object.freeze([
+  Object.freeze({maxMeters:10000,minimum:349,fee:99,freeFrom:749}),
+  Object.freeze({maxMeters:15000,minimum:449,fee:129,freeFrom:999}),
+  Object.freeze({maxMeters:20000,minimum:549,fee:159,freeFrom:1299}),
+  Object.freeze({maxMeters:25000,minimum:649,fee:169,freeFrom:1499}),
+  Object.freeze({maxMeters:30000,minimum:799,fee:199,freeFrom:1699})
+]);
 const ORIGIN = [11.915791,57.6565884];
 const QUOTE_LIFETIME = 30 * 60 * 1000;
 const canonical = value => String(value ?? "").trim().normalize("NFC").toLowerCase().replace(/\s+/g," ");
+const streetKey = value => canonical(value).replace(/(\d) (\p{L})$/u,"$1$2");
 const zipOf = value => String(value ?? "").replace(/\s/g,"");
 const amountCents = v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 10000000 ? Math.round(v*100) : null;
 const safeInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 export const smartDeliveryEnabled = (env = process.env) => env.MANILA_SMART_DELIVERY_ENABLED === "true";
 function configuredTiers(env) {
-  if (!env.MANILA_SMART_DELIVERY_OUTER_TIERS) return [...LOCAL_TIERS];
+  if (!env.MANILA_SMART_DELIVERY_OUTER_TIERS) return [...LOCAL_TIERS,...OUTER_TIERS];
   let rows;
   try { rows=JSON.parse(env.MANILA_SMART_DELIVERY_OUTER_TIERS); } catch { throw new Error("Ogiltig leveranskonfiguration."); }
   if (!Array.isArray(rows) || rows.length>6) throw new Error("Ogiltig leveranskonfiguration.");
@@ -45,9 +55,9 @@ export function evaluateDelivery(policy, productGross) {
 }
 function normalizedAddress(address) {
   if (!address || typeof address.street!=="string" || typeof address.city!=="string" || typeof address.zipcode!=="string") return null;
-  const street=canonical(address.street),city=canonical(address.city),zipcode=zipOf(address.zipcode);
+  const street=streetKey(address.street),city=canonical(address.city),zipcode=zipOf(address.zipcode);
   if (!street || street.length>150 || !city || city.length>100 || !/^\d{5}$/.test(zipcode) ||
-      !/\d/.test(street) || /[;\n\r]/.test(street+city)) return null;
+      !/\d/.test(street) || !/\p{L}/u.test(street) || !/\p{L}/u.test(city) || city.length<2 || /[;\n\r]/.test(address.street+address.city)) return null;
   if ((street+" "+city+" "+zipcode).length>256 || (street+" "+city+" "+zipcode).split(/\s+/).length>20) return null;
   return {street,city,zipcode};
 }
@@ -62,13 +72,13 @@ const equalSig=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.length===b.len
 function zoneForRoute(meters, durationSeconds) {
   // Existing shared availability model uses these conservative travel buckets.
   const mins=Math.ceil(durationSeconds/60);
-  const floor=meters<=3000?10:meters<=5000?15:meters<=7000?25:30;
+  const floor=meters<=3000?10:meters<=5000?15:meters<=7000?25:meters<=10000?30:meters<=15000?35:meters<=20000?40:meters<=25000?45:50;
   const need=Math.max(mins,floor);
   return [[10,"frolunda"],[15,"west"],[25,"central"],[30,"east"],[35,"northeast"],[40,"partille-lerum"],[45,"kungsbacka"],[50,"grabo"]].find(([m])=>m>=need)?.[1] || null;
 }
 function makeQuote(address,distanceMeters,durationSeconds, env,now) {
   const secret=getSecret(env),policy=policyForDistance(distanceMeters,env);
-  const zoneId=zoneForRoute(distanceMeters,durationSeconds);
+  const zoneId=policy && zoneForRoute(policy.distanceMeters,Math.ceil(durationSeconds));
   if (!policy || !zoneId) return null;
   const expiresAt=now+QUOTE_LIFETIME;
   const payload=Buffer.from(JSON.stringify({version:1,distanceMeters:policy.distanceMeters,durationSeconds:Math.ceil(durationSeconds),expiresAt,address:addressTag(secret,address),policy})).toString("base64url");
@@ -100,13 +110,29 @@ async function requestJson(url,request) {
 function exactAddressFeature(feature,address) {
   const p=feature?.properties,ctx=p?.context,match=p?.match_code;
   const coordinate=feature?.geometry?.coordinates;
-  if (p?.feature_type!=="address" || !["exact","high"].includes(match?.confidence) ||
+  // A medium confidence may be due to postal town/municipality naming.
+  // Never relax house number, street, postcode, country or uniqueness.
+  const allowedConfidence=["exact","high"].includes(match?.confidence) ||
+    (match?.confidence==="medium" && match?.postcode==="matched" &&
+      [ctx?.place?.name,ctx?.locality?.name,ctx?.district?.name].some(n=>canonical(n)===address.city));
+  const structured=ctx?.address;
+  const name=structured?.street_name && structured?.address_number != null
+    ? streetKey(structured.street_name+" "+structured.address_number) : streetKey(p?.name);
+  if (p?.feature_type!=="address" || !allowedConfidence ||
       match?.address_number!=="matched" || match?.street!=="matched" ||
       canonical(ctx?.country?.country_code)!=="se" || zipOf(ctx?.postcode?.name)!==address.zipcode ||
-      canonical(p?.name)!==address.street || !Array.isArray(coordinate) || coordinate.length!==2 ||
-      !coordinate.every(Number.isFinite) || Math.abs(coordinate[0]-ORIGIN[0])>0.7 || Math.abs(coordinate[1]-ORIGIN[1])>0.4) return null;
+      name!==address.street || !Array.isArray(coordinate) || coordinate.length!==2 ||
+      !coordinate.every(Number.isFinite) || Math.abs(coordinate[0])>180 || Math.abs(coordinate[1])>90) return null;
   return coordinate;
 }
+function uniqueCoordinates(result,address) {
+  const matching=(Array.isArray(result?.features)?result.features:[]).map(f=>exactAddressFeature(f,address)).filter(Boolean);
+  return [...new Set(matching.map(c=>c.join(",")))];
+}
+const manualDelivery=() => ({
+  status:"manual",
+  message:"Adressen är bekräftad, men vi kan inte erbjuda automatisk hemleverans dit. Välj avhämtning eller kontakta oss för en planerad leverans."
+});
 export async function quoteDelivery(rawAddress, {env=process.env,request=fetch,now=Date.now()}={}) {
   if (!smartDeliveryEnabled(env)) return {status:"disabled"};
   const address=normalizedAddress(rawAddress);
@@ -119,19 +145,30 @@ export async function quoteDelivery(rawAddress, {env=process.env,request=fetch,n
     // Mapbox Smart Address Match expects Swedish postal codes as NNN NN.
     // Keep the canonical five digits for address tags and equality checks.
     const providerZip=address.zipcode.slice(0,3)+" "+address.zipcode.slice(3);
-    q.search=new URLSearchParams({q:address.street+", "+providerZip+" "+address.city,country:"se",types:"address",autocomplete:"false",limit:"5",proximity:ORIGIN.join(","),access_token:token}).toString();
-    const geocoded=await requestJson(q,request);
-    const matching=(Array.isArray(geocoded.features)?geocoded.features:[]).map(f=>exactAddressFeature(f,address)).filter(Boolean);
-    const unique=[...new Set(matching.map(c=>c.join(",")))];
+    const common={country:"se",types:"address",autocomplete:"false",limit:"5",proximity:ORIGIN.join(","),access_token:token};
+    q.search=new URLSearchParams({...common,q:address.street+", "+providerZip+" "+address.city}).toString();
+    let unique=uniqueCoordinates(await requestJson(q,request),address);
+    // Only fall back when the first query found no verified address. Do not
+    // disambiguate multiple real matches by guessing or searching again.
+    if (unique.length===0) {
+      const fallback=new URL(q.origin+q.pathname);
+      fallback.search=new URLSearchParams({...common,address_line1:address.street,postcode:providerZip,place:address.city}).toString();
+      unique=uniqueCoordinates(await requestJson(fallback,request),address);
+    }
     if (unique.length!==1) return {status:"invalid",message:"Vi kunde inte bekräfta adressen. Kontrollera gata, nummer och postnummer."};
     const coordinate=unique[0];
+    const [lon,lat]=coordinate.split(",").map(Number);
+    // This coarse gate is strictly outside 30 km. Avoid paid routing calls
+    // to confirmed addresses far from the service area.
+    if (Math.abs(lon-ORIGIN[0])>0.7 || Math.abs(lat-ORIGIN[1])>0.4) return manualDelivery();
     const routeUrl=new URL("https://api.mapbox.com/directions/v5/mapbox/driving/"+ORIGIN.join(",")+";"+coordinate);
     routeUrl.search=new URLSearchParams({overview:"false",alternatives:"false",steps:"false",access_token:token}).toString();
     const result=await requestJson(routeUrl,request);
     const route=result.routes?.[0];
     if (result.code!=="Ok" || !Number.isFinite(route?.distance) || route.distance<0 || !Number.isFinite(route.duration) || route.duration<=0) return {status:"unavailable",message:"Vi kunde inte beräkna en körbar väg till adressen."};
     const quote=makeQuote(address,route.distance,route.duration,env,now);
-    if (!quote) return {status:"manual",message:"Kontakta oss för en planerad leverans till din adress, eller välj avhämtning."};
+    if (!quote) return manualDelivery();
     return {status:"ok",...quote};
   } catch { return {status:"unavailable",message:"Leveransberäkningen är tillfälligt otillgänglig. Försök igen eller välj avhämtning."}; }
 }
+
