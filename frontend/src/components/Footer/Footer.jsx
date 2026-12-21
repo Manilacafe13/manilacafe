@@ -76,6 +76,9 @@ const Footer = () => {
               </Link>
             </li>
 
+            <li><Link to="/rewards">Manila Rewards</Link></li>
+            <li><Link to="/prenumeration">Vecko- & månadsplaner</Link></li>
+            <li><Link to="/foretag">För företag & samarbeten</Link></li>
             <li>
               <Link to="/kopvillkor">
                 Köpvillkor

@@ -1,4 +1,5 @@
-import { cartPrice } from '../../utils/menuPricing.js'
+import { cartPrice, menuPrice } from '../../utils/menuPricing.js'
+import '../Rewards/Rewards.css'
 import { getVisibleRegularCartEntries } from '../../context/cartIntegrity.js'
 import { displayMoney } from '../../utils/manilaJourney.js'
 import { SOLO_PRODUCT_NAMES, matchesSoloProductName } from "../../utils/manilaSolo.js"
@@ -483,6 +484,13 @@ const PlaceOrder = () => {
   const [largeOrderDate, setLargeOrderDate] =
     useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [loyalty, setLoyalty] = useState(null)
+  const [rewardChoice, setRewardChoice] = useState('')
+  useEffect(()=>{
+    let live=true; setLoyalty(null); setRewardChoice('')
+    if(token) axios.get(`${url}/api/loyalty/me`,{headers:{token}}).then(r=>{if(live&&r.data?.success===true&&Array.isArray(r.data.rewards))setLoyalty(r.data)}).catch(()=>{})
+    return ()=>{live=false}
+  },[token,url])
   const [discountCode, setDiscountCode] = useState("")
   const [appliedDiscount, setAppliedDiscount] = useState(null)
   const [discountError, setDiscountError] = useState("")
@@ -520,7 +528,15 @@ const PlaceOrder = () => {
   const total = Number((regularPrice.total + soloTotal).toFixed(2))
 
   // Rabattförhandsvisning. Backend beräknar alltid slutpriset på nytt.
-  const productDiscount = appliedDiscount?.code === discountCode.trim().toUpperCase()
+  const rewardOptions = loyalty?.enabled && !hasManilaSolo && !discountCode.trim() ? loyalty.rewards.flatMap(r=>r.state==='available'?r.productIds.flatMap(id=>{
+    const p=food_list.find(item=>String(item._id)===String(id))
+    const value=p?Math.round(Number(menuPrice(p,vatRate))*100):0
+    return p && Number(cartItems?.[id])>0 && value>0 && value<=r.capOre && Math.round(total*100)-value>=loyalty.minimumOre
+      ? [{key:`${r.id}:${id}`,rewardId:r.id,productId:id,name:p.name,value:value/100}] : []
+  }):[]) : []
+  const selectedReward=rewardOptions.find(r=>r.key===rewardChoice)
+  useEffect(()=>{if(rewardChoice && !selectedReward) setRewardChoice('')},[rewardChoice,Boolean(selectedReward)])
+  const productDiscount = selectedReward ? selectedReward.value : appliedDiscount?.code === discountCode.trim().toUpperCase()
     ? Math.min(total, appliedDiscount.amount)
     : 0
   const discountedProductTotal = Math.max(0, total - productDiscount)
@@ -1215,6 +1231,7 @@ const PlaceOrder = () => {
         requestedDate:
           getRequestedDate(),
         requestedTime,
+        ...(selectedReward ? {loyaltyRewardId:selectedReward.rewardId,loyaltyProductId:selectedReward.productId} : {}),
         discountCode: appliedDiscount?.code === discountCode.trim().toUpperCase()
           ? appliedDiscount.code
           : undefined
@@ -1512,6 +1529,12 @@ const PlaceOrder = () => {
               </div>
 
               
+{loyalty?.enabled && !hasManilaSolo && <section className="mr-checkout">
+  <strong>🎁 Manila Rewards</strong><p>{loyalty.count%10} av 10 stämplar. Du tjänar en stämpel när en kvalificerad order är slutförd.</p>
+  {rewardOptions.length>0 ? <label>Välj din belöning<select value={selectedReward?.key||''} onChange={e=>setRewardChoice(e.target.value)} disabled={isLoading}><option value="">Ingen belöning</option>{rewardOptions.map(r=><option key={r.key} value={r.key}>{r.name} · −{checkoutMoney(r.value)}</option>)}</select></label> : loyalty.rewards.some(r=>r.state==='available') ? <p>Lägg en kvalificerad produkt i varukorgen och uppfyll minimibeloppet efter belöningen. Kan inte kombineras med rabattkod.</p> : null}
+  {selectedReward && deliveryMethod==='delivery' && smartDeliveryEnabled && smartTerms && !smartTerms.eligible && <p className="mc-error" role="status">Efter belöningen behövs ytterligare {checkoutMoney(smartTerms.missing)} i produktvärde för hemleverans. Välj ingen belöning, komplettera varukorgen eller ändra till avhämtning.</p>}
+  <Link to="/rewards">Visa mina belöningar</Link>
+</section>}
 {!hasManilaSolo && (
   <div className="mc-field">
     <label htmlFor="mc-discount">
@@ -1533,6 +1556,7 @@ const PlaceOrder = () => {
         placeholder="Ange rabattkod"
         autoComplete="off"
         onChange={(e) => {
+          setRewardChoice('')
           setDiscountCode(e.target.value.toUpperCase())
           setAppliedDiscount(null)
           setDiscountError("")
@@ -1648,7 +1672,7 @@ const PlaceOrder = () => {
           </div>
           <div className="mc-price-lines">
             <div><span>Varor (inkl. moms)</span><strong className="mc-money">{checkoutMoney(total)}</strong></div>
-            {productDiscount > 0 && <div><span>Rabatt ({appliedDiscount.code})</span><strong className="mc-money">−{checkoutMoney(productDiscount)}</strong></div>}
+            {productDiscount > 0 && <div><span>{selectedReward ? "Manila Rewards" : `Rabatt (${appliedDiscount?.code || ""})`}</span><strong className="mc-money">−{checkoutMoney(productDiscount)}</strong></div>}
             <div><span>Varav moms (6 %)</span><span className="mc-money">{checkoutMoney(productDiscount > 0 ? discountedVat : vatAmount)}</span></div>
             {deliveryMethod === "delivery" && <div><span>Leverans</span><strong className={(!smartDeliveryEnabled || smartTerms?.eligible) && deliveryZone && deliveryFee > 0 ? "mc-money" : undefined}>{smartDeliveryEnabled && !smartTerms?.eligible ? (smartTerms ? "Minsta ordervärde gäller" : deliveryQuoteLoading ? "Beräknar…" : currentQuoteError?.status === "manual" ? "Planerad leverans" : quoteError ? (currentQuoteError?.status === "invalid" ? "Kontrollera adress" : "Tillfälligt otillgänglig") : "Beräknas vid adress") : deliveryZone ? (deliveryFee === 0 ? "Gratis" : checkoutMoney(deliveryFee)) : "Beräknas vid adress"}</strong></div>}
           </div>

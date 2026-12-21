@@ -301,6 +301,9 @@ const Navbar = ({ setShowLogin }) => {
                     <span>Mina beställningar</span>
                   </button>
 
+                  <button type="button" className="profile-dropdown-item" onClick={() => {setShowProfileMenu(false);navigate('/rewards')}}>
+                    <span className="profile-dropdown-icon" aria-hidden="true">🎁</span><span>Manila Rewards</span>
+                  </button>
                   <div className="profile-dropdown-line" />
 
                   <button

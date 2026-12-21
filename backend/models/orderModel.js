@@ -394,6 +394,18 @@ const orderSchema = new mongoose.Schema(
     // PRODUCTS
     // ==================================================
 
+    loyaltyConfig: { type: new mongoose.Schema({ minimumOre: Number, firstCapOre: Number, secondCapOre: Number,
+      firstProducts: [mongoose.Schema.Types.ObjectId], secondProducts: [mongoose.Schema.Types.ObjectId]
+    }, { _id: false }), default: undefined },
+    loyaltyStampState: { type: String, enum: ['none','earned','reversed'], default: 'none' },
+    loyaltyStampVersion: { type: Number, min: 0, default: 0 },
+    loyaltyRefunded: { type: Boolean, default: false },
+    loyaltyRewardId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    loyaltyProductId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    loyaltyDiscountAmount: { type: Number, min: 0, default: 0 },
+    loyaltyReservationStatus: { type: String, enum: ['none','reserved','used','released'], default: 'none' },
+    loyaltyReservedAt: { type: Date, default: null },
+
     items: {
       type: [orderItemSchema],
       required: true,
@@ -837,6 +849,7 @@ orderSchema.index({
 });
 
 orderSchema.index({ stockReservationStatus: 1, stockReservedAt: 1 });
+orderSchema.index({ loyaltyReservationStatus: 1, loyaltyReservedAt: 1 });
 
 
 // Sortering efter önskat datum

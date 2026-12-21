@@ -1,6 +1,6 @@
 
 import React, { useContext, useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import './Home.css'
 import { StoreContext } from '../../context/StoreContext'
@@ -26,7 +26,7 @@ const Home = () => {
   useEffect(() => {
     if (!hash) return
     const id = hash.slice(1)
-    if (!['manila-menu-navigation','manila-packages','meal-menu','explore-menu','drink-menu','big-size-display','food-display','culture','about-us','footer'].includes(id)) return
+    if (!['manila-menu-navigation','manila-packages','meal-menu','explore-menu','drink-menu','big-size-display','food-display','culture','about-us','manila-more','footer'].includes(id)) return
     document.getElementById(id)?.scrollIntoView({ block: 'start' })
   }, [hash, hasPackages, food_list.length])
 
@@ -51,6 +51,7 @@ const Home = () => {
         <a href="#meal-menu">Maträtter <span aria-hidden="true">↓</span></a>
         <a href="#explore-menu">Desserter <span aria-hidden="true">↓</span></a>
         <a href="#drink-menu">Drycker <span aria-hidden="true">↓</span></a>
+        <a href="#manila-more">Mer <span aria-hidden="true">↓</span></a>
       </nav>
 
 
@@ -118,6 +119,14 @@ const Home = () => {
       {/* SEO / DISCOVERY */}
       {/* ============================================== */}
 
+      <section id="manila-more" className="manila-more" aria-label="Mer från Manila Café">
+        <h2>Mer från Manila</h2>
+        <div className="manila-more-links">
+          <Link to="/rewards"><strong>Manila Rewards</strong><span>Ditt stämpelkort och dina belöningar</span><span aria-hidden="true">→</span></Link>
+          <Link to="/prenumeration"><strong>Vecko- & månadsplaner</strong><span>Dina favoriter, återkommande</span><span aria-hidden="true">→</span></Link>
+          <Link to="/foretag"><strong>För företag</strong><span>Fika, event & samarbeten</span><span aria-hidden="true">→</span></Link>
+        </div>
+      </section>
       <section className="home-seo-section">
 
         <h2>

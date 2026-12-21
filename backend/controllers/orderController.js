@@ -1,3 +1,6 @@
+import { LoyaltyReward } from "../models/loyaltyModel.js";
+import { getLoyaltySettings, prepareLoyaltyAccount, reserveReward, redeemReward, releaseReward, earnStamp, reverseStamp, recordLoyaltyRefund } from "../services/loyaltyService.js";
+import { rewardDiscount, moneyOre } from "../services/loyaltyRules.js";
 import { menuGross, splitGross } from "../utils/menuPricing.js";
 import { smartDeliveryEnabled, verifyDeliveryQuote, evaluateDelivery } from "../utils/smartDelivery.js";
 import { listClosures, lockClosureSchedule } from "../utils/temporaryClosures.js";
@@ -1070,6 +1073,7 @@ const clearRegisteredUserCart = async (
 
 // Update discount counter in the SAME transaction as marking the order paid.
 const redeemOrderDiscount = async (order, session) => {
+  if (order.loyaltyRewardId) await redeemReward(order, session);
   if (!order.discountId) return;
   if (order.discountReservationStatus !== "reserved") {
     throw new Error("DISCOUNT_RESERVATION_MISSING");
@@ -1085,11 +1089,14 @@ const releaseOrderDiscount = async (orderId, expectedSessionId = null) => {
   try {
     await session.withTransaction(async () => {
       const order = await orderModel.findById(orderId).session(session);
-      if (!order || order.payment || order.discountReservationStatus !== "reserved") return;
+      if (!order || order.payment || (order.discountReservationStatus !== "reserved" && order.loyaltyReservationStatus !== "reserved")) return;
       if (expectedSessionId && order.stripeSessionId !== expectedSessionId) return;
-      const released = await releaseDiscount(order.discountId, session);
-      if (!released) throw new Error("DISCOUNT_RELEASE_FAILED");
-      order.discountReservationStatus = "released";
+      if (order.discountReservationStatus === "reserved") {
+        const released = await releaseDiscount(order.discountId, session);
+        if (!released) throw new Error("DISCOUNT_RELEASE_FAILED");
+        order.discountReservationStatus = "released";
+      }
+      if (order.loyaltyReservationStatus === "reserved") await releaseReward(order, session);
       order.status = "Avbruten";
       await order.save({ session });
     });
@@ -1564,7 +1571,7 @@ const placeOrder = async (req, res) => {
       fulfillmentType,
       requestedDate,
       requestedTime,
-      discountCode
+      discountCode, loyaltyRewardId, loyaltyProductId
     } = req.body || {};
 
 
@@ -2525,6 +2532,27 @@ if (bundles !== undefined) {
     // Produkter inklusive moms, före rabatt
     const productTotalBeforeDiscount = grossSubtotal;
 
+    // Rewards never change a delivery fee directly. The delivery policy below
+    // is evaluated on actual paid product value after both discount types.
+    let loyaltyConfig, loyaltyDiscountAmount = 0;
+    const wantsReward = loyaltyRewardId != null || loyaltyProductId != null;
+    if (userId) {
+      const config = await getLoyaltySettings();
+      if (config.enabled) {
+        loyaltyConfig = { minimumOre:config.minimumOre, firstProducts:config.firstProducts, secondProducts:config.secondProducts,
+          firstCapOre:config.firstCapOre ?? 5500, secondCapOre:config.secondCapOre ?? 10000 };
+        await prepareLoyaltyAccount(userId);
+      }
+    }
+    if (wantsReward) {
+      if (!loyaltyConfig || typeof loyaltyRewardId !== "string" || typeof loyaltyProductId !== "string" || !/^[a-f0-9]{24}$/i.test(loyaltyRewardId) || !/^[a-f0-9]{24}$/i.test(loyaltyProductId) || appliedDiscount || soloBundle) {
+        return res.status(400).json({success:false,message:'Belöningen kräver inloggning och kan inte kombineras med rabattkod eller Manila Solo.'});
+      }
+      const reward = await LoyaltyReward.findOne({_id:loyaltyRewardId,userId}).lean();
+      loyaltyDiscountAmount = rewardDiscount({reward,productId:loyaltyProductId,items:verifiedItems,totalOre:moneyOre(productTotalBeforeDiscount),minimumOre:loyaltyConfig.minimumOre}) / 100;
+      if (!loyaltyDiscountAmount) return res.status(409).json({success:false,message:'Belöningen kan inte användas. Lägg en kvalificerad produkt i varukorgen och uppfyll minimibeloppet efter belöningen.'});
+    }
+
     // Rabatt gäller endast produkter, inte leverans
     const discountAmount = appliedDiscount
       ? calculateProductDiscount(
@@ -2535,7 +2563,7 @@ if (bundles !== undefined) {
 
     // Produktvärde inklusive moms, efter rabatt
     const productTotal = roundMoney(
-      productTotalBeforeDiscount - discountAmount
+      productTotalBeforeDiscount - discountAmount - loyaltyDiscountAmount
     );
 
     // Räkna om moms efter rabatt
@@ -2580,6 +2608,8 @@ if (bundles !== undefined) {
       userId,
 
       items: verifiedItems,
+      ...(loyaltyConfig ? {loyaltyConfig} : {}),
+      ...(wantsReward ? {loyaltyRewardId,loyaltyProductId,loyaltyDiscountAmount} : {}),
 
       bundles: soloBundle
         ? [{
@@ -2668,7 +2698,7 @@ if (bundles !== undefined) {
           currency: "sek",
           product_data: {
             name: "Manilacafe - produkter",
-            ...(appliedDiscount ? { description: `Rabattkod: ${appliedDiscount.code}` } : {})
+            ...(appliedDiscount ? { description: `Rabattkod: ${appliedDiscount.code}` } : wantsReward ? {description: `Manila Rewards −${loyaltyDiscountAmount.toFixed(2)} kr`} : {})
           },
           unit_amount: productNetCents
         },
@@ -2761,10 +2791,12 @@ if (bundles !== undefined) {
           newOrder.discountReservationStatus = "reserved";
           newOrder.discountReservedAt = new Date();
         }
+        if (wantsReward) await reserveReward(newOrder, reservationSession);
         await reserveOrderStock(newOrder, reservationSession);
         await newOrder.save({ session: reservationSession });
       });
     } catch (reservationError) {
+      if (reservationError.message === "LOYALTY_UNAVAILABLE") return res.status(409).json({success:false,message:"Belöningen är inte längre tillgänglig."});
       if (reservationError.message === 'BOOKING_CLOSED') {
         return res.status(409).json({success:false,message:'Vald tid är inte längre tillgänglig. Välj en annan tid.'});
       }
@@ -3390,10 +3422,13 @@ const stripeWebhook = async (req, res) => {
 
 
 
+    if (event.type === "charge.refunded") await recordLoyaltyRefund(event.data.object, stripe);
+
     if (event.type === "checkout.session.async_payment_failed") {
       const failedSession = event.data.object;
       const failedOrderId = failedSession?.metadata?.orderId;
       if (failedOrderId && mongoose.isValidObjectId(failedOrderId)) {
+        await orderModel.updateOne({_id:failedOrderId,payment:false,loyaltyReservationStatus:"reserved",$or:[{stripeSessionId:{$exists:false}},{stripeSessionId:null}]},{$set:{stripeSessionId:failedSession.id}});
         await releaseOrderDiscount(failedOrderId, failedSession.id);
         await releaseOrderStock(failedOrderId, failedSession.id);
       }
@@ -3528,9 +3563,9 @@ const reconcileExpiredStockHolds = async () => {
   const cutoff = new Date(Date.now() - 35 * 60_000);
   const pending = await orderModel.find({
     payment: false,
-    stockReservationStatus: "reserved",
     stripeSessionId: { $type: "string" },
-    stockReservedAt: { $lt: cutoff }
+    $or: [{stockReservationStatus: "reserved", stockReservedAt: { $lt: cutoff }},
+      {loyaltyReservationStatus: "reserved", loyaltyReservedAt: {$lt:cutoff}}]
   }).sort({ stockReservedAt: 1 }).limit(25).lean();
   for (const order of pending) {
     try {
@@ -3729,9 +3764,18 @@ const updateOrderWorkflow = async (req, res) => {
     const changes = { kitchenPaused: action === "pause" };
     // Reopening corrects a mistaken completion, not a cancellation or a refund.
     if (action === "reopen") changes.status = "Förbereds";
-    const updated = await orderModel.findOneAndUpdate(filter, {
-      $set: changes, $inc: { workflowVersion: 1 }
-    }, { new: true, runValidators: true });
+    let updated;
+    if (action === "reopen" && order.loyaltyStampState === "earned") {
+      const session = await mongoose.startSession();
+      try { await session.withTransaction(async()=>{
+        updated = await orderModel.findOneAndUpdate(filter, {$set:changes,$inc:{workflowVersion:1}}, {new:true,runValidators:true,session});
+        if (!updated) return;
+        await reverseStamp(updated,session);
+        await updated.save({session});
+      }); } finally { await session.endSession(); }
+    } else {
+      updated = await orderModel.findOneAndUpdate(filter, {$set:changes,$inc:{workflowVersion:1}}, {new:true,runValidators:true});
+    }
     if (!updated) return conflict("Ordern har ändrats. Uppdatera och försök igen.");
     return res.json({ success: true, data: updated });
   } catch (error) {
@@ -3844,8 +3888,19 @@ const updateStatus = async (req, res) => {
           : [])
       ];
     }
-    const updated = await orderModel.findOneAndUpdate(filter, { $set: { status: normalizedStatus } },
-      { new: true, runValidators: true });
+    let updated;
+    if (order.loyaltyConfig || order.loyaltyStampState === 'earned') {
+      const session = await mongoose.startSession();
+      try { await session.withTransaction(async()=>{
+        updated = await orderModel.findOneAndUpdate(filter, {$set:{status:normalizedStatus}}, {new:true,runValidators:true,session});
+        if (!updated) return;
+        if (normalizedStatus === 'Avbruten') await reverseStamp(updated,session);
+        else await earnStamp(updated,session);
+        await updated.save({session});
+      }); } finally { await session.endSession(); }
+    } else {
+      updated = await orderModel.findOneAndUpdate(filter, { $set: { status: normalizedStatus } }, { new: true, runValidators: true });
+    }
     if (!updated) return res.status(409).json({ success: false, message: "Ordern ändrades precis. Uppdatera och försök igen." });
     return res.json({ success: true, message: "Orderstatus uppdaterad.", data: updated });
   } catch (error) {

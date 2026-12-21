@@ -1,5 +1,6 @@
 import OrdersActiveCount from './OrdersActiveCount'
 import ChatActiveCount from './ChatActiveCount'
+import CustomerPlansCount from './CustomerPlansCount'
 
 import React from 'react'
 import './Sidebar.css'
@@ -51,6 +52,10 @@ const Sidebar = () => {
           <img src={assets.add_icon} alt="" />
           <p>Rabattkoder</p>
         </NavLink>
+
+        <NavLink to="/customer-plans" className="sidebar-option" aria-label="Kundplaner & företag"><span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:"center"}}>▤</span><p>Kundplaner & företag</p><CustomerPlansCount /></NavLink>
+
+        <NavLink to="/rewards" aria-label="Manila Rewards" className="sidebar-option"><span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:"center"}}>🎁</span><p>Manila Rewards</p></NavLink>
 
         {/* ========================================
             MANILA CAFÉ LIVECHAT

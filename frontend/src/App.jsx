@@ -19,6 +19,8 @@ const Cart = lazy(() => import('./pages/Cart/Cart'))
 const PlaceOrder = lazy(() => import('./pages/PlaceOrder/PlaceOrder'))
 const Verify = lazy(() => import('./pages/Verify/Verify'))
 const MyOrders = lazy(() => import('./pages/MyOrders/MyOrders'))
+const Rewards = lazy(() => import('./pages/Rewards/Rewards'))
+const CustomerPlans = lazy(() => import('./pages/CustomerPlans/CustomerPlans'))
 const ProductPage = lazy(() => import('./pages/Product/ProductPage'))
 
 // ======================================================
@@ -126,6 +128,10 @@ const App = () => {
               element={<MyOrders />}
             />
 
+
+            <Route path="/rewards" element={<Rewards onLogin={() => setShowLogin(true)} />} />
+            <Route path="/prenumeration" element={<CustomerPlans key="subscription" kind="subscription" />} />
+            <Route path="/foretag" element={<CustomerPlans key="business" kind="business" />} />
 
             {/* INFORMATION */}
 
