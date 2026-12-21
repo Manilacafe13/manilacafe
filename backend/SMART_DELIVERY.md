@@ -6,7 +6,7 @@ The following gross product amounts are calculated after any product discount:
 
 | Actual driving distance (one way) | Minimum SEK | Delivery SEK | Free from SEK |
 | --- | ---: | ---: | ---: |
-| 0–3 km | 199 | 0 | 199 |
+| 0–3 km | None | 0 | Any non-empty order |
 | >3–5 km | 199 | 59 | 449 |
 | >5–7 km | 249 | 79 | 549 |
 | >7 km | Manual contact / pickup | — | — |
