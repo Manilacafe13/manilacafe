@@ -685,7 +685,9 @@ discountValue: {
         tierMaxMeters:{type:Number,required:true,min:1,max:30000},
         minimum:{type:Number,required:true,min:0},
         fee:{type:Number,required:true,min:0},
-        freeFrom:{type:Number,required:true,min:0}
+        freeFrom:{type:Number,default:null,min:0},
+        areaId:{type:String,default:undefined},
+        areaLabel:{type:String,default:undefined}
       },{_id:false}), default:undefined
     },
 

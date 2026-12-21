@@ -1869,7 +1869,7 @@ const placeOrder = async (req, res) => {
     if (deliveryMethod === "delivery" && smartDeliveryEnabled()) {
       smartDelivery = verifyDeliveryQuote(req.body?.smartDeliveryQuote, {street,city,zipcode});
       if (!smartDelivery) return res.status(409).json({success:false,code:"DELIVERY_QUOTE_CHANGED",message:"Kontrollera din leveransadress på nytt innan du betalar."});
-      deliveryZone = {id:smartDelivery.zoneId,label:"Avståndsbaserad leverans",fee:smartDelivery.policy.fee};
+      deliveryZone = {id:smartDelivery.zoneId,label:smartDelivery.policy.areaLabel,fee:smartDelivery.policy.fee};
     } else if (deliveryMethod === "delivery") {
       deliveryZone = getDeliveryZone({
         city,
@@ -2605,7 +2605,8 @@ if (bundles !== undefined) {
       amount: roundedTotal,
       ...(smartDelivery ? {smartDeliverySnapshot:{
         tierMaxMeters:smartDelivery.policy.maxMeters,minimum:smartDelivery.policy.minimum,
-        fee:roundedDeliveryFee,freeFrom:smartDelivery.policy.freeFrom
+        fee:roundedDeliveryFee,freeFrom:smartDelivery.policy.freeFrom,
+        areaId:smartDelivery.policy.areaId,areaLabel:smartDelivery.policy.areaLabel
       }} : {}),
 
       address: {
@@ -3851,3 +3852,4 @@ export {
   updateKitchenProgress
 
 };
+

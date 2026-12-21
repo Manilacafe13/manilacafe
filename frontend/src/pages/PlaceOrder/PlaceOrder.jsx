@@ -612,7 +612,7 @@ const PlaceOrder = () => {
   const legacyZone = useMemo(() => deliveryMethod === "delivery"
     ? getDeliveryZone({city:data.city,zipcode:data.zipcode}) : null,[deliveryMethod,data.city,data.zipcode])
   const deliveryZone = smartDeliveryEnabled ? (smartQuote ? {
-    id:smartQuote.zoneId,label: (smartQuote.policy.distanceMeters/1000).toLocaleString('sv-SE',{maximumFractionDigits:1})+" km körsträcka",
+    id:smartQuote.zoneId,label: smartQuote.policy.areaLabel || (smartQuote.policy.distanceMeters/1000).toLocaleString('sv-SE',{maximumFractionDigits:1})+" km körsträcka",
     fee:smartQuote.policy.fee
   } : null) : legacyZone
   const qualifiesForFreeDelivery = smartDeliveryEnabled
@@ -1436,7 +1436,7 @@ const PlaceOrder = () => {
                         <p><strong>{deliveryZone.label}</strong>{smartQuote.policy.minimum > 0 ? ` · Minsta ordervärde ${smartQuote.policy.minimum} kr` : " · Inget minsta ordervärde"}</p>
                         {smartTerms.eligible ? <p>{smartTerms.free?"Fri leverans":`Leverans ${smartTerms.fee} kr`}</p> :
                           <><p>Leveransavgift {smartQuote.policy.fee} kr när minsta ordervärde är uppnått.</p><div className="mc-error" role="status">Lägg till produkter för {smartTerms.missing.toFixed(2).replace(".",",")} kr till för att få hemleverans. <Link to="/cart" onClick={saveDeliveryForCart}>Komplettera beställningen →</Link></div></>}
-                        {!smartTerms.free && smartQuote.policy.freeFrom > 0 && <p>Fri leverans vid {smartQuote.policy.freeFrom} kr i produktvärde.</p>}
+                        {!smartTerms.free && Number.isFinite(smartQuote.policy.freeFrom) && smartQuote.policy.freeFrom > 0 && <p>Fri leverans vid {smartQuote.policy.freeFrom} kr i produktvärde.</p>}
                       </div>}
                     </div>
                   ) : deliveryZone === false ? (
@@ -1692,4 +1692,5 @@ const PlaceOrder = () => {
   )
 }
 export default PlaceOrder
+
 
