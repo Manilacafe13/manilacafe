@@ -1414,7 +1414,7 @@ const PlaceOrder = () => {
                 <label className={`mc-option ${deliveryMethod === "delivery" ? "selected" : ""}`}>
                   <input type="radio" name="deliveryMethod" value="delivery" checked={deliveryMethod === "delivery"} onChange={() => selectDeliveryMethod("delivery")} />
                   <span className="mc-option-icon"><CheckoutIcon type="truck" /></span>
-                  <span className="mc-option-text"><strong>Hemleverans</strong><small>{smartDeliveryEnabled ? (smartTerms ? (smartTerms.eligible ? (smartTerms.free ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Minsta ordervärde gäller") : "Pris efter körsträcka") : deliveryZone ? (deliveryFee === 0 ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Pris efter postnummer"}</small></span>
+                  <span className="mc-option-text"><strong>Hemleverans</strong><small>{smartDeliveryEnabled ? (smartTerms ? (smartTerms.eligible ? (smartTerms.free ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Minsta ordervärde gäller") : "Pris efter område") : deliveryZone ? (deliveryFee === 0 ? "Gratis leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`) : "Pris efter postnummer"}</small></span>
                 </label>
               </div>
               {deliveryMethod === "delivery" && (
