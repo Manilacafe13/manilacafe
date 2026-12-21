@@ -1,8 +1,8 @@
 import { matchesSoloProductName } from "../../utils/manilaSolo.js"
 import { estimate, eligibleSlots, stockholmParts } from '../../context/availability.js'
 
-import React, { useContext, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useContext, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { grossAmount, displayMoney } from '../../utils/manilaJourney.js'
 import { productImage, productLink } from '../../utils/manilaMerchandising.js'
 import { cartPackage, strategicComplement, packageTotal, addPackageItems } from '../../utils/manilaPackages.js'
@@ -76,6 +76,13 @@ const Cart = () => {
   } = useContext(StoreContext)
 
   const navigate = useNavigate()
+  const { key: locationKey } = useLocation()
+
+  // Every cart navigation starts at the top, even from a long menu or product page.
+  // The route key also covers opening the cart again; cart updates do not reset scroll.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [locationKey])
   const recommendationLock = useRef(false)
   const [recommendationBusy, setRecommendationBusy] = useState(false)
   const [recommendationError, setRecommendationError] = useState('')
