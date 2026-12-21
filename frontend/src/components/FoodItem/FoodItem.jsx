@@ -778,7 +778,7 @@ const FoodItem = ({
 
                                 {selectedExtras.length > 0 && (
                                     <div className="mc-food-choices-total">
-                                        <span>Pris med extra</span>
+                                        <span>Pris med extra (inkl. moms)</span>
                                         <strong>{displayMoney(calculatedUnitPrice)}</strong>
                                     </div>
                                 )}
@@ -822,7 +822,7 @@ const FoodItem = ({
                             className="food-item-price"
                             aria-label={`Pris ${displayMoney(menuPrice(product || {price},vatRate))} inklusive moms`}
                         >
-                            {displayMoney(menuPrice(product || {price},vatRate))}
+                            {displayMoney(menuPrice(product || {price},vatRate))}<small className="manila-price-vat">inkl. moms</small>
                         </p>
                         <ProductAvailability product={product} />
                     </div>

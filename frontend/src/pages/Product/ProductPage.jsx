@@ -1035,7 +1035,7 @@ const ProductPage = () => {
           {/* PRICE + AVAILABILITY */}
 
           <div className="mc-availability-price-row mc-availability-price-row--detail">
-            <div className="product-page-price">{displayMoney(menuPrice(product,vatRate))}</div>
+            <div className="product-page-price">{displayMoney(menuPrice(product,vatRate))}<small className="manila-price-vat">inkl. moms</small></div>
             <ProductAvailability product={product} detailed />
           </div>
 
@@ -1142,7 +1142,7 @@ const ProductPage = () => {
                 <strong>{displayMoney(customizedUnitTotal)}</strong>
               </div>
               <p className="mc-product-customization-vat">
-                Slutbeloppet beräknas i kassan.
+                Priser inklusive moms. Slutbeloppet beräknas i kassan.
               </p>
               <p className="mc-product-customization-allergy">
                 Att välja bort en ingrediens garanterar inte att maten är fri
@@ -1291,7 +1291,7 @@ const ProductPage = () => {
                 <Link to={productLink(pairing.product)} className="manila-related-item"
                   onClick={() => { try { trackCheckoutEvent('manila_pair_select',{product_name:pairing.product.name}) } catch {} }}>
                   {productImage(pairing.product,url) && <img src={productImage(pairing.product,url)} alt="" loading="lazy" />}
-                  <span><strong>{pairing.product.name}</strong><small>{displayMoney(menuPrice(pairing.product,vatRate))}</small></span>
+                  <span><strong>{pairing.product.name}</strong><small>{displayMoney(menuPrice(pairing.product,vatRate))} inkl. moms</small></span>
                   <span aria-hidden="true">→</span>
                 </Link>
                 {pairing.canAdd && !pairing.product.customizations?.enabled && typeof addToCart === 'function' &&

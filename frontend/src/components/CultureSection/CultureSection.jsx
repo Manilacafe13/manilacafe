@@ -26,7 +26,7 @@ export default function CultureSection() {
               <h3>{title}</h3>
               <p>{text}</p>
               <span className="manila-taste-product">{product.name}</span>
-              <span className="manila-taste-price">{displayMoney(menuPrice(product,vatRate))}<span aria-hidden="true"> →</span></span>
+              <span className="manila-taste-price">{displayMoney(menuPrice(product,vatRate))} <small>inkl. moms</small><span aria-hidden="true"> →</span></span>
             </div>
           </Link>
         ))}
