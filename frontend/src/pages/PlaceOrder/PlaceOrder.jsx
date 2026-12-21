@@ -1,3 +1,4 @@
+import { displayMoney } from '../../utils/manilaJourney.js'
 import { SOLO_PRODUCT_NAMES, matchesSoloProductName } from "../../utils/manilaSolo.js"
 import { deliveryAddressKey, activeDeliveryQuote, displayDeliveryTerms } from "../../utils/deliveryQuoteView.js"
 import { completeDeliveryAddress, queueDeliveryQuote, rememberDeliveryDraft, readDeliveryDraft, clearDeliveryDraft } from "../../utils/automaticDeliveryQuote.js"
@@ -17,6 +18,8 @@ import CheckoutIcon from '../../components/CheckoutPresentation/CheckoutIcon.jsx
 import { StoreContext } from '../../context/StoreContext'
 import axios from 'axios'
 import { Link } from 'react-router-dom'
+// Keep the currency together and use Swedish decimal/grouping separators.
+const checkoutMoney = amount => displayMoney(amount).replace(/ kr$/, '\u00a0kr')
 const MAX_ITEM_QUANTITY = 99
 const MAX_FIRST_NAME_LENGTH = 80
 const MAX_LAST_NAME_LENGTH = 80
@@ -1363,7 +1366,7 @@ const PlaceOrder = () => {
         <p className="mc-checkout-intro">Välj leveranssätt, tid och betala tryggt.</p>
         <div className="mc-mobile-checkout-total" aria-live="polite">
           <span>{deliveryMethod === "delivery" && !deliveryReady ? "Varor inkl. moms (leverans ej inkluderad)" : "Totalt inkl. moms"}</span>
-          <strong>{checkoutTotal.toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2})} kr</strong>
+          <strong>{checkoutMoney(checkoutTotal)}</strong>
         </div>
       </header>
 
@@ -1435,7 +1438,7 @@ const PlaceOrder = () => {
                       {smartQuote && smartTerms && <div aria-live="polite">
                         <p><strong>{deliveryZone.label}</strong>{smartQuote.policy.minimum > 0 ? ` · Minsta ordervärde ${smartQuote.policy.minimum} kr` : " · Inget minsta ordervärde"}</p>
                         {smartTerms.eligible ? <p>{smartTerms.free?"Fri leverans":`Leverans ${smartTerms.fee} kr`}</p> :
-                          <><p>Leveransavgift {smartQuote.policy.fee} kr när minsta ordervärde är uppnått.</p><div className="mc-error" role="status">Lägg till produkter för {smartTerms.missing.toFixed(2).replace(".",",")} kr till för att få hemleverans. <Link to="/cart" onClick={saveDeliveryForCart}>Komplettera beställningen →</Link></div></>}
+                          <><p>Leveransavgift {smartQuote.policy.fee} kr när minsta ordervärde är uppnått.</p><div className="mc-error" role="status">Lägg till produkter för {checkoutMoney(smartTerms.missing)} till för att få hemleverans. <Link to="/cart" onClick={saveDeliveryForCart}>Komplettera beställningen →</Link></div></>}
                         {!smartTerms.free && Number.isFinite(smartQuote.policy.freeFrom) && smartQuote.policy.freeFrom > 0 && <p>Fri leverans vid {smartQuote.policy.freeFrom} kr i produktvärde.</p>}
                       </div>}
                     </div>
@@ -1610,7 +1613,7 @@ const PlaceOrder = () => {
   >
     {isLoading
       ? "Öppnar betalningen…"
-      : `Betala ${checkoutTotal.toFixed(2)} kr`}
+      : `Betala ${checkoutMoney(checkoutTotal)}`}
 
     <span aria-hidden="true">→</span>
   </button>
@@ -1668,16 +1671,16 @@ const PlaceOrder = () => {
             </div>
           </div>
           <div className="mc-price-lines">
-            <div><span>Varor (inkl. moms)</span><strong>{total.toFixed(2)} kr</strong></div>
-            {productDiscount > 0 && <div><span>Rabatt ({appliedDiscount.code})</span><strong>−{productDiscount.toFixed(2)} kr</strong></div>}
-            <div><span>Varav moms (6 %)</span><span>{(productDiscount > 0 ? discountedVat : vatAmount).toFixed(2)} kr</span></div>
-            {deliveryMethod === "delivery" && <div><span>Leverans</span><strong>{smartDeliveryEnabled && !smartTerms?.eligible ? (smartTerms ? "Minsta ordervärde gäller" : deliveryQuoteLoading ? "Beräknar…" : currentQuoteError?.status === "manual" ? "Planerad leverans" : quoteError ? (currentQuoteError?.status === "invalid" ? "Kontrollera adress" : "Tillfälligt otillgänglig") : "Beräknas vid adress") : deliveryZone ? (deliveryFee === 0 ? "Gratis" : `${deliveryFee.toFixed(2)} kr`) : "Beräknas vid adress"}</strong></div>}
+            <div><span>Varor (inkl. moms)</span><strong className="mc-money">{checkoutMoney(total)}</strong></div>
+            {productDiscount > 0 && <div><span>Rabatt ({appliedDiscount.code})</span><strong className="mc-money">−{checkoutMoney(productDiscount)}</strong></div>}
+            <div><span>Varav moms (6 %)</span><span className="mc-money">{checkoutMoney(productDiscount > 0 ? discountedVat : vatAmount)}</span></div>
+            {deliveryMethod === "delivery" && <div><span>Leverans</span><strong className={(!smartDeliveryEnabled || smartTerms?.eligible) && deliveryZone && deliveryFee > 0 ? "mc-money" : undefined}>{smartDeliveryEnabled && !smartTerms?.eligible ? (smartTerms ? "Minsta ordervärde gäller" : deliveryQuoteLoading ? "Beräknar…" : currentQuoteError?.status === "manual" ? "Planerad leverans" : quoteError ? (currentQuoteError?.status === "invalid" ? "Kontrollera adress" : "Tillfälligt otillgänglig") : "Beräknas vid adress") : deliveryZone ? (deliveryFee === 0 ? "Gratis" : checkoutMoney(deliveryFee)) : "Beräknas vid adress"}</strong></div>}
           </div>
-          <div className="mc-summary-total"><span>{deliveryMethod === "delivery" && smartDeliveryEnabled && !smartTerms?.eligible ? "Varor (leverans ej inkluderad)" : "Totalt"}</span><strong>{checkoutTotal.toFixed(2)} kr</strong></div>
+          <div className="mc-summary-total"><span>{deliveryMethod === "delivery" && smartDeliveryEnabled && !smartTerms?.eligible ? "Varor (leverans ej inkluderad)" : "Totalt"}</span><strong className="mc-money">{checkoutMoney(checkoutTotal)}</strong></div>
           {deliveryMethod==="delivery" && smartDeliveryEnabled && !deliveryReady && checkoutStep>1 &&
             <p className="mc-error">Kontrollera adress och minsta ordervärde igen. <button type="button" onClick={()=>setCheckoutStep(1)}>Till leveransval</button></p>}
           {deliveryMethod === "delivery" && deliveryZone && !qualifiesForFreeDelivery && amountUntilFreeDelivery > 0 && (
-            <p className="mc-free-delivery">{amountUntilFreeDelivery.toFixed(2).replace(".",",")} kr kvar till fri leverans <Link to="/cart" onClick={saveDeliveryForCart}>Ändra varukorg</Link></p>
+            <p className="mc-free-delivery">{checkoutMoney(amountUntilFreeDelivery)} kvar till fri leverans <Link to="/cart" onClick={saveDeliveryForCart}>Ändra varukorg</Link></p>
           )}
           {hasCustomizedEntries && (
             <p className="mc-checkout-estimate">
