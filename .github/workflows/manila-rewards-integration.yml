@@ -1,0 +1,48 @@
+name: Manila Rewards isolated integration
+on:
+  push:
+    branches:
+      - feat/manila-rewards-customer-plans-20261222
+    paths:
+      - backend/**
+      - .github/workflows/manila-rewards-integration.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rewards:
+    # Never run against main or use production secrets.
+    if: github.ref == 'refs/heads/feat/manila-rewards-customer-plans-20261222'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked backend dependencies
+        run: npm ci --no-audit --no-fund --prefix backend
+      - name: Start isolated MongoDB replica set
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name manila-rewards-test -p 127.0.0.1:27017:27017 mongo:8.0.12 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 90); do
+            if docker exec manila-rewards-test mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q '^1$'; then break; fi
+            sleep 1
+          done
+          docker exec manila-rewards-test mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          for i in $(seq 1 90); do
+            if docker exec manila-rewards-test mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q '^true$'; then exit 0; fi
+            sleep 1
+          done
+          docker logs manila-rewards-test
+          exit 1
+      - name: Run real MongoDB and local Stripe SDK tests
+        env:
+          MANILA_REWARDS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+        run: node --test backend/tests/loyalty.test.mjs backend/tests/loyaltyHistory.test.mjs backend/tests/loyaltyMongo.test.mjs backend/tests/loyaltyStripeSdk.test.mjs
+      - name: Remove isolated database
+        if: always()
+        run: docker rm -f manila-rewards-test || true
