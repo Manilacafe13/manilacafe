@@ -45,3 +45,37 @@ test('Mongo integration: concurrent completion, unique rewards, competing reserv
     await mongoose.disconnect();
   }
 });
+
+test('Mongo history: historical payments, concurrent import, checkpoints and replay', {skip:!uri,timeout:120000}, async()=>{
+  const {default:mongoose}=await import('mongoose');
+  const {default:Order}=await import('../models/orderModel.js');
+  const {default:User}=await import('../models/userModel.js');
+  const {LoyaltyAccount,LoyaltyReward,LoyaltyLedger,LoyaltySettings}=await import('../models/loyaltyModel.js');
+  const {importHistoricalOrder}=await import('../services/loyaltyHistoryService.js');
+  const dbName=`manila_rewards_test_${randomUUID().replace(/-/g,'')}`;
+  await mongoose.connect(uri,{dbName,serverSelectionTimeoutMS:10000});
+  try {
+    await Promise.all([Order,User,LoyaltyAccount,LoyaltyReward,LoyaltyLedger,LoyaltySettings].map(m=>m.init()));
+    const user=await User.create({name:'Test User',email:'test@example.invalid',password:'fake-password'});
+    const a=new mongoose.Types.ObjectId(), b=new mongoose.Types.ObjectId();
+    const settings=(await LoyaltySettings.create({_id:'main',enabled:false,minimumOre:10000,firstCapOre:6000,secondCapOre:10000,firstProducts:[a],secondProducts:[b]})).toObject();
+    const base={userId:user._id,items:[{_id:b,name:'Test produkt',price:94.34,quantity:1}],fulfillmentType:'next-day',deliveryMethod:'pickup',requestedDate:new Date(),requestedTime:Order.schema.path('requestedTime').enumValues[0],subtotal:94.34,vatAmount:5.66,amount:100,address:{firstName:'Test',lastName:'Test',email:'test@example.invalid',phone:'0700000000'},payment:true,status:'Upphämtad'};
+    const orders=await Order.create(Array.from({length:11},(_,i)=>({...base,stripePaymentIntentId:'pi_'+i})));
+    const candidates=orders.map(o=>o.toObject());
+    const stripe={paymentIntents:{retrieve:async id=>({id,status:'succeeded',currency:'sek',amount_received:10000,latest_charge:{paid:true,currency:'sek',amount:10000,amount_refunded:id==='pi_10'?100:0}})}};
+    const results=await Promise.all([importHistoricalOrder(candidates[0],settings,stripe),importHistoricalOrder(candidates[0],settings,stripe)]);
+    assert.deepEqual(results.sort(),['imported','skip']);
+    for(const o of candidates.slice(1,10)) assert.equal(await importHistoricalOrder(o,settings,stripe),'imported');
+    assert.equal(await importHistoricalOrder(candidates[10],settings,stripe),'refunded');
+    assert.equal(await importHistoricalOrder(candidates[0],settings,stripe),'skip');
+    assert.equal((await LoyaltyAccount.findById(user._id)).count,10);
+    assert.equal(await LoyaltyLedger.countDocuments(),10);
+    const rewards=await LoyaltyReward.find({userId:user._id}).sort({milestone:1}).lean();
+    assert.deepEqual(rewards.map(r=>[r.milestone,r.capOre,String(r.productIds[0])]),[[5,6000,String(a)],[10,10000,String(b)]]);
+    assert.equal((await Order.findById(orders[0]._id)).amount,100);
+    assert.ok((await Order.findById(orders[0]._id)).loyaltyImportedAt);
+  }finally{
+    if(mongoose.connection.name===dbName)await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  }
+});

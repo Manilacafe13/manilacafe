@@ -2540,7 +2540,7 @@ if (bundles !== undefined) {
       const config = await getLoyaltySettings();
       if (config.enabled) {
         loyaltyConfig = { minimumOre:config.minimumOre, firstProducts:config.firstProducts, secondProducts:config.secondProducts,
-          firstCapOre:config.firstCapOre ?? 5500, secondCapOre:config.secondCapOre ?? 10000 };
+          firstCapOre:config.firstCapOre ?? 6000, secondCapOre:config.secondCapOre ?? 10000 };
         await prepareLoyaltyAccount(userId);
       }
     }
@@ -3774,7 +3774,7 @@ const updateOrderWorkflow = async (req, res) => {
         await updated.save({session});
       }); } finally { await session.endSession(); }
     } else {
-      updated = await orderModel.findOneAndUpdate(filter, {$set:changes,$inc:{workflowVersion:1}}, {new:true,runValidators:true});
+      updated = await orderModel.findOneAndUpdate({...filter,...(action === "reopen" ? {loyaltyStampState:{$ne:"earned"}} : {})}, {$set:changes,$inc:{workflowVersion:1}}, {new:true,runValidators:true});
     }
     if (!updated) return conflict("Ordern har ändrats. Uppdatera och försök igen.");
     return res.json({ success: true, data: updated });
@@ -3899,7 +3899,7 @@ const updateStatus = async (req, res) => {
         await updated.save({session});
       }); } finally { await session.endSession(); }
     } else {
-      updated = await orderModel.findOneAndUpdate(filter, { $set: { status: normalizedStatus } }, { new: true, runValidators: true });
+      updated = await orderModel.findOneAndUpdate({...filter,loyaltyConfig:null,loyaltyStampState:{$ne:"earned"}}, { $set: { status: normalizedStatus } }, { new: true, runValidators: true });
     }
     if (!updated) return res.status(409).json({ success: false, message: "Ordern ändrades precis. Uppdatera och försök igen." });
     return res.json({ success: true, message: "Orderstatus uppdaterad.", data: updated });

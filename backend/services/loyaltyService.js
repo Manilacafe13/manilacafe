@@ -79,7 +79,7 @@ export async function recordLoyaltyRefund(charge, stripe) {
     if (!mongoose.isValidObjectId(id)) return;
     target = await orderModel.findById(id).select('_id loyaltyConfig loyaltyRewardId').lean();
   }
-  if (!target || (!target.loyaltyConfig && !target.loyaltyRewardId)) return;
+  if (!target) return; // Also remember refunds on pre-Rewards orders, before a historical import.
   const session = await mongoose.startSession();
   try { await session.withTransaction(async()=>{
     const order = await orderModel.findById(target._id).session(session);
@@ -87,6 +87,6 @@ export async function recordLoyaltyRefund(charge, stripe) {
     if (order.loyaltyRefunded) return;
     order.loyaltyRefunded = true;
     await reverseStamp(order,session);
-    await order.save({session});
+    await orderModel.updateOne({_id:order._id},{$set:{loyaltyRefunded:true,loyaltyStampState:order.loyaltyStampState,loyaltyStampVersion:order.loyaltyStampVersion}},{session});
   }); } finally { await session.endSession(); }
 }

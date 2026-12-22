@@ -399,6 +399,7 @@ const orderSchema = new mongoose.Schema(
     }, { _id: false }), default: undefined },
     loyaltyStampState: { type: String, enum: ['none','earned','reversed'], default: 'none' },
     loyaltyStampVersion: { type: Number, min: 0, default: 0 },
+    loyaltyImportedAt: { type: Date, default: undefined },
     loyaltyRefunded: { type: Boolean, default: false },
     loyaltyRewardId: { type: mongoose.Schema.Types.ObjectId, default: null },
     loyaltyProductId: { type: mongoose.Schema.Types.ObjectId, default: null },
