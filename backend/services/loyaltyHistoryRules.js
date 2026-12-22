@@ -22,12 +22,13 @@ export function historicalFilter(after) {
 
 // Read-only verification against the immutable Stripe purchase. Historical
 // refunds may have occurred before the Rewards webhook was installed.
-export async function verifyHistoricalPayment(order,stripe) {
+export async function verifyHistoricalPayment(order,stripe,{includePaymentId=false}={}) {
   try {
     let piId=order.stripePaymentIntentId;
     if (!piId && order.stripeSessionId) {
       const session=await stripe.checkout.sessions.retrieve(order.stripeSessionId);
-      if (session.payment_status!=='paid' || (session.metadata?.orderId && session.metadata.orderId!==String(order._id))) return 'review';
+      if (session.id!==order.stripeSessionId || session.payment_status!=='paid' || session.currency!=='sek' ||
+          session.amount_total!==moneyOre(order.amount) || (session.metadata?.orderId && session.metadata.orderId!==String(order._id))) return 'review';
       piId=typeof session.payment_intent==='string'?session.payment_intent:session.payment_intent?.id;
     }
     if (!piId) return 'review';
@@ -39,7 +40,8 @@ export async function verifyHistoricalPayment(order,stripe) {
         !charge || typeof charge!=='object' || charge.paid!==true ||
         charge.currency!=='sek' || charge.amount!==intent.amount_received ||
         charge.disputed || !Number.isSafeInteger(charge.amount_refunded)) return 'review';
-    return charge.refunded || charge.amount_refunded>0?'refunded':'verified';
+    if (charge.refunded || charge.amount_refunded>0) return 'refunded';
+    return includePaymentId?{status:'verified',paymentIntentId:piId}:'verified';
   } catch {
     // Includes old/test-mode/unknown payments and network failures. Never credit
     // an uncertain payment; a later run can retry these candidates.

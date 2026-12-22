@@ -14,7 +14,7 @@ test('Stripe SDK validates historical paid/refunded/wrong amount sessions via is
     res.setHeader('content-type','application/json');
     const orderId='507f1f77bcf86cd799439011';
     const responseFor=pi=>({id:pi,object:'payment_intent',status:pi==='pi_pending'?'processing':'succeeded',currency:'sek',amount_received:pi==='pi_wrong'?9999:10000,metadata:{orderId},latest_charge:{id:'ch_test',object:'charge',paid:true,currency:'sek',amount:pi==='pi_wrong'?9999:10000,amount_refunded:pi==='pi_refunded'?500:0,refunded:false,disputed:false}});
-    if(u.pathname==='/v1/checkout/sessions/cs_old') res.end(JSON.stringify({id:'cs_old',object:'checkout.session',payment_status:'paid',payment_intent:'pi_paid',metadata:{orderId}}));
+    if(u.pathname==='/v1/checkout/sessions/cs_old') res.end(JSON.stringify({id:'cs_old',object:'checkout.session',payment_status:'paid',currency:'sek',amount_total:10000,payment_intent:'pi_paid',metadata:{orderId}}));
     else if(u.pathname.startsWith('/v1/payment_intents/'))res.end(JSON.stringify(responseFor(u.pathname.split('/').pop())));
     else {res.statusCode=404;res.end(JSON.stringify({error:{message:'Unexpected fixture request'}}));}
   });

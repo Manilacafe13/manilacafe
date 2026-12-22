@@ -74,6 +74,14 @@ test('Mongo history: historical payments, concurrent import, checkpoints and rep
     assert.deepEqual(rewards.map(r=>[r.milestone,r.capOre,String(r.productIds[0])]),[[5,6000,String(a)],[10,10000,String(b)]]);
     assert.equal((await Order.findById(orders[0]._id)).amount,100);
     assert.ok((await Order.findById(orders[0]._id)).loyaltyImportedAt);
+    // Even if inconsistent legacy references resolve to the same PaymentIntent,
+    // a payment that already belongs to one order cannot create another stamp.
+    const duplicate=await Order.create({...base,stripeSessionId:'cs_duplicate'});
+    const duplicateStripe={...stripe,checkout:{sessions:{retrieve:async()=>({id:'cs_duplicate',currency:'sek',amount_total:10000,payment_status:'paid',payment_intent:'pi_0'})}}};
+    assert.equal(await importHistoricalOrder(duplicate.toObject(),settings,duplicateStripe),'review');
+    assert.equal((await LoyaltyAccount.findById(user._id)).count,10);
+    assert.equal((await Order.findById(duplicate._id)).loyaltyStampState,'none');
+
   }finally{
     if(mongoose.connection.name===dbName)await mongoose.connection.dropDatabase();
     await mongoose.disconnect();

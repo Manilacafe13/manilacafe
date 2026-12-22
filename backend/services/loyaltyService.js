@@ -53,7 +53,7 @@ export async function earnStamp(order, session) {
       if (prior.state === 'revoked') { prior.state='available'; await prior.save({session}); }
     } else {
       await LoyaltyReward.create([{userId:order.userId,milestone:account.count,
-        capOre:tier===1?(config.firstCapOre ?? 5500):(config.secondCapOre ?? 10000),productIds:tier===1?config.firstProducts:config.secondProducts}],{session});
+        capOre:tier===1?(config.firstCapOre ?? 6000):(config.secondCapOre ?? 10000),productIds:tier===1?config.firstProducts:config.secondProducts}],{session});
     }
   }
 }
@@ -72,18 +72,29 @@ export async function recordLoyaltyRefund(charge, stripe) {
   if (!charge || !Number.isSafeInteger(charge.amount_refunded) || charge.amount_refunded <= 0) return;
   const pi = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
   if (!pi) return;
-  let target = await orderModel.findOne({stripePaymentIntentId:pi}).select('_id loyaltyConfig loyaltyRewardId').lean();
+  let target = await orderModel.findOne({stripePaymentIntentId:pi}).select('_id').lean();
+  let matchedSessionId = null;
   if (!target) {
-    const intent = await stripe.paymentIntents.retrieve(pi);
-    const id = intent.metadata?.orderId;
-    if (!mongoose.isValidObjectId(id)) return;
-    target = await orderModel.findById(id).select('_id loyaltyConfig loyaltyRewardId').lean();
+    // Older orders may only store their Checkout session, and the PaymentIntent
+    // may not carry order metadata. Stripe can resolve the actual Checkout
+    // session from its intent. Never reverse an unrelated order based on email
+    // or an unverified metadata order ID.
+    const sessions = await stripe.checkout.sessions.list({payment_intent:pi,limit:10});
+    const matches = sessions.data.filter(s => (typeof s.payment_intent==='string'?s.payment_intent:s.payment_intent?.id)===pi);
+    for (const checkout of matches) {
+      target = await orderModel.findOne({stripeSessionId:checkout.id}).select('_id').lean();
+      if (!target && mongoose.isValidObjectId(checkout.metadata?.orderId)) {
+        target = await orderModel.findOne({_id:checkout.metadata.orderId,stripeSessionId:null,stripePaymentIntentId:null}).select('_id').lean();
+      }
+      if (target) {matchedSessionId=checkout.id;break;}
+    }
   }
   if (!target) return; // Also remember refunds on pre-Rewards orders, before a historical import.
   const session = await mongoose.startSession();
   try { await session.withTransaction(async()=>{
     const order = await orderModel.findById(target._id).session(session);
-    if (!order || (order.stripePaymentIntentId && order.stripePaymentIntentId !== pi)) return;
+    if (!order || (order.stripePaymentIntentId && order.stripePaymentIntentId !== pi) ||
+        (matchedSessionId && order.stripeSessionId && order.stripeSessionId!==matchedSessionId)) return;
     if (order.loyaltyRefunded) return;
     order.loyaltyRefunded = true;
     await reverseStamp(order,session);

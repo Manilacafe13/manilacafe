@@ -24,8 +24,8 @@ export async function importHistoricalOrder(candidate,settings,stripe){
   const classification=historicalEligibility(candidate,config.minimumOre);
   if(classification!=='eligible')return classification;
   if(!await User.exists({_id:candidate.userId}))return 'review';
-  const verified=await verifyHistoricalPayment(candidate,stripe);
-  if(verified!=='verified')return verified;
+  const proof=await verifyHistoricalPayment(candidate,stripe,{includePaymentId:true});
+  if(proof?.status!=='verified')return proof;
   await prepareLoyaltyAccount(candidate.userId);
   const session=await mongoose.startSession();
   let outcome='skip';
@@ -40,21 +40,29 @@ export async function importHistoricalOrder(candidate,settings,stripe){
          order.amount!==candidate.amount || order.subtotal!==candidate.subtotal || order.vatAmount!==candidate.vatAmount ||
          order.stripePaymentIntentId!==candidate.stripePaymentIntentId || order.stripeSessionId!==candidate.stripeSessionId) return;
       if(!await User.exists({_id:order.userId}).session(session)){outcome='review';return;}
+      // A session-only legacy order must permanently claim its verified intent.
+      // The order model's unique payment-intent index prevents a second order
+      // from consuming the same historical payment.
+      if(await Order.exists({_id:{$ne:order._id},stripePaymentIntentId:proof.paymentIntentId}).session(session)){outcome='review';return;}
       order.loyaltyConfig=config;
       await earnStamp(order,session);
       if(order.loyaltyStampState!=='earned')return;
       await Order.updateOne({_id:order._id},{$set:{
         loyaltyConfig:config,loyaltyStampState:order.loyaltyStampState,
-        loyaltyStampVersion:order.loyaltyStampVersion,loyaltyImportedAt:new Date()
+        loyaltyStampVersion:order.loyaltyStampVersion,loyaltyImportedAt:new Date(),
+        stripePaymentIntentId:proof.paymentIntentId
       }},{session,runValidators:true});
       outcome='imported';
     });
     return outcome;
+  }catch(error){
+    if(error.code===11000&&error.keyPattern?.stripePaymentIntentId)return 'review';
+    throw error;
   }finally{await session.endSession();}
 }
 
 export async function importHistoryBatch({settings,after,stripe}){
-  await Promise.all([LoyaltySettings,LoyaltyAccount,LoyaltyReward,LoyaltyLedger].map(model=>model.init()));
+  await Promise.all([Order,LoyaltySettings,LoyaltyAccount,LoyaltyReward,LoyaltyLedger].map(model=>model.init()));
   const orders=await Order.find(historicalFilter(after)).select('_id userId payment status subtotal vatAmount amount loyaltyConfig loyaltyRefunded loyaltyStampState stripeSessionId stripePaymentIntentId').sort({_id:1}).limit(historyBatchSize+1).lean();
   const results={imported:0,below:0,refunded:0,review:0,skip:0};
   const reviewOrderIds=[];

@@ -46,6 +46,9 @@ test('System API: registration, historical Rewards, checkout, kitchen, refund, p
         intents.set(pi,{id:pi,object:'payment_intent',status:'requires_payment_method',currency:'sek',amount_received:0,metadata:{orderId},latest_charge:null});
         return send(session);
       }
+      if(req.method==='GET'&&url.pathname==='/v1/checkout/sessions'){
+        return send({object:'list',data:[...sessionById.values()].filter(s=>s.payment_intent===url.searchParams.get('payment_intent')),has_more:false});
+      }
       if(req.method==='GET'&&url.pathname.startsWith('/v1/checkout/sessions/')){
         const session=sessionById.get(url.pathname.split('/').pop());return session?send(session):send({error:{message:'unknown fixture session'}},404);
       }
@@ -104,14 +107,22 @@ test('System API: registration, historical Rewards, checkout, kitchen, refund, p
     const date=nextOpenDate(stockholmParts().date,[]);
     const time=timeSlots(15,date,[]).at(-1);
     // Seed valid historical paid orders, plus low-value, refunded and guest candidates.
-    async function history(amount,{refunded=false,userId=customer._id}={}){
+    async function history(amount,{refunded=false,userId=customer._id,sessionOnly=false}={}){
       const {net,vat}=splitGross(amount);
       const pi='pi_history_'+randomUUID().replace(/-/g,'');
-      const order=await Order.create({userId,items:[{_id:main._id,name:main.name,price:main.price,quantity:1}],fulfillmentType:'next-day',deliveryMethod:'pickup',requestedDate:new Date(date+'T12:00:00Z'),requestedTime:time,subtotal:net,vatAmount:vat,amount,address,payment:true,status:'Upphämtad',stripePaymentIntentId:pi});
-      intents.set(pi,{id:pi,object:'payment_intent',status:'succeeded',currency:'sek',amount_received:Math.round(amount*100),metadata:{orderId:String(order._id)},latest_charge:{paid:true,currency:'sek',amount:Math.round(amount*100),amount_refunded:refunded?100:0,refunded:false,disputed:false}});
+      const cs='cs_test_legacy_'+randomUUID().replace(/-/g,'');
+      const order=await Order.create({userId,items:[{_id:main._id,name:main.name,price:main.price,quantity:1}],fulfillmentType:'next-day',deliveryMethod:'pickup',requestedDate:new Date(date+'T12:00:00Z'),requestedTime:time,subtotal:net,vatAmount:vat,amount,address,payment:true,status:'Upphämtad',...(sessionOnly?{stripeSessionId:cs}:{stripePaymentIntentId:pi})});
+      intents.set(pi,{id:pi,object:'payment_intent',status:'succeeded',currency:'sek',amount_received:Math.round(amount*100),metadata:sessionOnly?{}:{orderId:String(order._id)},latest_charge:{paid:true,currency:'sek',amount:Math.round(amount*100),amount_refunded:refunded?100:0,refunded:false,disputed:false}});
+      if(sessionOnly)sessionById.set(cs,{id:cs,object:'checkout.session',metadata:{},currency:'sek',amount_total:Math.round(amount*100),payment_status:'paid',status:'complete',payment_intent:pi});
       return order;
     }
-    for(let i=0;i<5;i++)await history(120);
+    const sessionOnly=await history(120,{sessionOnly:true});
+    const oldRefund=await history(120,{sessionOnly:true});
+    const oldRefundCheckout=sessionById.get(oldRefund.stripeSessionId);
+    intents.get(oldRefundCheckout.payment_intent).latest_charge.amount_refunded=100;
+    await event('charge.refunded',{payment_intent:oldRefundCheckout.payment_intent,amount_refunded:100});
+    assert.equal((await Order.findById(oldRefund._id)).loyaltyRefunded,true,'a refund must find a legacy session even when intent metadata is absent');
+    for(let i=0;i<4;i++)await history(120);
     await history(80);await history(120,{refunded:true});await history(120,{userId:null});
     await call('/api/loyalty/admin/history',{token,status:403});
     const preview=await call('/api/loyalty/admin/history',{token:adminToken});assert.equal(preview.candidates,7);
@@ -121,6 +132,7 @@ test('System API: registration, historical Rewards, checkout, kitchen, refund, p
       imported+=result.imported;below+=result.below;refunded+=result.refunded;after=result.next;
     }while(after);
     assert.deepEqual([imported,below,refunded],[5,1,1]);
+    assert.equal((await Order.findById(sessionOnly._id)).stripePaymentIntentId,sessionById.get(sessionOnly.stripeSessionId).payment_intent,'the verified intent must be persisted for future refunds and uniqueness');
     const initial=await call('/api/loyalty/me',{token});assert.equal(initial.count,5);assert.equal(initial.rewards.length,1);
     const replay=await call('/api/loyalty/admin/history',{method:'POST',token:adminToken,body:{version:preview.version,after:null}});assert.equal(replay.imported,0);
     await call('/api/loyalty/admin',{method:'PUT',token:adminToken,body:{...config,enabled:true}});

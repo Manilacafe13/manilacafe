@@ -38,7 +38,7 @@ function fixture(){
 async function earnN(f,n){const orders=[];for(let i=0;i<n;i++){const o=order({_id:`O${i}`});await f.service.earnStamp(o,null);orders.push(o)}return orders;}
 test('5 and 10 orders unlock exactly one reward each; duplicate completion does not earn again',async()=>{
   const f=fixture(),orders=await earnN(f,10); await f.service.earnStamp(orders[9],null);
-  assert.equal(f.accounts.U.count,10);assert.equal(f.ledger.length,10);assert.deepEqual(f.rewards.map(r=>[r.milestone,r.capOre]),[[5,5500],[10,10000]]);
+  assert.equal(f.accounts.U.count,10);assert.equal(f.ledger.length,10);assert.deepEqual(f.rewards.map(r=>[r.milestone,r.capOre]),[[5,6000],[10,10000]]);
 });
 test('Reopening reverses credit, recompletion restores same entitlement; refund prevents new credit',async()=>{
   const f=fixture(),orders=await earnN(f,5);const o=orders[4];await f.service.reverseStamp(o,null);await f.service.reverseStamp(o,null);

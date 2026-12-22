@@ -14,7 +14,7 @@ export default function Rewards({onLogin}) {
     const controller=new AbortController()
     setState(null);setError('')
     axios.get(`${url}/api/loyalty/${token?'me':'public'}`,{...(token?{headers:{token}}:{}),signal:controller.signal,timeout:12000})
-      .then(r=>{if(!controller.signal.aborted&&r.data?.success===true)setState(r.data)})
+      .then(r=>{if(!controller.signal.aborted){if(r.data?.success===true)setState(r.data);else setError('Kunde inte ladda Manila Rewards. Försök igen.')}})
       .catch(()=>{if(!controller.signal.aborted)setError('Kunde inte ladda Manila Rewards. Försök igen.')})
     return ()=>controller.abort()
   },[token,url,retry])

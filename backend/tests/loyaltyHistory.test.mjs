@@ -25,8 +25,15 @@ test('Stripe proof requires exact amount, successful SEK payment, identity and n
 test('Partial and full Stripe refunds are excluded, historical checkout session fallback works',async()=>{
   assert.equal(await verifyHistoricalPayment(order(),makeStripe({latest_charge:{paid:true,currency:'sek',amount:13900,amount_refunded:10,refunded:false}})),'refunded');
   assert.equal(await verifyHistoricalPayment(order(),makeStripe({latest_charge:{paid:true,currency:'sek',amount:13900,amount_refunded:13900,refunded:true}})),'refunded');
-  const stripe={...makeStripe(),checkout:{sessions:{retrieve:async()=>({payment_status:'paid',payment_intent:'pi_1',metadata:{orderId:'O'}})}}};
+  const stripe={...makeStripe(),checkout:{sessions:{retrieve:async()=>({id:'cs_1',payment_status:'paid',currency:'sek',amount_total:13900,payment_intent:'pi_1',metadata:{orderId:'O'}})}}};
   assert.equal(await verifyHistoricalPayment(order({stripePaymentIntentId:undefined,stripeSessionId:'cs_1'}),stripe),'verified');
+});
+test('Legacy session proof must match its stored ID, SEK amount, and order; returns the verified payment ID for import',async()=>{
+  const base=order({stripePaymentIntentId:undefined,stripeSessionId:'cs_1'});
+  const session={id:'cs_1',currency:'sek',amount_total:13900,payment_status:'paid',payment_intent:'pi_1',metadata:{orderId:'O'}};
+  const stripe=extra=>({...makeStripe(),checkout:{sessions:{retrieve:async()=>({...session,...extra})}}});
+  assert.deepEqual(await verifyHistoricalPayment(base,stripe(),{includePaymentId:true}),{status:'verified',paymentIntentId:'pi_1'});
+  for(const extra of [{id:'cs_other'},{currency:'usd'},{amount_total:13901},{payment_status:'unpaid'},{metadata:{orderId:'other'}}])assert.equal(await verifyHistoricalPayment(base,stripe(extra)),'review');
 });
 const source=(await readFile(new URL('../services/loyaltyHistoryService.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').replace(/\bexport /g,'');
 test('Import is transactional, attaches original rule snapshot, preserves order pricing, and is idempotent',async()=>{
@@ -35,7 +42,7 @@ test('Import is transactional, attaches original rule snapshot, preserves order 
   const session={withTransaction:async fn=>fn(),endSession:async()=>ended++};
   const query=value=>({session:()=>({lean:async()=>structuredClone(value)})});
   const exists=()=>{const p=Promise.resolve(true);p.session=async()=>true;return p;};
-  const sandbox={mongoose:{startSession:async()=>session},Order:{findById:()=>query(stored),updateOne:async(f,u,o)=>{assert.equal(o.session,session);Object.assign(stored,u.$set);}},User:{exists},LoyaltySettings:{findById:()=>query(settings)},prepareLoyaltyAccount:async()=>{},earnStamp:async(o,s)=>{assert.equal(s,session);earned++;o.loyaltyStampState='earned';o.loyaltyStampVersion=1},historicalEligibility,historicalFilter,verifyHistoricalPayment,Date,Error};
+  const sandbox={mongoose:{startSession:async()=>session},Order:{findById:()=>query(stored),exists:()=>({session:async()=>false}),updateOne:async(f,u,o)=>{assert.equal(o.session,session);Object.assign(stored,u.$set);}},User:{exists},LoyaltySettings:{findById:()=>query(settings)},prepareLoyaltyAccount:async()=>{},earnStamp:async(o,s)=>{assert.equal(s,session);earned++;o.loyaltyStampState='earned';o.loyaltyStampVersion=1},historicalEligibility,historicalFilter,verifyHistoricalPayment,Date,Error};
   const api=vm.runInNewContext(source+'\n({importHistoricalOrder})',sandbox);
   const old=structuredClone(stored);
   assert.equal(await api.importHistoricalOrder(old,settings,makeStripe()),'imported');
