@@ -53,11 +53,9 @@ try{
     await page.getByText('Inte aktivt ännu',{exact:true}).waitFor()
     assert.equal(await page.locator('.manila-discover-card').count(),2)
     assert.equal(await page.locator('.manila-special-nav a').count(),2)
-    for(const img of await page.locator('.manila-discover-photo img').all()){
-      await img.scrollIntoViewIfNeeded()
-      await img.evaluate(el=>el.decode())
-      assert.ok(await img.evaluate(el=>el.naturalWidth>0))
-    }
+    assert.equal(await page.locator('.manila-discover-card img, .manila-discover-card picture').count(),0,'discovery cards are text only')
+    assert.equal(await page.locator('.manila-discover-card .manila-discover-cta').count(),2)
+    assert.ok(await page.locator('.manila-discover-rewards .manila-discover-cta').isVisible())
     await checkWidth()
     await page.locator('.manila-discover-business').click()
     await page.getByRole('heading',{name:'Företag & event',exact:true}).waitFor()
@@ -86,7 +84,7 @@ try{
     assert.ok(await page.locator('.login-popup').isVisible())
     assert.equal(writes,0,'only read-only requests')
     assert.deepEqual(errors,[])
-    console.log('PASS desktop/mobile width '+viewport.width+': home cards, images, navigation, offer form, rewards settings, login, SEO, redirect')
+    console.log('PASS desktop/mobile width '+viewport.width+': text-only home cards, navigation, offer form, rewards settings, login, SEO, redirect')
     await context.close()
   }
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
