@@ -49,6 +49,34 @@ jobs:
         env:
           MANILA_REWARDS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
         run: node --experimental-test-module-mocks --test backend/tests/*.js backend/tests/*.mjs frontend/tests/*.js frontend/tests/*.mjs admin/tests/*.mjs
+      - name: Provision temporary anonymous Stripe Sandbox
+        run: |
+          set -euo pipefail
+          umask 077
+          DIR="$RUNNER_TEMP/manila-stripe-sandbox"
+          mkdir -p "$DIR/home"
+          curl -fsSL --retry 2 --max-time 120 https://github.com/stripe/stripe-cli/releases/download/v1.57.0/stripe_1.57.0_linux_x86_64.tar.gz -o "$DIR/stripe.tar.gz"
+          echo "6928521fa1cdffa49948c4aafc56283642b0d8b822ce75db1023686dc6a22458  $DIR/stripe.tar.gz" | sha256sum -c -
+          tar -xzf "$DIR/stripe.tar.gz" -C "$DIR"
+          # Anonymous account, no existing Stripe settings, no user email or secrets.
+          env -u STRIPE_API_KEY -u STRIPE_SECRET_KEY HOME="$DIR/home" XDG_CONFIG_HOME="$DIR/home/.config" timeout 120 "$DIR/stripe" sandbox create --email manila-system-test@example.com --non-interactive >"$DIR/output" 2>"$DIR/error"
+          node --input-type=module - "$DIR" <<'JS'
+          import fs from 'node:fs';
+          const dir=process.argv[2];
+          const text=fs.readFileSync(dir+'/output','utf8');
+          const match=text.match(/"secret_key"\s*:\s*"([^"]+)"/);
+          if(!match||!match[1].startsWith('rkcs_test_'))throw new Error('No anonymous test-only key returned');
+          fs.writeFileSync(dir+'/key',match[1],{mode:0o600});
+          fs.unlinkSync(dir+'/output');fs.unlinkSync(dir+'/error');
+          console.log('Anonymous temporary Stripe Sandbox provisioned. No account credentials used.');
+          JS
+      - name: Real Stripe Checkout + authentic webhooks + MongoDB
+        env:
+          MANILA_REWARDS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+        run: |
+          set -euo pipefail
+          DIR="$RUNNER_TEMP/manila-stripe-sandbox"
+          MANILA_STRIPE_CLI="$DIR/stripe" MANILA_STRIPE_SANDBOX_HOME="$DIR/home" MANILA_STRIPE_SANDBOX_KEY_FILE="$DIR/key" node --test backend/integration-tests/manilaRealStripe.test.mjs
       - name: Build storefront and admin
         if: always()
         run: |
@@ -56,4 +84,6 @@ jobs:
           npm run build --prefix admin
       - name: Remove isolated database
         if: always()
-        run: docker rm -f manila-rewards-test || true
+        run: |
+          docker rm -f manila-rewards-test || true
+          rm -rf "$RUNNER_TEMP/manila-stripe-sandbox"
