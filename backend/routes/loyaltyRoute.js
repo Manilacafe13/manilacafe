@@ -9,6 +9,7 @@ import orderModel from '../models/orderModel.js';
 import { LoyaltyAccount, LoyaltySettings, LoyaltyReward, LoyaltyLedger } from '../models/loyaltyModel.js';
 import { getLoyaltySettings } from '../services/loyaltyService.js';
 import { grossUnitOre } from '../services/loyaltyRules.js';
+import { rewardsActivationError } from '../services/loyaltyReadiness.js';
 import { countHistoryCandidates,historyVersion,importHistoryBatch } from '../services/loyaltyHistoryService.js';
 const router = express.Router();
 const handle = fn => async(req,res) => {
@@ -50,7 +51,18 @@ router.put('/admin',auth,adminAuth,handle(async(req,res)=>{
   const byId = new Map(products.map(p=>[String(p._id),p]));
   const allowed = (ids,cap) => ids.every(id=>{const p=byId.get(id.toLowerCase());return p && grossUnitOre(p.price)>0 && grossUnitOre(p.price)<=cap;});
   if (enabled && (!allowed(firstProducts,firstCapOre)||!allowed(secondProducts,secondCapOre))) return res.status(400).json({success:false,message:'Båda belöningsnivåerna måste innehålla produkter inom respektive vald belöningsgräns. Kontrollera produktpriserna.'});
-  if (enabled) await Promise.all([LoyaltySettings,LoyaltyAccount,LoyaltyReward,LoyaltyLedger].map(model=>model.init()));
+  if (enabled) {
+    await Promise.all([LoyaltySettings,LoyaltyAccount,LoyaltyReward,LoyaltyLedger].map(model=>model.init()));
+    const readinessError=await rewardsActivationError({
+      makeStripe:key=>new Stripe(key,{timeout:8000,maxNetworkRetries:0}),
+      verifyMongo:async()=>{
+        const session=await mongoose.startSession();
+        try {await session.withTransaction(async()=>{await LoyaltySettings.findById('main').session(session).lean();});}
+        finally{await session.endSession();}
+      }
+    });
+    if(readinessError)return res.status(409).json({success:false,message:readinessError});
+  }
   const settings = await LoyaltySettings.findOneAndUpdate({_id:'main'},{$set:{enabled,minimumOre,firstCapOre,secondCapOre,firstProducts,secondProducts}},{upsert:true,new:true,runValidators:true});
   res.json({success:true,settings});
 }));
