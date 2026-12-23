@@ -59,13 +59,22 @@ jobs:
           echo "6928521fa1cdffa49948c4aafc56283642b0d8b822ce75db1023686dc6a22458  $DIR/stripe.tar.gz" | sha256sum -c -
           tar -xzf "$DIR/stripe.tar.gz" -C "$DIR"
           # Anonymous account, no existing Stripe settings, no user email or secrets.
-          env -u STRIPE_API_KEY -u STRIPE_SECRET_KEY HOME="$DIR/home" XDG_CONFIG_HOME="$DIR/home/.config" timeout 120 "$DIR/stripe" sandbox create --email manila-system-test@example.com --non-interactive >"$DIR/output" 2>"$DIR/error"
+          env -u STRIPE_API_KEY -u STRIPE_SECRET_KEY HOME="$DIR/home" XDG_CONFIG_HOME="$DIR/home/.config" timeout 120 "$DIR/stripe" sandbox create --email manila-system-test@example.com --non-interactive >"$DIR/output" 2>"$DIR/error" || true
           node --input-type=module - "$DIR" <<'JS'
           import fs from 'node:fs';
           const dir=process.argv[2];
-          const text=fs.readFileSync(dir+'/output','utf8');
+          const text=fs.readFileSync(dir+'/output','utf8').replace(/\x1b\[[0-9;]*m/g,'');
+          const err=fs.readFileSync(dir+'/error','utf8');
+          const diagnostic=text+' '+err;
           const match=text.match(/"secret_key"\s*:\s*"([^"]+)"/);
-          if(!match||!match[1].startsWith('rkcs_test_'))throw new Error('No anonymous test-only key returned');
+          if(!match||!match[1].startsWith('rkcs_test_')){
+            const categories=['rate limit','captcha','proof.of.work','login','sign.?up','browser','network','timeout','forbidden','permission','failed','error','unauthorized','not supported','try again'];
+            const found=categories.filter(word=>new RegExp(word,'i').test(diagnostic));
+            console.log('Stripe anonymous provision categories: '+(found.join(', ')||'none'));
+            console.log('Returned a credential field: '+Boolean(match)+'; output bytes: '+text.length+'; stderr bytes: '+err.length);
+            throw new Error('No anonymous test-only key returned');
+          }
+          console.log('::add-mask::'+match[1]);
           fs.writeFileSync(dir+'/key',match[1],{mode:0o600});
           fs.unlinkSync(dir+'/output');fs.unlinkSync(dir+'/error');
           console.log('Anonymous temporary Stripe Sandbox provisioned. No account credentials used.');

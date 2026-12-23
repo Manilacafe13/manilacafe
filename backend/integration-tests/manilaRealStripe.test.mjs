@@ -73,7 +73,7 @@ test('Real Checkout + authentic Stripe webhooks + MongoDB Rewards transaction', 
     await mongoose.connect(uri,{dbName,serverSelectionTimeoutMS:10000});
     await Promise.all(Object.values(mongoose.models).map(model=>model.init()));
     const app=express();
-    app.post('/api/stripe/webhook',express.raw({type:'application/json'}),(req,res)=>{
+    app.post('/api/order/webhook',express.raw({type:'application/json'}),(req,res)=>{
       const raw=Buffer.from(req.body),signature=req.headers['stripe-signature'];
       res.on('finish',()=>{
         // Only record successfully processed authentic webhook events. Never
@@ -96,7 +96,7 @@ test('Real Checkout + authentic Stripe webhooks + MongoDB Rewards transaction', 
     }
     function me(token){return call('/api/loyalty/me',{token})}
     async function replay(event){
-      const response=await fetch(base+'/api/stripe/webhook',{method:'POST',headers:{'content-type':'application/json','stripe-signature':event.signature},body:event.raw});
+      const response=await fetch(base+'/api/order/webhook',{method:'POST',headers:{'content-type':'application/json','stripe-signature':event.signature},body:event.raw});
       assert.equal(response.status,200);
     }
     async function received(type,id){return waitFor(()=>seen.get(type+':'+id),'authentic '+type)}
@@ -149,8 +149,8 @@ test('Real Checkout + authentic Stripe webhooks + MongoDB Rewards transaction', 
     await call('/api/loyalty/admin',{method:'PUT',token:adminToken,body:{...settings,enabled:true}});
 
     // Stripe CLI forwards authentic signed external events to the same
-    // unmodified Express /api/stripe/webhook handler and Mongo replica set.
-    listener=spawn(cli,['listen','--events=checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,charge.refunded','--forward-to',base+'/api/stripe/webhook'],{env:cliEnv,stdio:['ignore','pipe','pipe']});
+    // unmodified Express /api/order/webhook handler and Mongo replica set.
+    listener=spawn(cli,['listen','--events=checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,charge.refunded','--forward-to',base+'/api/order/webhook'],{env:cliEnv,stdio:['ignore','pipe','pipe']});
     let chunks='',ready=false,exited=false;
     const capture=buffer=>{
       chunks=(chunks+buffer.toString()).slice(-16000);
