@@ -851,6 +851,7 @@ const Orders = ({ url }) => {
                      </section>
 
                      <div className="mc-order-totals">
+                      {Number(order.loyaltyDiscountAmount)>0 && <span>Manila Rewards (inkl. moms, redan avdraget) <strong>−{formatMoney(order.loyaltyDiscountAmount)}</strong></span>}
                       <span>Delsumma <strong>{formatMoney(order.subtotal)}</strong></span>
                       <span>Moms ({order.vatRate ?? 6} %) <strong>{formatMoney(order.vatAmount)}</strong></span>
                       <span>Totalt <strong>{formatMoney(order.amount)}</strong></span>

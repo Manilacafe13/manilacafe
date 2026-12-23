@@ -335,7 +335,12 @@ export const PrivacyPage = () => {
         <p>
           Uppgifterna används för att administrera
           kundkonton, beställningar, betalningar,
-          leveranser, upphämtningar och kundservice.
+          leveranser, upphämtningar och kundservice. Vi använder även de
+          uppgifter du själv lämnar i företagsförfrågningar
+          för att återkomma med pris och upplägg samt följa upp förfrågan.
+          Ingen betalning eller beställning startas genom företagsformuläret. För Manila Rewards
+          behandlas kundkontots stämplar, kvalificerade beställningar och belöningar
+          för att administrera medlemsprogrammet.
         </p>
 
         <p>
@@ -380,7 +385,8 @@ export const PrivacyPage = () => {
 
         <p>
           Personuppgifter sparas inte längre än vad
-          som är nödvändigt för det aktuella ändamålet.
+          som är nödvändigt för det aktuella ändamålet. Avslutade intresse- och
+          offertförfrågningar raderas automatiskt efter cirka 180 dagar.
         </p>
 
         <p>

@@ -20,6 +20,8 @@ import foodRouter from "./routes/foodRoute.js";
 import userRouter from "./routes/userRoute.js";
 import cartRouter from "./routes/cartRoute.js";
 import orderRouter from "./routes/orderRoute.js";
+import loyaltyRouter from "./routes/loyaltyRoute.js";
+import customerPlanRouter from "./routes/customerPlanRoute.js";
 import futureProductRouter from "./routes/futureProductRoute.js";
 import discountRouter from "./routes/discountRoute.js";
 import kitchenRecipeRouter from "./routes/kitchenRecipeRoute.js";
@@ -283,6 +285,8 @@ app.use(
   "/api/order",
   orderRouter
 );
+app.use("/api/loyalty", loyaltyRouter);
+app.use("/api/customer-plans", customerPlanRouter);
 
 // ======================================================
 // ADMIN ROUTES

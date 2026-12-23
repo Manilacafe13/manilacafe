@@ -28,6 +28,8 @@ import Login from './pages/Login/Login'
 import FutureProducts from './pages/FutureProducts/FutureProducts'
 import Discounts from './pages/Discounts/Discounts'
 import Closures from './pages/Closures/Closures'
+const Rewards = lazy(() => import('./pages/Rewards/Rewards'))
+const CustomerPlans = lazy(() => import('./pages/CustomerPlans/CustomerPlans'))
 
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
@@ -411,6 +413,9 @@ const App = () => {
               }
             />
 
+
+            <Route path="/rewards" element={<Rewards url={url} />} />
+            <Route path="/customer-plans" element={<CustomerPlans url={url} />} />
 
             {/* IMAGE MIGRATION */}
 

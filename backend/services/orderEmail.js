@@ -484,6 +484,7 @@ const sendOrderConfirmation =
                 "
               >
 
+                ${Number(order.loyaltyDiscountAmount)>0 ? `<p>Manila Rewards (inkl. moms, redan avdraget): −${formatMoney(order.loyaltyDiscountAmount)}</p>` : ''}
                 <p
                   style="
                     display: flex;
@@ -639,7 +640,7 @@ DIN BESTÄLLNING
 
 ${textItems}
 
-Delsumma exkl. moms: ${formatMoney(order.subtotal)}
+${Number(order.loyaltyDiscountAmount)>0 ? `Manila Rewards (inkl. moms, redan avdraget): −${formatMoney(order.loyaltyDiscountAmount)}\n` : ''}Delsumma exkl. moms: ${formatMoney(order.subtotal)}
 Moms (6%): ${formatMoney(order.vatAmount)}
 Totalt: ${formatMoney(order.amount)}
 
