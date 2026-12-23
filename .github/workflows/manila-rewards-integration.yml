@@ -49,36 +49,23 @@ jobs:
         env:
           MANILA_REWARDS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
         run: node --experimental-test-module-mocks --test backend/tests/*.js backend/tests/*.mjs frontend/tests/*.js frontend/tests/*.mjs admin/tests/*.mjs
-      - name: Provision temporary anonymous Stripe Sandbox
+      - name: Prepare temporary Stripe Sandbox using GitHub Actions secret
+        env:
+          MANILA_STRIPE_TEST_KEY: ${{ secrets.MANILA_STRIPE_SANDBOX_TEST_KEY }}
         run: |
           set -euo pipefail
           umask 077
           DIR="$RUNNER_TEMP/manila-stripe-sandbox"
           mkdir -p "$DIR/home"
+          if ! [[ "${MANILA_STRIPE_TEST_KEY:-}" =~ ^rkcs_test_[A-Za-z0-9_]+$ ]]; then
+            echo "Missing temporary anonymous Stripe Sandbox key. Add MANILA_STRIPE_SANDBOX_TEST_KEY as an encrypted Actions secret. Live or regular account keys are not permitted."
+            exit 1
+          fi
+          printf '%s' "$MANILA_STRIPE_TEST_KEY" > "$DIR/key"
           curl -fsSL --retry 2 --max-time 120 https://github.com/stripe/stripe-cli/releases/download/v1.57.0/stripe_1.57.0_linux_x86_64.tar.gz -o "$DIR/stripe.tar.gz"
           echo "6928521fa1cdffa49948c4aafc56283642b0d8b822ce75db1023686dc6a22458  $DIR/stripe.tar.gz" | sha256sum -c -
           tar -xzf "$DIR/stripe.tar.gz" -C "$DIR"
-          # Anonymous account, no existing Stripe settings, no user email or secrets.
-          env -u STRIPE_API_KEY -u STRIPE_SECRET_KEY HOME="$DIR/home" XDG_CONFIG_HOME="$DIR/home/.config" timeout 120 "$DIR/stripe" sandbox create --email manila-system-test@example.com --non-interactive >"$DIR/output" 2>"$DIR/error" || true
-          node --input-type=module - "$DIR" <<'JS'
-          import fs from 'node:fs';
-          const dir=process.argv[2];
-          const text=fs.readFileSync(dir+'/output','utf8').replace(/\x1b\[[0-9;]*m/g,'');
-          const err=fs.readFileSync(dir+'/error','utf8');
-          const diagnostic=text+' '+err;
-          const match=text.match(/"secret_key"\s*:\s*"([^"]+)"/);
-          if(!match||!match[1].startsWith('rkcs_test_')){
-            const categories=['rate limit','captcha','proof.of.work','login','sign.?up','browser','network','timeout','forbidden','permission','failed','error','unauthorized','not supported','try again'];
-            const found=categories.filter(word=>new RegExp(word,'i').test(diagnostic));
-            console.log('Stripe anonymous provision categories: '+(found.join(', ')||'none'));
-            console.log('Returned a credential field: '+Boolean(match)+'; output bytes: '+text.length+'; stderr bytes: '+err.length);
-            throw new Error('No anonymous test-only key returned');
-          }
-          console.log('::add-mask::'+match[1]);
-          fs.writeFileSync(dir+'/key',match[1],{mode:0o600});
-          fs.unlinkSync(dir+'/output');fs.unlinkSync(dir+'/error');
-          console.log('Anonymous temporary Stripe Sandbox provisioned. No account credentials used.');
-          JS
+          echo "Temporary Stripe Sandbox configured. No live credentials accepted."
       - name: Real Stripe Checkout + authentic webhooks + MongoDB
         env:
           MANILA_REWARDS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
