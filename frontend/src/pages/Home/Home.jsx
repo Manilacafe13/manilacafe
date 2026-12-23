@@ -3,7 +3,6 @@ import React, { useContext, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import './Home.css'
-import { menu_list } from '../../assets/assets'
 import { useLandingSeo } from '../../utils/useLandingSeo'
 import axios from 'axios'
 import { StoreContext } from '../../context/StoreContext'
@@ -72,7 +71,6 @@ const Home = () => {
             <p>Filippinskt fika, desserter och mat till kontoret, mötet eller eventet.</p>
             <span className="manila-discover-cta">Se upplägg &amp; be om offert <span aria-hidden="true">→</span></span>
           </div>
-          <div className="manila-discover-photo"><img src={menu_list.find(m=>m.menu_name==='Ube cake')?.menu_image} alt="" loading="lazy" decoding="async" /></div>
         </Link>
         <Link to="/lojalitetsprogram" className="manila-discover-card manila-discover-rewards">
           <div className="manila-discover-copy">
@@ -81,7 +79,6 @@ const Home = () => {
             {loyaltyEnabled!==true&&<span className="manila-discover-status">{loyaltyEnabled===false?'Inte aktivt ännu':'Se aktuell status'}</span>}
             <span className="manila-discover-cta">{loyaltyEnabled===true?'Se ditt stämpelkort':'Läs hur det fungerar'} <span aria-hidden="true">→</span></span>
           </div>
-          <div className="manila-discover-photo"><img src={menu_list.find(m=>m.menu_name==='Sago')?.menu_image} alt="" loading="lazy" decoding="async" /></div>
         </Link>
       </section>
 

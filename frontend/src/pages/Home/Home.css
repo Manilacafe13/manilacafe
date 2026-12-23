@@ -273,16 +273,14 @@
 
 #manila-more{scroll-margin-top:100px}
 .manila-discover{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px auto 28px;max-width:1100px}
-.manila-discover-card{display:grid;grid-template-columns:minmax(0,1fr) clamp(92px,13vw,156px);gap:10px;align-items:center;min-width:0;padding:20px;border:1px solid #e8dfeb;border-radius:16px;text-decoration:none;color:#39264c;background:#faf3e6;transition:box-shadow .18s,border-color .18s}
+.manila-discover-card{display:flex;flex-direction:column;min-width:0;padding:20px 24px;border:1px solid #e8dfeb;border-radius:16px;text-decoration:none;color:#39264c;background:#faf3e6;transition:box-shadow .18s,border-color .18s}
 .manila-discover-rewards{background:#f4ebfc;border-color:#e4d4f1}
-.manila-discover-copy{display:grid;gap:7px;min-width:0}
+.manila-discover-copy{display:flex;flex:1;flex-direction:column;gap:7px;min-width:0}
 .manila-discover-copy h2{color:#39264c;font-size:clamp(18px,2.1vw,25px);line-height:1.2;letter-spacing:-.025em;font-weight:750;margin:0}
 .manila-discover-copy p{color:#5b4b66;font-size:14px;line-height:1.45;margin:0}
-.manila-discover-cta{font-weight:700;font-size:14px;color:#65338b;line-height:1.45}
+.manila-discover-cta{margin-top:auto;padding-top:5px;font-weight:700;font-size:14px;color:#65338b;line-height:1.45}
 .manila-discover-cta span{display:inline-block;margin-left:4px}
 .manila-discover-status{font-size:12px;color:#694187;font-weight:600}
-.manila-discover-photo{aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:13px;background:#ffffffa8}
-.manila-discover-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .manila-discover-card:hover{border-color:#9c70bd;box-shadow:0 6px 18px #3d24531a}.manila-discover-card:focus-visible{outline:2px solid #7946a7;outline-offset:3px}
-@media(max-width:740px){.manila-discover{grid-template-columns:1fr;gap:10px;margin:12px 0 24px}.manila-discover-card{padding:15px;grid-template-columns:minmax(0,1fr) 92px}.manila-discover-copy p,.manila-discover-cta{font-size:13px}}
-@media(max-width:350px){.manila-discover-card{padding:12px;grid-template-columns:minmax(0,1fr) 68px}}
+@media(max-width:740px){.manila-discover{grid-template-columns:1fr;gap:10px;margin:12px 0 24px}.manila-discover-card{padding:15px 18px}.manila-discover-copy p,.manila-discover-cta{font-size:13px}}
+@media(max-width:350px){.manila-discover-card{padding:12px 14px}}
