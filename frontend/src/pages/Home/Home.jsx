@@ -3,6 +3,9 @@ import React, { useContext, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import './Home.css'
+import { menu_list } from '../../assets/assets'
+import { useLandingSeo } from '../../utils/useLandingSeo'
+import axios from 'axios'
 import { StoreContext } from '../../context/StoreContext'
 import { getVisibleRegularCartEntries } from '../../context/cartIntegrity.js'
 import { availablePackages, packageTotal } from '../../utils/manilaPackages.js'
@@ -17,8 +20,18 @@ import CultureSection from '../../components/CultureSection/CultureSection'
 import FutureProducts from '../../components/FutureProducts/FutureProducts'
 
 const Home = () => {
+  useLandingSeo('home')
   const { hash } = useLocation()
-  const {food_list=[], cartItems={}, getCustomizedCartEntries, manilaSolo, vatRate=.06} = useContext(StoreContext) || {}
+  const {url, food_list=[], cartItems={}, getCustomizedCartEntries, manilaSolo, vatRate=.06} = useContext(StoreContext) || {}
+  const [loyaltyEnabled, setLoyaltyEnabled] = useState(null)
+  useEffect(() => {
+    if (!url) return
+    const controller = new AbortController()
+    axios.get(`${url}/api/loyalty/public`, {signal: controller.signal, timeout: 8000})
+      .then(({data}) => { if (!controller.signal.aborted && data?.success === true) setLoyaltyEnabled(data.enabled === true) })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [url])
   const entries = [...getVisibleRegularCartEntries(cartItems,food_list),
     ...(typeof getCustomizedCartEntries === 'function' ? getCustomizedCartEntries() : [])]
   const hasPackages = !manilaSolo && !entries.some(e => e.invalidCustomization) &&
@@ -51,8 +64,26 @@ const Home = () => {
         <a href="#meal-menu">Maträtter <span aria-hidden="true">↓</span></a>
         <a href="#explore-menu">Desserter <span aria-hidden="true">↓</span></a>
         <a href="#drink-menu">Drycker <span aria-hidden="true">↓</span></a>
-        <a href="#manila-more">Mer <span aria-hidden="true">↓</span></a>
       </nav>
+      <section id="manila-more" className="manila-discover" aria-label="Företag och lojalitetsprogram">
+        <Link to="/foretag" className="manila-discover-card manila-discover-business">
+          <div className="manila-discover-copy">
+            <h2>Företag &amp; event</h2>
+            <p>Filippinskt fika, desserter och mat till kontoret, mötet eller eventet.</p>
+            <span className="manila-discover-cta">Se upplägg &amp; be om offert <span aria-hidden="true">→</span></span>
+          </div>
+          <div className="manila-discover-photo"><img src={menu_list.find(m=>m.menu_name==='Ube cake')?.menu_image} alt="" loading="lazy" decoding="async" /></div>
+        </Link>
+        <Link to="/lojalitetsprogram" className="manila-discover-card manila-discover-rewards">
+          <div className="manila-discover-copy">
+            <h2>Lojalitetsprogram</h2>
+            <p>Digitalt stämpelkort med belöningar vid 5 och 10 stämplar.</p>
+            {loyaltyEnabled!==true&&<span className="manila-discover-status">{loyaltyEnabled===false?'Inte aktivt ännu':'Se aktuell status'}</span>}
+            <span className="manila-discover-cta">{loyaltyEnabled===true?'Se ditt stämpelkort':'Läs hur det fungerar'} <span aria-hidden="true">→</span></span>
+          </div>
+          <div className="manila-discover-photo"><img src={menu_list.find(m=>m.menu_name==='Sago')?.menu_image} alt="" loading="lazy" decoding="async" /></div>
+        </Link>
+      </section>
 
 
       {/* ============================================== */}
@@ -119,13 +150,6 @@ const Home = () => {
       {/* SEO / DISCOVERY */}
       {/* ============================================== */}
 
-      <section id="manila-more" className="manila-more" aria-label="Mer från Manila Café">
-        <h2>Mer från Manila</h2>
-        <div className="manila-more-links">
-          <Link to="/rewards"><strong>Manila Rewards</strong><span>Ditt stämpelkort och dina belöningar</span><span aria-hidden="true">→</span></Link>
-          <Link to="/foretag"><strong>Manila Business</strong><span>Fika, event & samarbeten</span><span aria-hidden="true">→</span></Link>
-        </div>
-      </section>
       <section className="home-seo-section">
 
         <h2>

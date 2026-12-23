@@ -1530,10 +1530,10 @@ const PlaceOrder = () => {
 
               
 {loyalty?.enabled && !hasManilaSolo && <section className="mr-checkout">
-  <strong>🎁 Manila Rewards</strong><p>{loyalty.count%10} av 10 stämplar. Du tjänar en stämpel när en kvalificerad order är slutförd.</p>
+  <strong>🎁 Lojalitetsprogrammet</strong><p>{loyalty.count%10} av 10 stämplar. Du tjänar en stämpel när en kvalificerad order är slutförd.</p>
   {rewardOptions.length>0 ? <label>Välj din belöning<select value={selectedReward?.key||''} onChange={e=>setRewardChoice(e.target.value)} disabled={isLoading}><option value="">Ingen belöning</option>{rewardOptions.map(r=><option key={r.key} value={r.key}>{r.name} · −{checkoutMoney(r.value)}</option>)}</select></label> : loyalty.rewards.some(r=>r.state==='available') ? <p>Lägg en kvalificerad produkt i varukorgen och uppfyll minimibeloppet efter belöningen. Kan inte kombineras med rabattkod.</p> : null}
   {selectedReward && deliveryMethod==='delivery' && smartDeliveryEnabled && smartTerms && !smartTerms.eligible && <p className="mc-error" role="status">Efter belöningen behövs ytterligare {checkoutMoney(smartTerms.missing)} i produktvärde för hemleverans. Välj ingen belöning, komplettera varukorgen eller ändra till avhämtning.</p>}
-  <Link to="/rewards">Visa mina belöningar</Link>
+  <Link to="/lojalitetsprogram">Visa mina belöningar</Link>
 </section>}
 {!hasManilaSolo && (
   <div className="mc-field">
@@ -1672,7 +1672,7 @@ const PlaceOrder = () => {
           </div>
           <div className="mc-price-lines">
             <div><span>Varor (inkl. moms)</span><strong className="mc-money">{checkoutMoney(total)}</strong></div>
-            {productDiscount > 0 && <div><span>{selectedReward ? "Manila Rewards" : `Rabatt (${appliedDiscount?.code || ""})`}</span><strong className="mc-money">−{checkoutMoney(productDiscount)}</strong></div>}
+            {productDiscount > 0 && <div><span>{selectedReward ? "Lojalitetsprogrammet" : `Rabatt (${appliedDiscount?.code || ""})`}</span><strong className="mc-money">−{checkoutMoney(productDiscount)}</strong></div>}
             <div><span>Varav moms (6 %)</span><span className="mc-money">{checkoutMoney(productDiscount > 0 ? discountedVat : vatAmount)}</span></div>
             {deliveryMethod === "delivery" && <div><span>Leverans</span><strong className={(!smartDeliveryEnabled || smartTerms?.eligible) && deliveryZone && deliveryFee > 0 ? "mc-money" : undefined}>{smartDeliveryEnabled && !smartTerms?.eligible ? (smartTerms ? "Minsta ordervärde gäller" : deliveryQuoteLoading ? "Beräknar…" : currentQuoteError?.status === "manual" ? "Planerad leverans" : quoteError ? (currentQuoteError?.status === "invalid" ? "Kontrollera adress" : "Tillfälligt otillgänglig") : "Beräknas vid adress") : deliveryZone ? (deliveryFee === 0 ? "Gratis" : checkoutMoney(deliveryFee)) : "Beräknas vid adress"}</strong></div>}
           </div>
