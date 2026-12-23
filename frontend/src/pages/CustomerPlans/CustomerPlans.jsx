@@ -15,7 +15,7 @@ const businessOptions=[
 const initial={frequency:'weekly',selection:'mixed',fulfillment:'pickup',people:'1',businessType:'office',
   name:'',email:'',phone:'',company:'',city:'',notes:'',website:'',acknowledged:false}
 const newId=()=>crypto.randomUUID()
-export default function CustomerPlans({kind='subscription'}) {
+export default function CustomerPlans({kind='business'}) {
   const {url}=useContext(StoreContext)
   const business=kind==='business'
   const [values,setValues]=useState({...initial,people:business?'':'1'})
@@ -51,7 +51,7 @@ export default function CustomerPlans({kind='subscription'}) {
     <Link to="/" className="cp-back">← Till menyn</Link>
     <div className="cp-hero">
       <div>
-        <h1 ref={heading} tabIndex={-1}>{business?'Manila för företag':'Vecko- & månadsplaner'}</h1>
+        <h1 ref={heading} tabIndex={-1}>{business?'Manila Business':'Vecko- & månadsplaner'}</h1>
         <p>{business?'Filippinska smaker till arbetsplatsen, eventet och nya samarbeten. Berätta vad ni söker så hittar vi ett upplägg tillsammans.':'Dina favoriter, varje vecka eller månad. Vi planerar en återkommande beställning som passar dig – utan att du behöver lägga samma order varje gång.'}</p>
       </div>
       <div className="cp-hero-aside"><strong>{business?'En kontakt, flera möjligheter':'Din rytm. Dina favoriter.'}</strong><span>{business?'Offert efter behov och volym.':'Du godkänner pris och upplägg först.'}</span></div>

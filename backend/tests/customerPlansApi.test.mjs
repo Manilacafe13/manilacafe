@@ -10,7 +10,7 @@ import router from '../routes/customerPlanRoute.js';
 
 // Exercise the real Express route and real JWT/role middleware, with an in-memory
 // model stub. No production database, real customer, mail or payment is used.
-test('HTTP contract: interest submission, idempotency, protected inbox, optimistic save',async()=>{
+test('HTTP contract: Business submissions, paused subscriptions, protected inbox and optimistic save',async()=>{
   const admin='aaaaaaaaaaaaaaaaaaaaaaaa', customer='bbbbbbbbbbbbbbbbbbbbbbbb';
   const secret='isolated-plan-test-only-'+randomUUID();
   const prior=process.env.JWT_SECRET;process.env.JWT_SECRET=secret;
@@ -25,7 +25,7 @@ test('HTTP contract: interest submission, idempotency, protected inbox, optimist
   };
   Inquiry.find=filter=>query(from(filter));
   Inquiry.countDocuments=async filter=>from(filter).length;
-  Inquiry.aggregate=async()=>Object.entries(rows.reduce((o,r)=>(o[r.status]=(o[r.status]||0)+1,o),{})).map(([_id,count])=>({_id,count}));
+  Inquiry.aggregate=async pipeline=>Object.entries(from(pipeline[0].$match).reduce((o,r)=>(o[r.status]=(o[r.status]||0)+1,o),{})).map(([_id,count])=>({_id,count}));
   Inquiry.findOneAndUpdate=(filter,update)=>{
     const row=from(filter)[0];
     if(row){Object.assign(row,update.$set);for(const k of Object.keys(update.$unset||{}))delete row[k];row.updatedAt=new Date(row.updatedAt.getTime()+1000)}
@@ -41,13 +41,20 @@ test('HTTP contract: interest submission, idempotency, protected inbox, optimist
     return {status:r.status,data:await r.json()};
   }
   try{
-    const body={kind:'subscription',requestId:randomUUID(),name:'Testperson',email:'test@example.invalid',frequency:'weekly',selection:'mixed',fulfillment:'pickup',people:'1',acknowledged:true,status:'accepted'};
+    const sub={kind:'subscription',requestId:randomUUID(),name:'Testperson',email:'test@example.invalid',frequency:'weekly',selection:'mixed',fulfillment:'pickup',people:'1',acknowledged:true};
+    assert.equal((await req('/inquiries','POST',sub)).status,403);assert.equal(rows.length,0);
+    // Legacy rows are retained but must not be surfaced or modified by Business.
+    const legacy=await Inquiry.create(sub);
+    const body={...sub,requestId:randomUUID(),kind:'business',company:'Test AB',businessType:'office',notes:'Kontorsfika',status:'accepted'};
     assert.equal((await req('/inquiries','POST',body)).status,201);
-    assert.equal((await req('/inquiries','POST',body)).data.success,true);assert.equal(rows.length,1);assert.equal(rows[0].status,'new');
+    assert.equal((await req('/inquiries','POST',body)).data.success,true);assert.equal(rows.length,2);assert.equal(rows[1].status,'new');
     assert.equal((await req('/inquiries','POST',{...body,requestId:randomUUID(),email:'broken'})).status,400);
     assert.equal((await req('/admin')).status,401);
     assert.equal((await req('/admin','GET',null,token(customer))).status,403);
-    const list=await req('/admin','GET',null,token(admin));assert.equal(list.data.total,1);
+    const list=await req('/admin','GET',null,token(admin));assert.equal(list.data.total,1);assert.equal(list.data.counts.new,1);assert.equal(list.data.items[0].kind,'business');
+    assert.equal((await req('/admin/count','GET',null,token(admin))).data.count,1);
+    assert.equal((await req('/admin?kind=subscription','GET',null,token(admin))).status,400);
+    assert.equal((await req('/admin/'+legacy._id,'PATCH',{status:'closed',expectedUpdatedAt:legacy.updatedAt},token(admin))).status,409);assert.equal(legacy.status,'new');
     const item=list.data.items[0],update={status:'offered',offer:'100 kr, förslag ej debiterat',expectedUpdatedAt:item.updatedAt};
     assert.equal((await req('/admin/'+item._id,'PATCH',update,token(customer))).status,403);
     assert.equal((await req('/admin/'+item._id,'PATCH',update,token(admin))).data.item.status,'offered');

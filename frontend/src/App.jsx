@@ -1,6 +1,6 @@
 
 import React, { lazy, Suspense, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 
 import Navbar from './components/Navbar/Navbar'
 import Footer from './components/Footer/Footer'
@@ -130,7 +130,7 @@ const App = () => {
 
 
             <Route path="/rewards" element={<Rewards onLogin={() => setShowLogin(true)} />} />
-            <Route path="/prenumeration" element={<CustomerPlans key="subscription" kind="subscription" />} />
+            <Route path="/prenumeration" element={<Navigate to="/" replace />} />
             <Route path="/foretag" element={<CustomerPlans key="business" kind="business" />} />
 
             {/* INFORMATION */}

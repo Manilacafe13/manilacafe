@@ -23,5 +23,5 @@ export default function CustomerPlansCount(){
     return()=>{controller.abort();clearInterval(t);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('manilacafe:customer-plans-updated',refresh)}
   },[])
   if(count===null||count===0)return null
-  return <span className="manila-orders-menu-count" title={`${count} nya kundförfrågningar`} aria-label={`${count} nya kundförfrågningar`} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',borderRadius:999,background:'#7950ab',color:'white',fontSize:12,minWidth:22,height:22,padding:'0 5px',flexShrink:0,fontWeight:700}}>{count>99?'99+':count}</span>
+  return <span className="manila-orders-menu-count" title={`${count} nya företagsförfrågningar`} aria-label={`${count} nya företagsförfrågningar`} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',borderRadius:999,background:'#7950ab',color:'white',fontSize:12,minWidth:22,height:22,padding:'0 5px',flexShrink:0,fontWeight:700}}>{count>99?'99+':count}</span>
 }

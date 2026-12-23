@@ -33,7 +33,7 @@ function RequestCard({item,onSave,busy}){
     <div className="cpa-card-actions"><button type="button" className="cpa-button" onClick={()=>setEditing(v=>!v)}>{editing?'Stäng':'Hantera förfrågan'}</button><a className="cpa-link" href={sendLink}>Öppna mejlutkast</a></div>
     {editing&&<form className="cpa-editor" onSubmit={save}>
       <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}>{Object.entries(statusNames).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
-      <label>Prisförslag / överenskommelse<textarea value={offer} onChange={e=>setOffer(e.target.value)} maxLength={1800} rows={5} placeholder="Innehåll och mängd per period, pris inklusive moms, eventuella leveransavgifter, startdatum, betalning och villkor för ändring eller avbokning."/></label>
+      <label>Prisförslag / överenskommelse<textarea value={offer} onChange={e=>setOffer(e.target.value)} maxLength={1800} rows={5} placeholder="Innehåll och mängd, pris inklusive moms, eventuella leveransavgifter, leveransdatum, betalning och villkor för ändring eller avbokning."/></label>
       <p className="cpa-help">Spara här och kontakta kunden via mejl. Markera accepterad först när kunden faktiskt har godkänt. Betalning hanteras separat via ordinarie beställning eller överenskommen betalning – statusen debiterar inte kunden.</p>
       {error&&<p role="alert" className="cpa-error">{error}</p>}
       <button type="submit" className="cpa-button" disabled={busy}>{busy?'Sparar…':'Spara ändringar'}</button>
@@ -41,13 +41,13 @@ function RequestCard({item,onSave,busy}){
   </article>
 }
 export default function CustomerPlans({url}){
-  const [filter,setFilter]=useState(''),[kind,setKind]=useState(''),[page,setPage]=useState(1)
+  const [filter,setFilter]=useState(''),[page,setPage]=useState(1)
   const [data,setData]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0)
   useEffect(()=>{
     const controller=new AbortController();setLoading(true);setError('');setData(null)
-    axios.get(`${url}/api/customer-plans/admin`,{headers:header(),params:{status:filter||undefined,kind:kind||undefined,page},signal:controller.signal}).then(r=>{if(!controller.signal.aborted)setData(r.data)}).catch(e=>{if(!controller.signal.aborted)setError(e.response?.data?.message||'Kunde inte ladda förfrågningar.')}).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
+    axios.get(`${url}/api/customer-plans/admin`,{headers:header(),params:{status:filter||undefined,kind:'business',page},signal:controller.signal}).then(r=>{if(!controller.signal.aborted)setData(r.data)}).catch(e=>{if(!controller.signal.aborted)setError(e.response?.data?.message||'Kunde inte ladda förfrågningar.')}).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
     return ()=>controller.abort()
-  },[url,filter,kind,page,refresh])
+  },[url,filter,page,refresh])
   const save=useCallback(async(item,review)=>{
     setBusy(true)
     try{
@@ -58,9 +58,9 @@ export default function CustomerPlans({url}){
     }finally{setBusy(false)}
   },[url])
   return <main className="cpa-page">
-    <div className="cpa-heading"><div><h1>Kundplaner & företag</h1><p>Hantera återkommande beställningar, offerter och samarbeten i ett flöde.</p></div><button className="cpa-button cpa-secondary" onClick={()=>setRefresh(r=>r+1)}>Uppdatera</button></div>
+    <div className="cpa-heading"><div><h1>Manila Business</h1><p>Hantera företagsförfrågningar, offerter och samarbeten i ett flöde.</p></div><button className="cpa-button cpa-secondary" onClick={()=>setRefresh(r=>r+1)}>Uppdatera</button></div>
     <div className="cpa-metrics">{Object.entries(statusNames).filter(([id])=>id!=='closed').map(([id,label])=><button key={id} type="button" aria-pressed={filter===id} className={'cpa-metric'+(filter===id?' active':'')} onClick={()=>{setFilter(filter===id?'':id);setPage(1)}}><span>{label}</span><strong>{data?data.counts?.[id]||0:'–'}</strong></button>)}</div>
-    <div className="cpa-filters"><label>Typ<select value={kind} onChange={e=>{setKind(e.target.value);setPage(1)}}><option value="">Alla</option>{Object.entries(kindNames).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+    <div className="cpa-filters">
     <label>Status<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(1)}}><option value="">Alla</option>{Object.entries(statusNames).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label></div>
     {error&&<p role="alert" className="cpa-error">{error}</p>}
     {loading?<p role="status">Laddar förfrågningar…</p>:data?<><p className="cpa-total">{data.total} {data.total===1?'förfrågan':'förfrågningar'}</p>{data.items.length===0?<div className="cpa-empty">Inga förfrågningar i det här urvalet.</div>:<div className="cpa-list">{data.items.map(item=><RequestCard key={item._id} item={item} onSave={save} busy={busy}/>)}</div>}{data.total>25&&<div className="cpa-pagination"><button className="cpa-button cpa-secondary" disabled={page<=1} onClick={()=>setPage(v=>v-1)}>Föregående</button><span>Sida {page}</span><button className="cpa-button cpa-secondary" disabled={page*25>=data.total} onClick={()=>setPage(v=>v+1)}>Nästa</button></div>}</>:null}

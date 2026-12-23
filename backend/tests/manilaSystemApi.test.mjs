@@ -15,7 +15,7 @@ const start=async server=>{await new Promise((resolve,reject)=>{server.once('err
 
 // Real routers, controllers, Stripe SDK, JWT auth and MongoDB transactions.
 // Only the external payment provider is simulated. No live credentials are used.
-test('System API: registration, historical Rewards, checkout, kitchen, refund, private and business inbox', {skip:!uri,timeout:180000}, async t=>{
+test('System API: registration, historical Rewards, checkout, kitchen, refund, Business inbox and paused subscriptions', {skip:!uri,timeout:180000}, async t=>{
   assert.match(uri,/^mongodb:\/\/127\.0\.0\.1:\d+\//,'Only disposable loopback MongoDB is permitted');
   const dbName='manila_system_test_'+randomUUID().replace(/-/g,'');
   const sessionById=new Map(), intents=new Map();
@@ -185,19 +185,26 @@ test('System API: registration, historical Rewards, checkout, kitchen, refund, p
     await event('charge.refunded',{payment_intent:last.session.payment_intent,amount_refunded:12000});
     me=await call('/api/loyalty/me',{token});assert.equal(me.count,9);assert.equal(me.rewards.length,0);
     assert.equal((await LoyaltyReward.findById(second.id)).state,'revoked');
-    // Both inquiry types receive no payment and are visible only to admin.
+    // Business receives no payment; private subscriptions are postponed and legacy rows stay hidden.
     const inquiryBase={name:'Test Customer',email,phone:'0700000000',acknowledged:true,requestId:randomUUID()};
     const sub={...inquiryBase,kind:'subscription',frequency:'weekly',selection:'mixed',fulfillment:'pickup',people:'2'};
     const before=requests;
-    await call('/api/customer-plans/inquiries',{method:'POST',body:sub,status:201});
-    await call('/api/customer-plans/inquiries',{method:'POST',body:sub,status:200});
-    await call('/api/customer-plans/inquiries',{method:'POST',body:{...inquiryBase,requestId:randomUUID(),kind:'business',company:'Test AB',businessType:'office',people:'10',notes:'Kontorsfika'},status:201});
+    await call('/api/customer-plans/inquiries',{method:'POST',body:sub,status:403});
+    assert.equal(await Inquiry.countDocuments(),0);
+    const legacy=await Inquiry.create(sub);
+    const business={...inquiryBase,requestId:randomUUID(),kind:'business',company:'Test AB',businessType:'office',people:'10',notes:'Kontorsfika'};
+    await call('/api/customer-plans/inquiries',{method:'POST',body:business,status:201});
+    await call('/api/customer-plans/inquiries',{method:'POST',body:business,status:200});
     await call('/api/customer-plans/admin',{token,status:403});
-    const inbox=await call('/api/customer-plans/admin',{token:adminToken});assert.equal(inbox.total,2);
-    const item=inbox.items.find(item=>item.kind==='subscription');
-    await call('/api/customer-plans/admin/'+item._id,{method:'PATCH',token:adminToken,body:{status:'accepted',offer:'2 produkter, 120 kr/vecka. Avhämtning.',expectedUpdatedAt:item.updatedAt}});
+    const inbox=await call('/api/customer-plans/admin',{token:adminToken});assert.equal(inbox.total,1);assert.equal(inbox.counts.new,1);
+    const item=inbox.items[0];assert.equal(item.kind,'business');
+    const badge=await call('/api/customer-plans/admin/count',{token:adminToken});assert.equal(badge.count,1);
+    await call('/api/customer-plans/admin?kind=subscription',{token:adminToken,status:400});
+    await call('/api/customer-plans/admin/'+legacy._id,{method:'PATCH',token:adminToken,body:{status:'closed',expectedUpdatedAt:legacy.updatedAt.toISOString()},status:409});
+    assert.equal((await Inquiry.findById(legacy._id)).status,'new');
+    await call('/api/customer-plans/admin/'+item._id,{method:'PATCH',token:adminToken,body:{status:'accepted',offer:'Kontorsfika 10 personer, 600 kr. Avhämtning.',expectedUpdatedAt:item.updatedAt}});
     assert.equal(await Inquiry.countDocuments({status:'accepted'}),1);assert.equal(requests,before,'inquiries must never call Stripe');
-    console.log('E2E: real MongoDB + API + Stripe SDK loopback: order paid/fulfilled/redeemed/refunded; both inquiry types and admin permissions verified');
+    console.log('E2E: real MongoDB + API + Stripe SDK loopback: order paid/fulfilled/redeemed/refunded; Business, paused subscriptions and admin permissions verified');
   }finally{
     await close(apiServer);await close(stripeServer);
     if(mongoose.connection.name===dbName)await mongoose.connection.dropDatabase();

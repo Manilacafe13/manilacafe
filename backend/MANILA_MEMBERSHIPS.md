@@ -1,9 +1,9 @@
-# Manila Rewards och kundplaner
+# Manila Rewards och Manila Business
 
 ## Kundresan
 Den vanliga menyn, kassan och gästköp behålls. På /rewards kan en inloggad kund se stämplar och upplåsta belöningar. Standardinställning: 100 kr faktiskt betalt produktvärde inkl. moms efter rabatter, exklusive leverans, per betald och slutförd beställning. Fem stämplar ger en adminvald produkt (standard max 60 kr), tio en adminvald produkt (standard max 100 kr). Både produktval och belöningsvärden styrs fritt i admin inom respektive prisgräns. Befintliga belöningar behåller sin ursprungliga gräns och produktlista. Ingen kombination med rabattkod eller Manila Solo; leveransvillkoren räknas om efter belöningen. Återbetalda köp räknas inte. Historiska order läses in från Mongoose via en uttrycklig engångsgenomgång i admin; nya order räknas automatiskt.
 
-På /prenumeration och /foretag skickar kunden en icke bindande intresseanmälan. Inga kortuppgifter, ingen debitering. Admin kan följa upp, skriva offert med pris och villkor och markera kundens godkännande. Avtalad betalning hanteras genom befintliga order- och betalningsrutiner; den här versionen skapar inte automatiska Stripe-prenumerationer eller schemalagda ordrar. Avslutade förfrågningar rensas efter 180 dagar.
+På /foretag skickar företag en icke bindande offertförfrågan. Privata vecko- och månadsplaner är pausade: länkarna visas inte, /prenumeration leder till menyn, API:t avvisar prenumerationsförfrågningar och admin visar endast företag. Befintlig modell/normalisering och versionshistorik bevaras för framtiden. Inga kortuppgifter, ingen debitering. Admin kan följa upp, skriva offert med pris och villkor och markera kundens godkännande. Avtalad betalning hanteras genom befintliga order- och betalningsrutiner; den här versionen skapar inte automatiska Stripe-prenumerationer eller schemalagda ordrar. Avslutade förfrågningar rensas efter 180 dagar.
 
 ## Inför publicering/aktivering
 - Bygg frontend/admin med deras riktiga låsta beroenden och originalbilder.
@@ -12,7 +12,7 @@ På /prenumeration och /foretag skickar kunden en icke bindande intresseanmälan
 - Testa en Stripe testorder med korrekt belopp, avbruten och utgången session, asynkron betalning, återbetalning och återspelade webbhooks. Befintlig webhook måste ta emot `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` och `charge.refunded`. Ingen ny Stripe-nyckel krävs.
 - Kontrollera även att stämpeln kommer exakt en gång när samma betalda order markeras Upphämtad/Levererad och korrigeras när den öppnas igen eller återbetalas.
 - Rewards är avstängt som standard. Kontrollera produktmarginalerna, välj godkända produkter i admin och aktivera först efter ovanstående test.
-- Bekräfta att företags-/prenumerationsförfrågningar visas i admin och att endast behörig personal kan läsa/ändra dem.
+- Bekräfta att företagsförfrågningar visas i admin och privata kundplaner avvisas och att endast behörig personal kan läsa/ändra dem.
 
 
 ## Historiska beställningar

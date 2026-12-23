@@ -53,7 +53,7 @@ const Sidebar = () => {
           <p>Rabattkoder</p>
         </NavLink>
 
-        <NavLink to="/customer-plans" className="sidebar-option" aria-label="Kundplaner & företag"><span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:"center"}}>▤</span><p>Kundplaner & företag</p><CustomerPlansCount /></NavLink>
+        <NavLink to="/customer-plans" className="sidebar-option" aria-label="Manila Business"><span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:"center"}}>▤</span><p>Manila Business</p><CustomerPlansCount /></NavLink>
 
         <NavLink to="/rewards" aria-label="Manila Rewards" className="sidebar-option"><span aria-hidden="true" style={{width:24,flexShrink:0,textAlign:"center"}}>🎁</span><p>Manila Rewards</p></NavLink>
 

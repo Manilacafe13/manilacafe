@@ -336,9 +336,9 @@ export const PrivacyPage = () => {
           Uppgifterna används för att administrera
           kundkonton, beställningar, betalningar,
           leveranser, upphämtningar och kundservice. Vi använder även de
-          uppgifter du själv lämnar i intresseanmälningar och företagsförfrågningar
+          uppgifter du själv lämnar i företagsförfrågningar
           för att återkomma med pris och upplägg samt följa upp förfrågan.
-          Inga prenumerationsbetalningar startas genom formulären. För Manila Rewards
+          Ingen betalning eller beställning startas genom företagsformuläret. För Manila Rewards
           behandlas kundkontots stämplar, kvalificerade beställningar och belöningar
           för att administrera medlemsprogrammet.
         </p>

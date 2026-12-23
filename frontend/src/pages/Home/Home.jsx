@@ -123,8 +123,7 @@ const Home = () => {
         <h2>Mer från Manila</h2>
         <div className="manila-more-links">
           <Link to="/rewards"><strong>Manila Rewards</strong><span>Ditt stämpelkort och dina belöningar</span><span aria-hidden="true">→</span></Link>
-          <Link to="/prenumeration"><strong>Vecko- & månadsplaner</strong><span>Dina favoriter, återkommande</span><span aria-hidden="true">→</span></Link>
-          <Link to="/foretag"><strong>För företag</strong><span>Fika, event & samarbeten</span><span aria-hidden="true">→</span></Link>
+          <Link to="/foretag"><strong>Manila Business</strong><span>Fika, event & samarbeten</span><span aria-hidden="true">→</span></Link>
         </div>
       </section>
       <section className="home-seo-section">
