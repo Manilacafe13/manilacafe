@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom'
 import axios from 'axios'
 import {StoreContext} from '../../context/StoreContext'
 import './CustomerPlans.css'
+import { useLandingSeo } from '../../utils/useLandingSeo'
 
 const planOptions=[
   {id:'weekly',title:'Varje vecka',description:'En återkommande beställning för din vardag.'},
@@ -18,6 +19,7 @@ const newId=()=>crypto.randomUUID()
 export default function CustomerPlans({kind='business'}) {
   const {url}=useContext(StoreContext)
   const business=kind==='business'
+  useLandingSeo(business?'business':'home')
   const [values,setValues]=useState({...initial,people:business?'':'1'})
   const [status,setStatus]=useState('idle')
   const [error,setError]=useState('')
@@ -51,15 +53,21 @@ export default function CustomerPlans({kind='business'}) {
     <Link to="/" className="cp-back">← Till menyn</Link>
     <div className="cp-hero">
       <div>
-        <h1 ref={heading} tabIndex={-1}>{business?'Manila Business':'Vecko- & månadsplaner'}</h1>
-        <p>{business?'Filippinska smaker till arbetsplatsen, eventet och nya samarbeten. Berätta vad ni söker så hittar vi ett upplägg tillsammans.':'Dina favoriter, varje vecka eller månad. Vi planerar en återkommande beställning som passar dig – utan att du behöver lägga samma order varje gång.'}</p>
+        <h1 ref={heading} tabIndex={-1}>{business?'Företag & event':'Vecko- & månadsplaner'}</h1>
+        <p>{business?'Beställ filippinskt kontorsfika, desserter och mat till möten, företagsevent och arbetsplatser i Göteborg. Vi tar fram ett anpassat förslag efter era önskemål.':'Dina favoriter, varje vecka eller månad. Vi planerar en återkommande beställning som passar dig – utan att du behöver lägga samma order varje gång.'}</p>
+        {business&&<a href="#offertforfragan" className="cp-hero-cta">Be om offert <span aria-hidden="true">→</span></a>}
       </div>
-      <div className="cp-hero-aside"><strong>{business?'En kontakt, flera möjligheter':'Din rytm. Dina favoriter.'}</strong><span>{business?'Offert efter behov och volym.':'Du godkänner pris och upplägg först.'}</span></div>
+      <div className="cp-hero-aside"><strong>{business?'Göteborg, Partille & Kungsbacka':'Din rytm. Dina favoriter.'}</strong><span>{business?'Avhämtning i Västra Frölunda eller leverans enligt överenskommelse.':'Du godkänner pris och upplägg först.'}</span></div>
     </div>
-    {status==='success'?<section className="cp-panel cp-success" role="status"><h2>Tack för din förfrågan!</h2><p>Vi återkommer till den e-postadress du angav med nästa steg. {business?'Ingen beställning är bindande innan ni godkänt vårt erbjudande.':'Ingen prenumeration har startat och inga pengar har dragits.'}</p><Link className="cp-primary" to="/">Fortsätt till menyn</Link></section>:
+    {business&&<section className="cp-services" aria-label="Våra företagslösningar">
+      <article><h2>Kontorsfika &amp; möten</h2><p>Överraska kollegorna med filippinska desserter, drycker och fika till arbetsdagen eller nästa möte.</p></article>
+      <article><h2>Event &amp; företagsbeställningar</h2><p>Mat och sötsaker till personalaktiviteter, kundträffar och andra tillfällen. Vi anpassar efter antal och tillgänglighet.</p></article>
+      <article><h2>Återkommande samarbeten</h2><p>Fråga oss om regelbundna företagsleveranser, återförsäljning eller caféautomater.</p></article>
+    </section>}
+    {status==='success'?<section id="offertforfragan" className="cp-panel cp-success" role="status"><h2>Tack för din förfrågan!</h2><p>Vi återkommer till den e-postadress du angav med nästa steg. {business?'Ingen beställning är bindande innan ni godkänt vårt erbjudande.':'Ingen prenumeration har startat och inga pengar har dragits.'}</p><Link className="cp-primary" to="/">Fortsätt till menyn</Link></section>:
     <div className="cp-layout">
-      <form className="cp-panel cp-form" onSubmit={submit}>
-        <h2>{business?'Berätta om ert företag':'Välj ditt upplägg'}</h2>
+      <form id="offertforfragan" className="cp-panel cp-form" onSubmit={submit}>
+        <h2>{business?'Offertförfrågan':'Välj ditt upplägg'}</h2>
         {business?<fieldset className="cp-fieldset"><legend>Vad är ni intresserade av?</legend><div className="cp-choice-grid">{businessOptions.map(([id,label])=><label key={id} className={'cp-choice'+(values.businessType===id?' chosen':'')}><input name="businessType" type="radio" value={id} checked={values.businessType===id} onChange={update}/><span>{label}</span></label>)}</div></fieldset>:
         <>
           <fieldset className="cp-fieldset"><legend>Hur ofta?</legend><div className="cp-choice-grid">{planOptions.map(p=><label key={p.id} className={'cp-choice'+(values.frequency===p.id?' chosen':'')}><input type="radio" name="frequency" value={p.id} checked={values.frequency===p.id} onChange={update}/><span><strong>{p.title}</strong><small>{p.description}</small></span></label>)}</div></fieldset>
@@ -86,5 +94,12 @@ export default function CustomerPlans({kind='business'}) {
         <li><strong>Du godkänner först</strong><span>{business?'Vi kommer överens om leverans och betalning.':'Vi kommer överens om beställningar och betalning innan planen börjar.'}</span></li>
       </ol><hr/><p>Vill du hellre beställa som vanligt? <Link to="/">Till vår meny</Link>.</p></aside>
     </div>}
+    {business&&<section className="cp-panel cp-faq" aria-label="Vanliga frågor om företagsbeställningar">
+      <h2>Vanliga frågor</h2>
+      <details><summary>Var kan ni leverera företagsbeställningar?</summary><p>Vi utgår från Västra Frölunda och erbjuder avhämtning eller leverans i Göteborg, Partille och Kungsbacka, enligt överenskommelse.</p></details>
+      <details><summary>Vad kostar kontorsfika eller mat till ett event?</summary><p>Priset beror på produkter, antal och leverans. Skicka en förfrågan så bekräftar vi pris och kapacitet innan ni bestämmer er.</p></details>
+      <details><summary>Är offertförfrågan bindande?</summary><p>Nej. Ingen beställning eller betalning skapas när ni skickar formuläret.</p></details>
+      <p>Nyfiken på våra produkter? <Link to="/">Se hela menyn</Link>.</p>
+    </section>}
   </main>
 }

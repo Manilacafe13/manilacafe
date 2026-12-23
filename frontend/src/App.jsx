@@ -129,7 +129,8 @@ const App = () => {
             />
 
 
-            <Route path="/rewards" element={<Rewards onLogin={() => setShowLogin(true)} />} />
+            <Route path="/lojalitetsprogram" element={<Rewards onLogin={() => setShowLogin(true)} />} />
+            <Route path="/rewards" element={<Navigate to="/lojalitetsprogram" replace />} />
             <Route path="/prenumeration" element={<Navigate to="/" replace />} />
             <Route path="/foretag" element={<CustomerPlans key="business" kind="business" />} />
 

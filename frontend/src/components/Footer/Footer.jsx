@@ -76,8 +76,8 @@ const Footer = () => {
               </Link>
             </li>
 
-            <li><Link to="/rewards">Manila Rewards</Link></li>
-            <li><Link to="/foretag">Manila Business</Link></li>
+            <li><Link to="/lojalitetsprogram">Lojalitetsprogram</Link></li>
+            <li><Link to="/foretag">Företag &amp; event</Link></li>
             <li>
               <Link to="/kopvillkor">
                 Köpvillkor

@@ -1,5 +1,20 @@
 {
+  "redirects": [
+    {
+      "source": "/rewards",
+      "destination": "/lojalitetsprogram",
+      "permanent": true
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/foretag",
+      "destination": "/foretag.html"
+    },
+    {
+      "source": "/lojalitetsprogram",
+      "destination": "/lojalitetsprogram.html"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"

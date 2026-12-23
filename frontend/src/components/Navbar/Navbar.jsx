@@ -301,8 +301,8 @@ const Navbar = ({ setShowLogin }) => {
                     <span>Mina beställningar</span>
                   </button>
 
-                  <button type="button" className="profile-dropdown-item" onClick={() => {setShowProfileMenu(false);navigate('/rewards')}}>
-                    <span className="profile-dropdown-icon" aria-hidden="true">🎁</span><span>Manila Rewards</span>
+                  <button type="button" className="profile-dropdown-item" onClick={() => {setShowProfileMenu(false);navigate('/lojalitetsprogram')}}>
+                    <span className="profile-dropdown-icon" aria-hidden="true">🎁</span><span>Lojalitetsprogram</span>
                   </button>
                   <div className="profile-dropdown-line" />
 
@@ -322,6 +322,10 @@ const Navbar = ({ setShowLogin }) => {
           )}
         </div>
       </nav>
+      {!['/cart','/order','/verify'].includes(location.pathname) && <nav className="manila-special-nav" aria-label="Företag och lojalitetsprogram">
+        <Link to="/foretag" aria-current={location.pathname==='/foretag'?'page':undefined} onClick={()=>setShowProfileMenu(false)}>Företag &amp; event</Link>
+        <Link to="/lojalitetsprogram" aria-current={location.pathname==='/lojalitetsprogram'?'page':undefined} onClick={()=>setShowProfileMenu(false)}>Lojalitetsprogram</Link>
+      </nav>}
     </>
   )
 }

@@ -1229,7 +1229,7 @@ const MyOrders = () => {
                 {/* ====================================== */}
 
                 <div className="order-summary">
-                  {Number(order.loyaltyDiscountAmount)>0 && <div className="order-summary-row"><span>Manila Rewards (inkl. moms, redan avdraget)</span><span>−{formatPrice(order.loyaltyDiscountAmount)}</span></div>}
+                  {Number(order.loyaltyDiscountAmount)>0 && <div className="order-summary-row"><span>Lojalitetsprogrammet (inkl. moms, redan avdraget)</span><span>−{formatPrice(order.loyaltyDiscountAmount)}</span></div>}
 
 
                   <div className="order-summary-row">
