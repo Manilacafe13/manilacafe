@@ -16,14 +16,15 @@ export default function RootLayout() {
   const [ready,error]=useFonts({Inter_400Regular,Inter_500Medium,Inter_600SemiBold,Inter_700Bold,Inter_800ExtraBold,Lora_600SemiBold});
   if(!ready&&!error)return <View style={{flex:1,backgroundColor:tone.background,alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={tone.purple}/></View>;
   return <FontProvider ready={ready}><ManilaProvider>
-    <StatusBar style="dark"/>
-    <Stack screenOptions={{headerTintColor:tone.plum,headerStyle:{backgroundColor:tone.surface},headerShadowVisible:false,headerTitleStyle:{fontFamily:ready?fonts.semibold:undefined,fontSize:17},contentStyle:{backgroundColor:tone.background}}}>
+    <StatusBar style="light"/>
+    <Stack screenOptions={{headerTintColor:tone.chromeText,headerStyle:{backgroundColor:tone.chrome},headerShadowVisible:false,headerTitleStyle:{fontFamily:ready?fonts.semibold:undefined,fontSize:17},contentStyle:{backgroundColor:tone.background}}}>
       <Stack.Screen name="(tabs)" options={{headerShown:false}}/>
       <Stack.Screen name="product/[id]" options={{title:'Produkt',headerBackTitle:'Tillbaka'}}/>
       <Stack.Screen name="packages" options={{title:'Manila-paket',headerBackTitle:'Tillbaka'}}/>
       <Stack.Screen name="rewards" options={{title:'Lojalitetsprogram',headerBackTitle:'Tillbaka'}}/>
       <Stack.Screen name="business" options={{title:'Företag & event',headerBackTitle:'Tillbaka'}}/>
       <Stack.Screen name="checkout" options={{title:'Kassa',headerBackTitle:'Varukorg'}}/>
+      <Stack.Screen name="track" options={{title:'Orderstatus',headerBackTitle:'Tillbaka'}}/>
     </Stack>
   </ManilaProvider></FontProvider>;
 }

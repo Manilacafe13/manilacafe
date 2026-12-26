@@ -25,6 +25,8 @@ import Stripe from "stripe";
 import validator from "validator";
 
 import { sendOrderConfirmation } from "../services/orderEmail.js";
+import { orderTrackingLink, orderTrackingView, buildStatusNotice } from "../services/orderTracking.js";
+import { flushOrderStatusNotices } from "../services/orderStatusNotifications.js";
 
 import {
   validateManilaSolo,
@@ -3187,6 +3189,8 @@ const verifyOrder = async (req, res) => {
           : "Betalningen lyckades.",
 
       warning: result.warning,
+      trackingLink: orderTrackingLink(result.order),
+      tracking: orderTrackingView(result.order),
 
       data: result.order
 
@@ -3888,20 +3892,23 @@ const updateStatus = async (req, res) => {
           : [])
       ];
     }
+    const statusFields={status:normalizedStatus};
+    if(order.status!==normalizedStatus)statusFields.orderStatusNotice=buildStatusNotice(order,normalizedStatus);
     let updated;
     if (order.loyaltyConfig || order.loyaltyStampState === 'earned') {
       const session = await mongoose.startSession();
       try { await session.withTransaction(async()=>{
-        updated = await orderModel.findOneAndUpdate(filter, {$set:{status:normalizedStatus}}, {new:true,runValidators:true,session});
+        updated = await orderModel.findOneAndUpdate(filter, {$set:statusFields}, {new:true,runValidators:true,session});
         if (!updated) return;
         if (normalizedStatus === 'Avbruten') await reverseStamp(updated,session);
         else await earnStamp(updated,session);
         await updated.save({session});
       }); } finally { await session.endSession(); }
     } else {
-      updated = await orderModel.findOneAndUpdate({...filter,loyaltyConfig:null,loyaltyStampState:{$ne:"earned"}}, { $set: { status: normalizedStatus } }, { new: true, runValidators: true });
+      updated = await orderModel.findOneAndUpdate({...filter,loyaltyConfig:null,loyaltyStampState:{$ne:"earned"}}, { $set: statusFields }, { new: true, runValidators: true });
     }
     if (!updated) return res.status(409).json({ success: false, message: "Ordern ändrades precis. Uppdatera och försök igen." });
+    if(statusFields.orderStatusNotice)void flushOrderStatusNotices().catch(()=>console.warn("Order status notification queue unavailable"));
     return res.json({ success: true, message: "Orderstatus uppdaterad.", data: updated });
   } catch (error) {
     console.error("Update status error:", error);

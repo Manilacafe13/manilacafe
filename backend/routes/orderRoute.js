@@ -20,6 +20,8 @@ import authMiddleware, {
 } from "../middleware/auth.js";
 
 import adminAuth from "../middleware/adminAuth.js";
+import orderModel from "../models/orderModel.js";
+import { verifyTrackingCode, orderTrackingView } from "../services/orderTracking.js";
 
 const orderRouter = express.Router();
 const quoteLimiter = rateLimit({windowMs:60_000,limit:12,standardHeaders:"draft-8",legacyHeaders:false,
@@ -29,6 +31,20 @@ orderRouter.post("/delivery-quote",quoteLimiter,async(req,res)=>{
   const result=await quoteDelivery(req.body?.address);
   const status=result.status==="ok"||result.status==="disabled"?200:result.status==="unavailable"?503:400;
   return res.status(status).json({success:result.status==="ok",...result});
+});
+// Signed, order-specific bearer code; read-only POST prevents codes appearing in request URLs.
+const trackingLimiter=rateLimit({windowMs:60_000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,
+  message:{success:false,message:"För många försök. Vänta en minut och försök igen."}});
+orderRouter.post("/track",trackingLimiter,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const id=verifyTrackingCode(req.body?.code);
+  if(!id)return res.status(404).json({success:false,message:"Spårningslänken är ogiltig eller har gått ut."});
+  try {
+    const order=await orderModel.findOne({_id:id,payment:true}).select("_id payment status deliveryMethod requestedDate requestedTime updatedAt").lean();
+    const data=orderTrackingView(order);
+    if(!data)return res.status(404).json({success:false,message:"Beställningen kunde inte hittas."});
+    return res.json({success:true,data});
+  }catch{return res.status(503).json({success:false,message:"Orderstatus är tillfälligt otillgänglig."});}
 });
 orderRouter.get("/capacity", getKitchenCapacity);
 orderRouter.patch("/capacity", authMiddleware, adminAuth, updateKitchenCapacity);
@@ -73,6 +89,7 @@ orderRouter.post(
 
 orderRouter.post(
   "/verify",
+  (req,res,next)=>{res.set("Cache-Control","no-store");next();},
   verifyOrder
 );
 

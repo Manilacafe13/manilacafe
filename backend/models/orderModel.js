@@ -722,6 +722,17 @@ discountValue: {
     // ORDER STATUS
     // ==================================================
 
+    // Latest customer notification, persisted atomically with order status.
+    orderStatusNotice: {
+      type: new mongoose.Schema({
+        eventId: {type:String,required:true}, status: {type:String,required:true},
+        attempts: {type:Number,default:0,min:0}, nextAttemptAt: Date,
+        sentAt: {type:Date,default:null}, leaseUntil: {type:Date,default:null},
+        claimId: {type:String,default:null}, providerId: String
+      }, {_id:false}),
+      default:null
+    },
+
     // Internal admin planning, independent of payment and fulfillment.
     kitchenPaused: { type: Boolean, default: false },
     workflowVersion: { type: Number, default: 0, min: 0 },
@@ -850,6 +861,7 @@ orderSchema.index({
 });
 
 orderSchema.index({ stockReservationStatus: 1, stockReservedAt: 1 });
+orderSchema.index({ "orderStatusNotice.nextAttemptAt": 1, "orderStatusNotice.sentAt": 1 });
 orderSchema.index({ loyaltyReservationStatus: 1, loyaltyReservedAt: 1 });
 
 

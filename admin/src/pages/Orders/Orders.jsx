@@ -633,6 +633,11 @@ const Orders = ({ url }) => {
                   <span><strong>{formatDay(order.requestedDate)}</strong> · <strong>{order.requestedTime || 'TID SAKNAS'}</strong></span>
                   <span>{pickup ? '📍 HÄMTAS' : '🚗 LEVERERAS'}</span>
                 </div>
+                {order.orderStatusNotice?.status === order.status && (
+                  <p role="status" style={{padding:"7px 10px",margin:"5px 0",fontSize:12,borderRadius:8,background:order.orderStatusNotice.sentAt?"#e8f5e9":"#f5eefb",color:order.orderStatusNotice.sentAt?"#286539":Number(order.orderStatusNotice.attempts)>=8?"#9c3d56":"#7040a0"}}>
+                    Kundavisering: {order.orderStatusNotice.sentAt?"E-post accepterad av leverantören":Number(order.orderStatusNotice.attempts)>=8?"Kunde inte skickas – kontakta kunden manuellt":Number(order.orderStatusNotice.attempts)>0?"Skickas eller försöker igen":"Köad för utskick"}
+                  </p>
+                )}
                 {order.etaNeedsReview && !["Levererad","Upphämtad","Avbruten"].includes(order.status) && <p role="status" style={{color:"#9a5800",padding:8}}>Kontrollera utlovad tid – betalningen kom nära tidsintervallet.</p>}
                 <div className="mc-order-top">
                   <div><span className="mc-order-kicker">ORDER</span><h2>{orderNumber(order._id)}</h2></div>

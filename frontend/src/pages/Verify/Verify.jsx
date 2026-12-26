@@ -37,6 +37,8 @@ const Verify = () => {
 
   const [status, setStatus] =
     useState("loading")
+  const [tracking,setTracking]=useState(null)
+  const [trackingLink,setTrackingLink]=useState(null)
 
 
   const [message, setMessage] =
@@ -188,6 +190,8 @@ const Verify = () => {
           trackCheckoutEvent("checkout_verified", {
             payment_result: "paid"
           });
+          setTracking(response.data.tracking || null)
+          setTrackingLink(response.data.trackingLink || null)
           setStatus("success")
 
 
@@ -324,6 +328,13 @@ const Verify = () => {
             </p>
 
 
+            {tracking && <div style={{background:'#f5eefb',borderRadius:14,padding:16,margin:'18px 0',textAlign:'left',display:'grid',gap:8}}>
+              <strong>{tracking.method==='pickup'?'Bokad avhämtning':'Bokad leverans'}</strong>
+              <strong style={{fontSize:20,color:'#7040a0'}}>{tracking.date} · {tracking.time}</strong>
+              {tracking.pickupAddress&&<><p>{tracking.pickupAddress}</p><a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(tracking.pickupAddress)} target="_blank" rel="noopener noreferrer">Öppna vägbeskrivning</a><p>Hämta på din bokade tid. Vi meddelar när beställningen är klar.</p></>}
+              {tracking.method==='delivery'&&<p>Vi meddelar dig när beställningen är på väg.</p>}
+              {trackingLink&&<a href={trackingLink} rel="noreferrer" style={{background:'#7040a0',color:'white',padding:12,borderRadius:10,textAlign:'center',fontWeight:700}}>Följ beställningen</a>}
+            </div>}
             <div className="verify-actions">
 
 

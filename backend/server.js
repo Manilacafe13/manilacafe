@@ -11,6 +11,7 @@ import mongoose from "mongoose";
 // ======================================================
 
 import { connectedDB } from "./config/db.js";
+import { flushOrderStatusNotices } from "./services/orderStatusNotifications.js";
 
 // ======================================================
 // API ROUTERS
@@ -251,6 +252,11 @@ connectedDB().then(() => {
   void run();
   const stockTimer = setInterval(run, 5 * 60 * 1000);
   stockTimer.unref?.();
+  const notify=()=>flushOrderStatusNotices().catch(()=>console.warn("Order notification queue unavailable"));
+  void notify();
+  const noticeTimer=setInterval(notify,30_000);
+  noticeTimer.unref?.();
+
 });
 
 // ======================================================

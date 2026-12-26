@@ -1,4 +1,4 @@
-# Manila Café — mobilapp v0.5.0
+# Manila Café — mobilapp v0.6.0
 Native Expo Router förhandsversion för iOS och Android. Avsedd för kurering på fysisk telefon, inte butiksrelease.
 ## Kör
 Node 24 (utan krav på Homebrew):
@@ -13,6 +13,12 @@ Logga in med samma Expo-konto i Expo CLI och Expo Go om det krävs.
 - Samma produktkort med plus/minus direkt på bilden, verkliga produktstickers och originalfoton. Mobilfördelar: favoriter, snabb varukorg, mjuk taktil återkoppling, fast sökning, rutnäts- och listläge.
 - Tomma kategorier döljs; nya kategorier från servern visas automatiskt. Längre SEO-text hör till hemsidan; varumärkesberättelsen finns kvar.
 - Leveranstider är endast indikativa och hämtas från publika kapacitetsregler; slutlig bekräftelse sker på hemsidan.
+
+## Orderstatus och betalningsinformation
+- Lila sidhuvud, flikar och lavendelbakgrund, officiella betalningsbilder från hemsidan (Visa, Mastercard, Klarna). Betalningar genom Stripe på hemsidan; mobilkassan är fortfarande ett testflöde.
+- Startsidan och Mer har **Följ din beställning**. Klistra in den privata spårningslänken som ges efter verifierad betalning på hemsidan eller i orderbekräftelsen. Appen läser endast orderstatus, inte kundens privata adress eller betalningsuppgifter. Status uppdateras var 15:e sekund medan vyn är aktiv.
+- Testbeställningar visar bokad tid, avhämtningsadressen och ett separat simulerat flöde för avhämtning/leverans. De skickar inte verkliga meddelanden.
+- Riktiga länkar och e-poststatus kräver att backend och hemsidan från samma utvecklingsgren först har driftsatts och verifierats i testmiljö. Pushaviseringar, GPS, överföring av appens varukorg till riktiga kassan och native checkout ingår inte i denna version.
 
 ## Innehåll
 - Riktiga Manila Café-menyn via publika GET-anrop till https://manilacafe-api.onrender.com; kundpris inklusive moms, stock, produktstickers, originalbilder och beskrivningar. Dra ned för uppdatering.

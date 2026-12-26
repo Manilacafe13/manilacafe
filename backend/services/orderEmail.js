@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { PICKUP_ADDRESS,orderTrackingLink } from "./orderTracking.js";
 
 
 // ======================================================
@@ -177,6 +178,9 @@ const sendOrderConfirmation =
       escapeHtml(
         order.requestedTime || ""
       );
+    const trackingLink=orderTrackingLink(order);
+    const pickup=order.deliveryMethod==="pickup";
+
 
 
     // ==================================================
@@ -409,6 +413,8 @@ const sendOrderConfirmation =
                   <strong>Tid:</strong>
                   ${requestedTime}
                 </p>
+                ${pickup ? `<p style="margin:12px 0 0"><strong>Avhämtningsadress:</strong> ${escapeHtml(PICKUP_ADDRESS)}</p><p style="margin:8px 0 0">Hämta vid den bokade tiden. Vi skickar ett meddelande när din beställning är klar.</p>` : `<p style="margin:12px 0 0">Vi meddelar dig när din beställning är på väg.</p>`}
+                ${trackingLink ? `<p style="margin:18px 0 0"><a href="${escapeHtml(trackingLink)}" style="background:#7040a0;color:white;text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block">Följ beställningen</a></p>` : ""}
 
               </div>
 
@@ -635,6 +641,8 @@ Order-ID: ${orderId}
 Mottagande: ${deliveryMethod}
 Datum: ${requestedDate}
 Tid: ${order.requestedTime || ""}
+${pickup ? `Avhämtningsadress: ${PICKUP_ADDRESS}\nHämta vid den bokade tiden. Vi meddelar när beställningen är klar.` : "Vi meddelar dig när beställningen är på väg."}
+${trackingLink ? `Följ beställningen: ${trackingLink}` : ""}
 
 DIN BESTÄLLNING
 

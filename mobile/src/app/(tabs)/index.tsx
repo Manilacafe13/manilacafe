@@ -4,6 +4,9 @@ import {useManila} from '../../ManilaContext';
 import {tone} from '../../theme';
 import {BrandHeader,CatalogFeedback,Page,TestNotice,CartShortcut} from '../../components/UI';
 import {Text} from '../../components/Typography';
+import {PaymentMethods} from '../../components/PaymentMethods';
+import {ActionRow,Section} from '../../components/Sections';
+import {router} from 'expo-router';
 import {WebsiteHero,JumpLink,DiscoverCards,WebsitePackages,WebsiteProductGroup,WebsiteTasteJourney,WebsiteStory,WebsiteFuture} from '../../components/StorefrontHome';
 import {storefrontGroups,storefrontGroup} from '../../storefrontPresentation';
 
@@ -29,6 +32,8 @@ export default function Home(){
        {hasPackages&&<JumpLink label="Paket" onPress={()=>jump('packages')} highlight/>}
        {groups.map(g=><JumpLink key={g.id} label={g.label} onPress={()=>jump(g.id)}/>)}
      </View>
+     <PaymentMethods compact/>
+     <Section style={{padding:11,backgroundColor:tone.soft}}><ActionRow label="Följ din beställning" description="Se när maten är klar eller på väg" icon="receipt-outline" onPress={()=>router.push('/track')}/></Section>
      <DiscoverCards/>
      {hasPackages&&<View onLayout={event=>remember('packages',event)}><WebsitePackages/></View>}
      {loading||error||products.length===0?<CatalogFeedback/>:null}

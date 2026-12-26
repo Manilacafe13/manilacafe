@@ -20,19 +20,19 @@ const assets:Record<string,number> = {
   'demo-float':require('../../assets/menu_2.png'),
 };
 export function Page({children}:{children:ReactNode}) {
-  return <SafeAreaView edges={['top','left','right']} style={s.page}>{children}</SafeAreaView>;
+  return <SafeAreaView edges={['top','left','right']} style={s.safeChrome}><View style={s.page}>{children}</View></SafeAreaView>;
 }
 export function BrandHeader() {
   const {capacity,demo}=useManila();
   const open=capacity?isBusinessOpen(new Date(),capacity.closures):null;
   return <View style={s.header}>
     <Pressable style={s.brand} onPress={()=>router.navigate('/')} accessibilityRole="button" accessibilityLabel="Manila Café, startsidan">
-      <Image source={require('../../assets/manila-logo.png')} resizeMode="contain" style={s.logo} accessibilityLabel="Manila Café"/>
+      <View style={s.logoWrap}><Image source={require('../../assets/manila-logo.png')} resizeMode="contain" style={s.logo} accessibilityLabel="Manila Café"/></View>
       <View style={{gap:2,flexShrink:1}}><Text style={s.wordmark} numberOfLines={1}>Manila Café</Text><Text style={s.previewLabel}>{demo?'Testmeny':'Förhandsvisning'}</Text></View>
     </Pressable>
     <Pressable style={s.location} onPress={()=>openWebsite('/leverans')} accessibilityRole="button" accessibilityLabel="Göteborg, leveransinformation">
-      <Ionicons name="location-outline" color={tone.purple} size={19}/>
-      <View style={{gap:2}}><Text style={s.locationText}>Göteborg</Text>{open!==null&&<View style={{flexDirection:'row',alignItems:'center',gap:4}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:open?tone.green:tone.dim}}/><Text style={{fontSize:10,color:open?tone.green:tone.dim}}>{open?'Öppet nu':'Stängt nu'}</Text></View>}</View>
+      <Ionicons name="location-outline" color={tone.chromeActive} size={19}/>
+      <View style={{gap:2}}><Text style={s.locationText}>Göteborg</Text>{open!==null&&<View style={{flexDirection:'row',alignItems:'center',gap:4}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:open?'#A6F0B7':tone.chromeMuted}}/><Text style={{fontSize:10,color:open?'#D1FADB':tone.chromeMuted}}>{open?'Öppet nu':'Stängt nu'}</Text></View>}</View>
     </Pressable>
   </View>;
 }
@@ -156,11 +156,11 @@ export function QuantityControl({quantity,onMinus,onPlus,plusDisabled=false,labe
 }
 
 const s=StyleSheet.create({
-  page:{flex:1,backgroundColor:tone.background},
-  header:{minHeight:66,paddingHorizontal:17,paddingVertical:7,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,backgroundColor:tone.surface,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:tone.border},
+  page:{flex:1,backgroundColor:tone.background},safeChrome:{flex:1,backgroundColor:tone.chrome},
+  header:{minHeight:66,paddingHorizontal:17,paddingVertical:7,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,backgroundColor:tone.chrome,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:'#8A5DB5'},
   brand:{flex:1,flexDirection:'row',alignItems:'center',gap:5},
-  logo:{width:58,height:43},wordmark:{fontFamily:fonts.display,fontSize:19,letterSpacing:-.65,color:tone.plum},previewLabel:{fontSize:10,color:tone.dim},
-  location:{flexDirection:'row',alignItems:'center',gap:4},locationText:{fontSize:12,fontWeight:'600',color:tone.plum},
+  logoWrap:{backgroundColor:tone.chromeMuted,borderRadius:12,padding:3},logo:{width:46,height:36},wordmark:{fontFamily:fonts.display,fontSize:19,letterSpacing:-.65,color:tone.chromeText},previewLabel:{fontSize:10,color:tone.chromeMuted},
+  location:{flexDirection:'row',alignItems:'center',gap:4},locationText:{fontSize:12,fontWeight:'600',color:tone.chromeText},
   notice:{backgroundColor:tone.soft,borderRadius:13,flexDirection:'row',alignItems:'center',gap:8,padding:12},
   noticeText:{color:tone.plum,fontSize:12,flex:1,lineHeight:17},
   button:{backgroundColor:tone.purple,borderRadius:15,minHeight:49,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,paddingHorizontal:16,paddingVertical:12},

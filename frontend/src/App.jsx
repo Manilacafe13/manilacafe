@@ -1,6 +1,6 @@
 
 import React, { lazy, Suspense, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import Navbar from './components/Navbar/Navbar'
 import Footer from './components/Footer/Footer'
@@ -18,6 +18,7 @@ import ClosureNotice from './components/ClosureNotice/ClosureNotice'
 const Cart = lazy(() => import('./pages/Cart/Cart'))
 const PlaceOrder = lazy(() => import('./pages/PlaceOrder/PlaceOrder'))
 const Verify = lazy(() => import('./pages/Verify/Verify'))
+const TrackOrder = lazy(() => import('./pages/TrackOrder/TrackOrder'))
 const MyOrders = lazy(() => import('./pages/MyOrders/MyOrders'))
 const Rewards = lazy(() => import('./pages/Rewards/Rewards'))
 const CustomerPlans = lazy(() => import('./pages/CustomerPlans/CustomerPlans'))
@@ -44,9 +45,13 @@ import {
 } from './pages/Information/InformationPages'
 
 
-const App = () => {
+const App = ({ initialTrackingCode = "" }) => {
 
   const [showLogin, setShowLogin] = useState(false)
+  const location=useLocation()
+  // Private order view: no optional analytics, livechat, or third-party widgets.
+  if(location.pathname==="/sparning") return <Suspense fallback={<main className="page-loading">Hämtar beställningen…</main>}><TrackOrder initialCode={initialTrackingCode}/></Suspense>
+
 
   return (
     <>

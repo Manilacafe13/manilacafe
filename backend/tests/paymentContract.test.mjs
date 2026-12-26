@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {orderTrackingLink,orderTrackingView} from '../services/orderTracking.js';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=process.env.MANILA_TEST_ROOT || path.resolve(here, '../..');
@@ -61,7 +62,7 @@ function fixture({stock=10,quantity=2, userId='eeeeeeeeeeeeeeeeeeeeeeee', orderI
     if(state.users[id])state.users[id].cartData=copy(update.cartData);
   }};
   const stripe={checkout:{sessions:{retrieve:async()=>stripeSession}},webhooks:{constructEvent:(raw,signature)=>{if(signature!=='sig_test_ok')throw new Error('Bad test signature'); return raw}}};
-  const sandbox={mongoose,foodModel,orderModel,userModel,
+  const sandbox={mongoose,foodModel,orderModel,userModel,orderTrackingLink,orderTrackingView,
     redeemDiscount:async()=>{state.discountRedemptions++;return true},
     releaseDiscount:async()=>true,getStripe:()=>stripe,sendOrderConfirmationSafely:async()=>{},process:{env:{STRIPE_WEBHOOK_SECRET:'test_only'}},console:{log(){},error(){}}, Date,Number,String,Map,Math,Error,Object,Array,Set,
   };
