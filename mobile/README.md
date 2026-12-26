@@ -1,28 +1,38 @@
-# Manila Café — mobilapp (fas 1)
+# Manila Café — mobilapp v0.2.0
 
-React Native / Expo SDK 58, iOS och Android, separat från frontend, admin och backend.
+Expo SDK 58, React Native, TypeScript och Expo Router för iOS och Android. Detta är ett separat utvecklingsprojekt. Ingen server, databas eller produktionssida ändras.
 
-## Kör lokalt
-I repots rot:
+## Lokal test på iPhone / Android
+Använd Node.js 24 (minst 24.3) eller motsvarande kompatibel version från package.json. I mobilprojektets mapp:
 ```bash
-cd mobile
 npm ci
 npm test
 npm run typecheck
-npm start
+npm run lint
+npm start -- --go
 ```
-Använd en kompatibel Expo Go-version eller en development build. Skanna QR-koden på samma nätverk. Ingen native build eller publicering är genomförd ännu.
-
-## Testdata och meny-API
-Som standard visas en tydligt märkt offline-exempelmeny. Endast när en backendadress uttryckligen konfigureras hämtas en riktig meny. För att testa i isolerad miljö, sätt i `.env.local` (ändra till din testservers faktiska adress):
-```dotenv
-EXPO_PUBLIC_MANILA_API_URL=https://staging.example.com
+Om datorns ordinarie Node-version är äldre:
+```bash
+npm exec --yes --package=node@24 -- bash -c 'set -e; npm ci; npm test; npm run typecheck'
+npm exec --yes --package=node@24 -- ./node_modules/.bin/expo start --go
 ```
-Variabeln är offentlig; använd aldrig hemligheter här. Endast `GET /api/food/list` används; inga beställningar, login, betalningar, lagerreservationer eller kunddata hanteras i denna fas. Menypriset föredrar backendens `priceIncludingVat` med samma äldre 6 %-fallback som hemsidan. Exempelmenyn är inte en aktuell lager- eller prislista. Ingen produktionsadress behövs.
+Öppna QR-koden med kompatibel Expo Go på samma nätverk. Om Expo begär inloggning, logga in på samma konto på dator och telefon.
 
-## Nästa faser
-- Bekräfta UI och appikon samt test på fysiska enheter.
-- Produktdetaljer, val och varukorg; backendstyrd tillgänglighet/ETA, Big Size och stängningar.
-- Säker autentisering och lojalitetskonto.
-- Isolerad integrationstest av checkout / Stripe, orderstatus och pushnotiser.
-- Releasekonfiguration, App Store och Google Play.
+## Testmiljö
+- Hem, Meny, Varukorg och produktdetaljer.
+- Exempelpriser och kategoribilder från den befintliga hemsidan. Ingen aktuell lager- eller prislista.
+- Testvarukorg: lokalt i sessionen, max 20 per produkt, priser inklusive moms. Ingen beställning, serveruppdatering, kassafunktion, leveransberäkning eller betalning.
+- Endast om en backendadress uttryckligen konfigureras hämtas riktigt menyinnehåll via GET /api/food/list. Vid fel visas ingen fingerad meny.
+- För att testa en separat backend, sätt `EXPO_PUBLIC_MANILA_API_URL=https://staging.example.com` i .env.local (byt till testserverns faktiska basadress). Variabeln är offentlig; lägg aldrig in hemligheter här.
+- Testvarukorgen avser endast basprodukter; kundval, Big Size, tider, stängningar, lagerreservationer, rabatter och lojalitetsprogram kräver fortsatt integration och backendvalidering.
+
+## Regression
+```bash
+npm test
+npm run typecheck
+npm run lint
+npx expo export --platform ios --platform android
+```
+
+## Nästa steg
+Fysisk test av alla fyra vyer; isolerad backend för produktval, tillgänglighet, ETA och kundkonto; checkout med Stripe Sandbox; pushnotiser och release.

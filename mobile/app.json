@@ -2,7 +2,7 @@
   "expo": {
     "name": "Manila Café",
     "slug": "manila-cafe",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -10,6 +10,14 @@
     },
     "android": {
       "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "scheme": "manilacafe",
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }

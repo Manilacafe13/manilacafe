@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {cartSummary,changeQuantity,quantityOf,reconcileCart,setQuantity,MAX_QUANTITY} from '../src/cart.ts';
+const p={id:'a',name:'A',description:'',category:'Dessert',priceIncludingVat:65.35,unavailable:false};
+const q={...p,id:'b',priceIncludingVat:55};
+test('adds and combines quantities for a product',()=>{let cart=changeQuantity({},p,1);cart=changeQuantity(cart,p,2);assert.equal(quantityOf(cart,'a'),3);});
+test('clamps maximum quantity and removes at zero',()=>{let cart=changeQuantity({},p,100);assert.equal(quantityOf(cart,'a'),MAX_QUANTITY);cart=changeQuantity(cart,p,-100);assert.equal(quantityOf(cart,'a'),0);assert.deepEqual(cart,{});});
+test('rejects adding unknown/unavailable products and noninteger quantities',()=>{assert.deepEqual(changeQuantity({},undefined,1),{});assert.deepEqual(changeQuantity({},{...p,unavailable:true},1),{});assert.deepEqual(changeQuantity({},p,1.5),{});});
+test('totals in integer cents, including already gross prices',()=>{const cart={a:3,b:2};const result=cartSummary(cart,[p,q]);assert.equal(result.count,5);assert.equal(result.totalOre,30605);assert.equal(result.lines[0].totalOre,19605);});
+test('reconciliation removes deleted and unavailable products',()=>{assert.deepEqual(reconcileCart({a:2,b:3,missing:1},[p,{...q,unavailable:true}]),{a:2});});
+test('summary uses latest menu prices and never double-adds VAT',()=>{assert.equal(cartSummary({a:2},[{...p,priceIncludingVat:70}]).totalOre,14000);});
+test('prototype names are ordinary cart keys, not object prototype mutations',()=>{const cart=setQuantity({},'__proto__',2);assert.equal(quantityOf(cart,'__proto__'),2);assert.equal(Object.getPrototypeOf(cart),Object.prototype);assert.equal(quantityOf({},'toString'),0);});
