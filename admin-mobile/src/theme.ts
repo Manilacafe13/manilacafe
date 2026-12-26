@@ -1,0 +1,2 @@
+export const tone={chrome:'#342043',purple:'#7040A0',lavender:'#EDE3F8',background:'#F5F0FA',surface:'#FFFFFF',border:'#E7DDEB',plum:'#342043',dim:'#625B6B',gold:'#F2D49C',green:'#286539',greenBg:'#E7F5E9',rose:'#9C3D56',roseBg:'#FBE8EE',amber:'#875100',amberBg:'#FFF2D8',white:'#FFFFFF'};
+export const fonts={regular:'Inter_400Regular',medium:'Inter_500Medium',semibold:'Inter_600SemiBold',bold:'Inter_700Bold',extra:'Inter_800ExtraBold',display:'Lora_600SemiBold'};

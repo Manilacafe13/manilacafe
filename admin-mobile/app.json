@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Manila Admin",
+    "slug": "manila-admin",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "manilaadmin",
+    "icon": "./assets/admin-icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "se.manilacafe.admin"
+    },
+    "android": {
+      "package": "se.manilacafe.admin",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

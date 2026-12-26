@@ -1,0 +1,75 @@
+import {parseOrders,parseOrder,parseProducts,parseCapacity,parseRecipes,validateMutation,type Order,type Product,type Capacity,type Recipe,type Mutation} from './models.ts';
+export const DEFAULT_API='https://manilacafe-api.onrender.com';
+export type AdminClient={
+ name:string;mode:'demo'|'connected';canWrite:boolean;
+ orders:(signal?:AbortSignal)=>Promise<Order[]>;
+ products:(signal?:AbortSignal)=>Promise<Product[]>;
+ capacity:(signal?:AbortSignal)=>Promise<Capacity>;
+ recipes:(signal?:AbortSignal)=>Promise<Recipe[]>;
+ mutate:(order:Order,action:Mutation,signal?:AbortSignal)=>Promise<Order>;
+};
+type Fetcher=typeof fetch;
+type Json=Record<string,unknown>;
+export class ApiError extends Error{status:number;constructor(status:number,message:string){super(message);this.status=status;this.name='ApiError';}}
+function record(x:unknown):Json {if(!x||typeof x!=='object'||Array.isArray(x))throw new ApiError(502,'Ogiltigt svar från servern.');return x as Json;}
+export function apiOrigin(value:string){
+ const url=new URL(value);
+ if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Adminanslutning kräver en HTTPS-server utan sökväg.');
+ return url.origin;
+}
+const errorMessage=(status:number)=>status===401?'Inloggningen har upphört eller uppgifterna är felaktiga.':status===403?'Administratörsbehörighet krävs.':status===409?'Ordern har ändrats eller åtgärden är inte längre tillåten. Uppdatera ordern.':status===429?'För många försök. Vänta en stund.':status===404?'Funktionen eller ordern finns inte på servern.':status>=500?'Servern är tillfälligt otillgänglig.':'Servern avvisade åtgärden.';
+type Request={method?:'GET'|'POST'|'PATCH';body?:unknown;token?:string;signal?:AbortSignal};
+async function request(base:string,path:string,options:Request={},fetcher:Fetcher=fetch):Promise<Json>{
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ const cancel=()=>controller.abort();
+ if(options.signal?.aborted)controller.abort();
+ options.signal?.addEventListener('abort',cancel,{once:true});
+ try {
+  let response:Response;
+  try {response=await fetcher(base+path,{method:options.method??'GET',headers:{Accept:'application/json',...(options.body!==undefined?{'Content-Type':'application/json'}:{}),...(options.token?{Authorization:'Bearer '+options.token}:{})},...(options.body!==undefined?{body:JSON.stringify(options.body)}:{}),redirect:'error',cache:'no-store',signal:controller.signal});}
+  catch{throw new ApiError(0,'Ingen säker kontakt med servern. Kontrollera anslutningen.');}
+  if(response.url&&new URL(response.url).origin!==base)throw new ApiError(0,'Anslutningen pekade om till en annan server.');
+  if(!response.ok)throw new ApiError(response.status,errorMessage(response.status));
+  let json:Json;
+  try{json=record(await response.json());}catch{throw new ApiError(502,'Servern gav inget giltigt JSON-svar.');}
+  if(json.success!==true)throw new ApiError(400,'Servern kunde inte bekräfta åtgärden.');
+  return json;
+ }finally{clearTimeout(timeout);options.signal?.removeEventListener('abort',cancel);}
+}
+export function mutationRequest(order:Order,action:Mutation):{path:string;method:'POST'|'PATCH';body:Json}{
+ validateMutation(order,action);
+ if(action.kind==='kitchen')return {path:'/api/order/kitchen/'+order.id,method:'PATCH',body:{action:action.action,...(action.unitKey?{unitKey:action.unitKey}:{}),expectedVersion:order.kitchenVersion,expectedWorkflowVersion:order.workflowVersion,expectedStatus:order.status}};
+ if(action.kind==='status')return {path:'/api/order/status',method:'POST',body:{orderId:order.id,status:action.status,expectedWorkflowVersion:order.workflowVersion,expectedKitchenVersion:order.kitchenVersion,expectedStatus:order.status}};
+ return {path:'/api/order/workflow',method:'PATCH',body:{orderId:order.id,action:action.action,expectedVersion:order.workflowVersion,expectedStatus:order.status}};
+}
+export async function connectAdmin(email:string,password:string,{base=DEFAULT_API,enableWrites=false,fetcher=fetch,signal}:{base?:string;enableWrites?:boolean;fetcher?:Fetcher;signal?:AbortSignal}={}):Promise<AdminClient>{
+ const origin=apiOrigin(base);
+ const login=await request(origin,'/api/admin/login',{method:'POST',body:{email:email.trim().toLowerCase(),password},signal},fetcher);
+ const token=typeof login.token==='string'?login.token:'';
+ if(!token||token.length>8192)throw new ApiError(401,'Inget giltigt administratörs-ID.');
+ const call=(path:string,opts:Request={})=>request(origin,path,{...opts,token},fetcher);
+ const verification=await call('/api/admin/verify',{signal});
+ const verified=record(verification.user);
+ if(verified.role!=='admin'||verified.isAdmin!==true)throw new ApiError(403,'Administratörsbehörighet krävs.');
+ const user=record(login.user);
+ const name=typeof user.name==='string'&&user.name.trim()?user.name.trim():'Administratör';
+ let canWrite=false;
+ if(enableWrites){
+  try{const caps=record((await call('/api/admin/mobile-capabilities',{signal})).data);canWrite=caps.version===1&&caps.orderWrites===true;}
+  catch(e){if(e instanceof ApiError&&[401,403].includes(e.status))throw e;/* Fail closed: existing backend remains read-only. */}
+ }
+ return {name,mode:'connected',canWrite,
+  orders:async signal=>parseOrders((await call('/api/order/list',{signal})).data),
+  products:async signal=>parseProducts((await call('/api/food/list',{signal})).data),
+  capacity:async signal=>parseCapacity((await call('/api/order/capacity',{signal})).data),
+  recipes:async signal=>parseRecipes((await call('/api/kitchen-recipe/list',{signal})).data),
+  mutate:async(order,action,signal)=>{
+   if(!canWrite)throw new ApiError(403,'Orderändringar är inte aktiverade för denna anslutning.');
+   const req=mutationRequest(order,action);
+   const payload=await call(req.path,{method:req.method,body:req.body,signal});
+   const updated=parseOrder(payload.data);
+   if(updated.id!==order.id)throw new ApiError(502,'Servern svarade med fel order.');
+   return updated;
+  }
+ };
+}

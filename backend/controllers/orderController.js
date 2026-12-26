@@ -3790,7 +3790,7 @@ const updateOrderWorkflow = async (req, res) => {
 
 const updateKitchenProgress = async (req, res) => {
   const orderId = req.params.orderId;
-  const { action, unitKey, expectedVersion, expectedWorkflowVersion = 0 } = req.body || {};
+  const { action, unitKey, expectedVersion, expectedWorkflowVersion = 0, expectedStatus } = req.body || {};
   if (!mongoose.isValidObjectId(orderId) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 0 ||
       !["check", "uncheck", "pack", "unpack"].includes(action)) {
     return res.status(400).json({ success: false, message: "Ogiltig köksuppdatering." });
@@ -3798,7 +3798,8 @@ const updateKitchenProgress = async (req, res) => {
   try {
     const order = await orderModel.findById(orderId);
     if (!order) return res.status(404).json({ success: false, message: "Ordern finns inte." });
-    if (order.kitchenPaused === true || workflowVersionOf(order) !== expectedWorkflowVersion ||
+    if ((expectedStatus !== undefined && expectedStatus !== order.status) ||
+        order.kitchenPaused === true || workflowVersionOf(order) !== expectedWorkflowVersion ||
         !order.payment || ["Avbruten", "Levererad", "Upphämtad"].includes(order.status) ||
         order.status === "Betalning mottagen - lagerkontroll krävs") {
       return res.status(409).json({ success: false, message: "Ordern kan inte ändras i köket just nu.", data: order });
@@ -3845,8 +3846,10 @@ const updateKitchenProgress = async (req, res) => {
 };
 
 const updateStatus = async (req, res) => {
-  const { orderId, status, expectedWorkflowVersion = 0 } = req.body || {};
+  const { orderId, status, expectedWorkflowVersion = 0, expectedStatus, expectedKitchenVersion } = req.body || {};
   if (!mongoose.isValidObjectId(orderId) || typeof status !== "string" ||
+      (expectedStatus !== undefined && typeof expectedStatus !== "string") ||
+      (expectedKitchenVersion !== undefined && (!Number.isSafeInteger(expectedKitchenVersion) || expectedKitchenVersion < 0)) ||
       !ALLOWED_ORDER_STATUSES.includes(status.trim())) {
     return res.status(400).json({ success: false, message: "Ogiltigt order-ID eller orderstatus." });
   }
@@ -3854,7 +3857,9 @@ const updateStatus = async (req, res) => {
   try {
     const order = await orderModel.findById(orderId);
     if (!order) return res.status(404).json({ success: false, message: "Ordern finns inte." });
-    if (order.kitchenPaused === true || workflowVersionOf(order) !== expectedWorkflowVersion) {
+    if ((expectedStatus !== undefined && order.status !== expectedStatus) ||
+        (expectedKitchenVersion !== undefined && Number(order.kitchenProgress?.version || 0) !== expectedKitchenVersion) ||
+        order.kitchenPaused === true || workflowVersionOf(order) !== expectedWorkflowVersion) {
       return res.status(409).json({ success: false, message: "Aktivera en vilande order eller uppdatera orderlistan först." });
     }
     if (["Upphämtad", "Levererad", "Avbruten"].includes(order.status)) {
@@ -3882,8 +3887,8 @@ const updateStatus = async (req, res) => {
     // Atomic filter re-checks packed and checklist version; no bypass via direct API calls.
     const filter = { _id: orderId, status: order.status, payment: order.payment,
       kitchenPaused: { $ne: true }, workflowVersion: workflowVersionFilter(expectedWorkflowVersion) };
-    if (needsKitchen) {
-      filter["kitchenProgress.packed"] = true;
+    if (needsKitchen) filter["kitchenProgress.packed"] = true;
+    if (needsKitchen || expectedKitchenVersion !== undefined) {
       const currentVersion = Number(order.kitchenProgress?.version || 0);
       filter.$or = [
         { "kitchenProgress.version": currentVersion },

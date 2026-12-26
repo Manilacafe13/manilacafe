@@ -1,0 +1,44 @@
+import {parseOrders,parseProducts,parseCapacity,stockholmDay,validateMutation,kitchenUnits,type Order,type Mutation,type Recipe} from './models.ts';
+import {ApiError,type AdminClient} from './api.ts';
+const id=(n:number)=>n.toString(16).padStart(24,'0');
+function tomorrow(date:string){const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);}
+export function demoOrders(now=new Date()){
+ const today=stockholmDay(now),future=tomorrow(today);
+ const make=(n:number,status:string,method:'pickup'|'delivery',time:string,items:unknown[],extra:Record<string,unknown>={})=>({_id:id(n),payment:true,status,deliveryMethod:method,requestedDate:today+'T12:00:00Z',requestedTime:time,createdAt:now.toISOString(),amount:207,address:{firstName:'Testkund',lastName:String.fromCharCode(64+n),email:'test@example.invalid',phone:'',street:method==='delivery'?'Exempeladress (test)':'',city:'Göteborg'},items,kitchenProgress:{version:0,checkedUnits:[],packed:false},workflowVersion:0,...extra});
+ return parseOrders([
+ make(1,'Betalning mottagen','pickup','16:00-16:20',[{_id:id(101),name:'Chicken Adobo',quantity:1,customizations:{removedIngredients:[{name:'Lök'}]}},{_id:id(102),name:'Mango Sago',quantity:2}],{amount:249}),
+ make(2,'Förbereds','delivery','16:30-16:50',[{_id:id(103),name:'Pancit med räkor',quantity:1},{_id:id(104),name:'Ube cheesecake',quantity:1}],{kitchenProgress:{version:1,checkedUnits:['0:0'],packed:false},amount:216}),
+ make(3,'Redo för upphämtning','pickup','17:00-17:20',[{_id:id(104),name:'Ube cheesecake',quantity:2}],{kitchenProgress:{version:3,checkedUnits:['0:0','0:1'],packed:true},amount:138}),
+ make(4,'Beställning mottagen','pickup','12:00-12:20',[{_id:id(105),name:'Mango Float',quantity:3}],{requestedDate:future+'T12:00:00Z',kitchenPaused:true,workflowVersion:1,amount:150}),
+ make(5,'Inväntar betalning','delivery','17:30-17:50',[{_id:id(102),name:'Mango Sago',quantity:2}],{payment:false,amount:116}),
+ make(6,'Upphämtad','pickup','14:00-14:20',[{_id:id(101),name:'Chicken Adobo',quantity:1}],{kitchenProgress:{version:3,checkedUnits:['0:0'],packed:true},amount:137})
+ ]);
+}
+export function createDemoClient(now=new Date()):AdminClient{
+ let orders=demoOrders(now);
+ const copy=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
+ const recipes:Recipe[]=[]; // Deliberately do not invent actual cooking instructions.
+ const products=parseProducts([{_id:id(101),name:'Chicken Adobo',category:'Maträtter',priceIncludingVat:137,sameDayStock:5,preparationMinutes:20},{_id:id(102),name:'Mango Sago',category:'Sago',priceIncludingVat:58,sameDayStock:12,preparationMinutes:10},{_id:id(103),name:'Pancit med räkor',category:'Maträtter',priceIncludingVat:147,sameDayStock:2,preparationMinutes:25},{_id:id(104),name:'Ube cheesecake',category:'Ube cake',priceIncludingVat:69,sameDayStock:0,preparationMinutes:15},{_id:id(105),name:'Mango Float',category:'Floats',priceIncludingVat:50,sameDayStock:8,preparationMinutes:10}]);
+ return {name:'Testpersonal',mode:'demo',canWrite:true,
+ orders:async()=>copy(orders),products:async()=>copy(products),
+ capacity:async()=>parseCapacity({staff:2,work:45,activeOrders:orders.filter(o=>o.paid&&!o.paused&&['Betalning mottagen','Beställning mottagen','Förbereds'].includes(o.status)).length,extra:0,driverWait:0,driverQueue:orders.some(o=>o.status==='På väg')?15:0,asOf:now.toISOString(),closures:[]}),
+ recipes:async()=>copy(recipes),
+ mutate:async(snapshot:Order,action:Mutation)=>{
+  const current=orders.find(o=>o.id===snapshot.id);
+  if(!current||current.status!==snapshot.status||current.kitchenVersion!==snapshot.kitchenVersion||current.workflowVersion!==snapshot.workflowVersion)throw new ApiError(409,'Testordern har ändrats. Uppdatera ordern.');
+  validateMutation(current,action);const updated=copy(current);
+  if(action.kind==='kitchen'){
+   const checked=new Set(current.checked);
+   if(action.action==='check'&&action.unitKey)checked.add(action.unitKey);
+   if(action.action==='uncheck'&&action.unitKey)checked.delete(action.unitKey);
+   updated.checked=kitchenUnits(current).filter(u=>checked.has(u.key)).map(u=>u.key);
+   updated.packed=action.action==='pack';
+   updated.kitchenVersion++;
+  }else if(action.kind==='status'){
+   updated.status=action.status;
+   updated.notice=['Redo för upphämtning','På väg','Levererad','Upphämtad'].includes(action.status)?'Teststatus – inga kundmeddelanden skickas':null;
+  }else{updated.paused=action.action==='pause';if(action.action==='reopen')updated.status='Förbereds';updated.workflowVersion++;}
+  orders=orders.map(o=>o.id===updated.id?updated:o);
+  return copy(updated);
+ }};
+}
