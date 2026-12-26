@@ -1,38 +1,19 @@
-# Manila Café — mobilapp v0.2.0
-
-Expo SDK 58, React Native, TypeScript och Expo Router för iOS och Android. Detta är ett separat utvecklingsprojekt. Ingen server, databas eller produktionssida ändras.
-
-## Lokal test på iPhone / Android
-Använd Node.js 24 (minst 24.3) eller motsvarande kompatibel version från package.json. I mobilprojektets mapp:
-```bash
-npm ci
-npm test
-npm run typecheck
-npm run lint
-npm start -- --go
-```
-Om datorns ordinarie Node-version är äldre:
-```bash
+# Manila Café — mobilapp v0.3.0
+Native Expo Router förhandsversion för iOS och Android. Avsedd för kurering på fysisk telefon, inte butiksrelease.
+## Kör
+Node 24 (utan krav på Homebrew):
+```sh
 npm exec --yes --package=node@24 -- bash -c 'set -e; npm ci; npm test; npm run typecheck'
-npm exec --yes --package=node@24 -- ./node_modules/.bin/expo start --go
+npm exec --yes --package=node@24 -- ./node_modules/.bin/expo start --go --clear
 ```
-Öppna QR-koden med kompatibel Expo Go på samma nätverk. Om Expo begär inloggning, logga in på samma konto på dator och telefon.
-
-## Testmiljö
-- Hem, Meny, Varukorg och produktdetaljer.
-- Exempelpriser och kategoribilder från den befintliga hemsidan. Ingen aktuell lager- eller prislista.
-- Testvarukorg: lokalt i sessionen, max 20 per produkt, priser inklusive moms. Ingen beställning, serveruppdatering, kassafunktion, leveransberäkning eller betalning.
-- Endast om en backendadress uttryckligen konfigureras hämtas riktigt menyinnehåll via GET /api/food/list. Vid fel visas ingen fingerad meny.
-- För att testa en separat backend, sätt `EXPO_PUBLIC_MANILA_API_URL=https://staging.example.com` i .env.local (byt till testserverns faktiska basadress). Variabeln är offentlig; lägg aldrig in hemligheter här.
-- Testvarukorgen avser endast basprodukter; kundval, Big Size, tider, stängningar, lagerreservationer, rabatter och lojalitetsprogram kräver fortsatt integration och backendvalidering.
-
-## Regression
-```bash
-npm test
-npm run typecheck
-npm run lint
-npx expo export --platform ios --platform android
-```
-
-## Nästa steg
-Fysisk test av alla fyra vyer; isolerad backend för produktval, tillgänglighet, ETA och kundkonto; checkout med Stripe Sandbox; pushnotiser och release.
+Logga in med samma Expo-konto i Expo CLI och Expo Go om det krävs.
+## Innehåll
+- Riktiga Manila Café-menyn via publika GET-anrop till https://manilacafe-api.onrender.com; kundpris inklusive moms, stock, produktstickers, originalbilder och beskrivningar. Dra ned för uppdatering.
+- Original hero från hemsidan, menygrupper, sökning, favoritlista lagrad lokalt, produktinformation från storefront, fyra Manila-paket baserade på aktuell meny.
+- Testvarukorg, kassaförhandsvisning, avhämtningstider från kopierade webbregler och publik kapacitet, leveransval (utan adress/avgift).
+- Publik lojalitetsstatus och framtida produkter; företag/event, befintliga villkor, kontakt och konto via hemsidan.
+- Ingen autentisering, checkout-POST, betalning, reservering, kundstämplar eller röstning i appen. Varukorgen överförs inte till hemsidan. Inga produktionsdata skrivs. Produktanpassningar är inte implementerade. Menydata hämtas på nytt vid start/återgång och manuell uppdatering; ej kontinuerlig synk.
+- EXPO_PUBLIC_MANILA_DEMO=true för de tidigare lokala exempelprodukterna, eller EXPO_PUBLIC_MANILA_API_URL för uttrycklig alternativ backend (bara publik läsning).
+- Kopierad availability.js och productDetails.ts behöver hållas synkade med hemsidan. Big Size-regler följer serverkategori; namnbaserad menygrupp är endast navigering.
+## Kontroll
+`npm test`, `npm run typecheck`, `npm run lint`. Testa även på fysisk iPhone/Android innan release.

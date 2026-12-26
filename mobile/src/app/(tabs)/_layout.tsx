@@ -12,6 +12,8 @@ export default function TabLayout() {
   }}>
     <Tabs.Screen name="index" options={{title:'Hem',tabBarIcon:({size,focused})=><Ionicons name={focused?'home':'home-outline'} color={focused?tone.purple:tone.dim} size={size}/>}}/>
     <Tabs.Screen name="menu" options={{title:'Meny',tabBarIcon:({size,focused})=><Ionicons name={focused?'restaurant':'restaurant-outline'} color={focused?tone.purple:tone.dim} size={size}/>}}/>
+    <Tabs.Screen name="favorites" options={{title:'Favoriter',tabBarIcon:({size,focused})=><Ionicons name={focused?'heart':'heart-outline'} color={focused?tone.purple:tone.dim} size={size}/>}}/>
     <Tabs.Screen name="cart" options={{title:'Varukorg',tabBarBadge:count||undefined,tabBarBadgeStyle:{backgroundColor:tone.purple},tabBarIcon:({size,focused})=><Ionicons name={focused?'bag':'bag-outline'} color={focused?tone.purple:tone.dim} size={size}/>}}/>
+    <Tabs.Screen name="more" options={{title:'Mer',tabBarIcon:({size,focused})=><Ionicons name="ellipsis-horizontal" size={size} color={focused?tone.purple:tone.dim}/>}}/>
   </Tabs>;
 }

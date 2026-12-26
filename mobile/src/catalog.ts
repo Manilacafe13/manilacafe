@@ -1,3 +1,4 @@
+export type ProductSticker = {label:string; background?:string; color?:string};
 export type Product = {
   id: string;
   name: string;
@@ -6,6 +7,11 @@ export type Product = {
   priceIncludingVat: number;
   image?: string;
   unavailable: boolean;
+  sameDayStock?: number;
+  preparationMinutes?: number;
+  images?: string[];
+  stickers?: ProductSticker[];
+  bigSize?: {leadHours:number; servings?:string; size?:string};
 };
 
 const finitePrice = (value: unknown): value is number =>
@@ -33,12 +39,25 @@ export function parseCatalog(payload: unknown): Product[] {
         typeof p.name !== 'string' || !p.name.trim() ||
         typeof p.category !== 'string' || !p.category.trim() || price === null) return [];
     unique.add(p._id);
+    const stickers = Array.isArray(p.productStickers) ? p.productStickers.flatMap((item: unknown) => {
+      if (!item || typeof item !== 'object') return [];
+      const st = item as Record<string,unknown>;
+      if (typeof st.label !== 'string' || !st.label.trim()) return [];
+      const hex = (v:unknown) => typeof v==='string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
+      return [{label:st.label.trim().slice(0,40),background:hex(st.background),color:hex(st.color)}];
+    }).slice(0,6) : [];
+    const images = Array.isArray(p.images) ? p.images.flatMap((v:unknown)=>typeof v==='string'?[v]:v && typeof v==='object' && typeof (v as Record<string,unknown>).url==='string'?[(v as {url:string}).url]:[]).slice(0,8):[];
+    const big = p.bigSize && typeof p.bigSize==='object' ? p.bigSize as Record<string,unknown> : null;
+    const bigSize = big && Number.isInteger(big.leadHours) && Number(big.leadHours)>=24 && Number(big.leadHours)<=168 ? {leadHours:Number(big.leadHours),servings:typeof big.servings==='string'?big.servings:undefined,size:typeof big.size==='string'?big.size:undefined}:undefined;
     return [{
       id: p._id, name: p.name.trim(), category: p.category.trim(),
       description: typeof p.description === 'string' ? p.description.trim() : '',
       priceIncludingVat: price,
       image: typeof p.image === 'string' ? p.image : undefined,
       unavailable: p.available === false || p.isAvailable === false,
+      sameDayStock: typeof p.sameDayStock==='number' && Number.isInteger(p.sameDayStock) && p.sameDayStock>=0 ? p.sameDayStock:undefined,
+      preparationMinutes: typeof p.preparationMinutes==='number' && Number.isFinite(p.preparationMinutes) ? p.preparationMinutes:undefined,
+      images,stickers,bigSize,
     }];
   });
 }

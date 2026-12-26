@@ -2,7 +2,7 @@
   "expo": {
     "name": "Manila Café",
     "slug": "manila-cafe",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {

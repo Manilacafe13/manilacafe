@@ -1,35 +1,49 @@
 import {useState} from 'react';
-import {ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {router,useLocalSearchParams} from 'expo-router';
 import {useManila} from '../../ManilaContext';
 import {formatPrice} from '../../catalog';
 import {MAX_QUANTITY,quantityOf,unitOre} from '../../cart';
 import {tone} from '../../theme';
-import {Button,CatalogFeedback,ProductPhoto,QuantityControl,TestNotice} from '../../components/UI';
+import {Button,CatalogFeedback,FavoriteButton,ProductCard,ProductPhoto,QuantityControl,TestNotice} from '../../components/UI';
+
+import {getProductDetails} from '../../productDetails';
+import {relatedProducts} from '../../experience';
+import {Section,layout} from '../../components/Sections';
 
 export default function ProductDetail() {
   const {id}=useLocalSearchParams<{id:string}>();
   const {products,quantities,change,loading,error}=useManila();
   const [quantity,setQuantity]=useState(1);
+  const [image,setImage]=useState<string|undefined>();
+  const [expanded,setExpanded]=useState<string|null>(null);
   const product=products.find(p=>p.id===id);
   if(!product)return <SafeAreaView edges={['bottom','left','right']} style={s.page}><CatalogFeedback emptyText="Produkten finns inte längre i menyn."/><View style={s.bottom}><Button label="Till menyn" onPress={()=>router.navigate('/menu')}/></View></SafeAreaView>;
+  const info=getProductDetails(product.name);
+  const related=relatedProducts(product,products);
+  const details=[{label:'Ingredienser & allergener',text:info.ingredients+'\n\n'+info.allergens},{label:'Portion & servering',text:[info.portion.quantity,info.portion.contents,info.portion.serving,info.portion.preparation,info.extra].filter(Boolean).join('\n')}];
+  const gallery=[...new Set([product.image,...(product.images??[])].filter((v):v is string=>!!v))];
   const inCart=quantityOf(quantities,product.id);
   const remaining=Math.max(0,MAX_QUANTITY-inCart);
   const selected=Math.min(quantity,Math.max(1,remaining));
   const disabled=loading||!!error||product.unavailable||remaining===0;
   return <SafeAreaView edges={['bottom','left','right']} style={s.page}>
     <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-      <ProductPhoto product={product} style={s.photo}/>
+      <View><ProductPhoto product={product} image={image} style={s.photo}/><View style={{position:'absolute',top:14,right:14}}><FavoriteButton product={product}/></View></View>{gallery.length>1&&<ScrollView horizontal contentContainerStyle={{gap:8,padding:12}}>{gallery.map(uri=><Pressable key={uri} onPress={()=>setImage(uri)} accessibilityRole="button" accessibilityLabel="Visa produktbild"><ProductPhoto product={product} image={uri} style={{width:68,height:68,borderRadius:10}}/></Pressable>)}</ScrollView>}
       <View style={s.details}>
         <Text style={s.category}>{product.category}</Text>
         <Text style={s.title}>{product.name}</Text>
-        <Text style={s.price}>{formatPrice(product.priceIncludingVat)}</Text>
+        <Text style={s.price}>{formatPrice(product.priceIncludingVat)}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{product.stickers?.map((st,i)=><Text key={i} style={{padding:7,borderRadius:7,overflow:'hidden',fontSize:12,fontWeight:'700',backgroundColor:st.background??tone.soft,color:st.color??tone.plum}}>{st.label}</Text>)}</View>
         {product.description?<Text style={s.description}>{product.description}</Text>:null}
         <Text style={s.vat}>Pris inklusive moms</Text>
+        {product.sameDayStock===0&&!product.unavailable&&<Text style={s.unavailable}>Slutsåld idag – välj en senare dag i kassan.</Text>}
+        {details.map(d=><Section key={d.label}><Pressable accessibilityRole="button" accessibilityState={{expanded:expanded===d.label}} onPress={()=>setExpanded(expanded===d.label?null:d.label)}><Text style={layout.strong}>{d.label} {expanded===d.label?'−':'+'}</Text></Pressable>{expanded===d.label&&<Text style={layout.body}>{d.text}</Text>}</Section>)}
+        <Text style={layout.label}>Information från hemsidan. Kontakta oss vid allergi.</Text>
         <TestNotice/>
         {product.unavailable?<Text style={s.unavailable}>Produkten är inte tillgänglig.</Text>:null}
         {inCart>0?<Text accessibilityLiveRegion="polite" style={s.inCart}>{inCart} st i testvarukorgen.</Text>:null}
+        {related.length>0&&<><Text style={layout.heading}>Passar bra till</Text><View style={{flexDirection:'row',gap:12}}>{related.map(p=><View style={{flex:1}} key={p.id}><ProductCard product={p}/></View>)}</View></>}
       </View>
     </ScrollView>
     <View style={s.bottom}>

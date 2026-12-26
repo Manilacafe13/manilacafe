@@ -3,17 +3,18 @@ import {FlatList,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,V
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {router,useLocalSearchParams} from 'expo-router';
 import {useManila} from '../../ManilaContext';
-import {filterCatalog} from '../../catalog';
+import {groups,productGroup,searchMenu,type Group} from '../../experience';
 import {tone} from '../../theme';
 import {BrandHeader,CatalogFeedback,Page,ProductCard,TestNotice} from '../../components/UI';
 
 export default function Menu() {
   const {products,base,loading,refresh}=useManila();
-  const params=useLocalSearchParams<{category?:string}>();
+  const params=useLocalSearchParams<{category?:string;group?:Group}>();
+  const group:Group=groups.some(g=>g.id===params.group)?params.group!: 'all';
   const [query,setQuery]=useState('');
-  const categories=useMemo(()=>[...new Set(products.map(p=>p.category))],[products]);
+  const categories=useMemo(()=>[...new Set(products.filter(p=>group==='all'||productGroup(p)===group).map(p=>p.category))],[products,group]);
   const category=typeof params.category==='string' && params.category!=='all' && categories.includes(params.category)?params.category:null;
-  const filtered=useMemo(()=>filterCatalog(products,category,query),[products,category,query]);
+  const filtered=useMemo(()=>searchMenu(products,group,category,query),[products,group,category,query]);
   return <Page>
     <BrandHeader/>
     <FlatList
@@ -28,10 +29,14 @@ export default function Menu() {
       ListHeaderComponent={<View style={s.top}>
         <Text style={s.title}>Meny</Text>
         <TestNotice/>
+        <Pressable style={s.packs} onPress={()=>router.push('/packages')} accessibilityRole="button"><Ionicons name="gift-outline" size={21} color={tone.purple}/><Text style={s.packsLabel}>Manila-paket</Text><Ionicons name="chevron-forward" size={19} color={tone.purple}/></Pressable>
         <View style={s.search}><Ionicons name="search" color={tone.dim} size={20}/><TextInput value={query} onChangeText={setQuery} placeholder="Sök efter något gott" placeholderTextColor={tone.dim} style={s.input} accessibilityLabel="Sök i menyn" returnKeyType="search" autoCorrect={false}/>{query!==''&&<Pressable accessibilityRole="button" accessibilityLabel="Rensa sökning" hitSlop={8} onPress={()=>setQuery('')}><Ionicons name="close-circle" size={21} color={tone.dim}/></Pressable>}</View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters} keyboardShouldPersistTaps="handled">
-          {[null,...categories].map(c=><Pressable key={c??'__all'} accessibilityRole="button" accessibilityState={{selected:category===c}} onPress={()=>router.setParams({category:c??'all'})} style={[s.chip,category===c&&s.active]}><Text style={[s.chipLabel,category===c&&s.activeLabel]}>{c??'Alla'}</Text></Pressable>)}
+          {groups.map(g=><Pressable key={g.id} accessibilityRole="button" accessibilityState={{selected:group===g.id}} onPress={()=>router.setParams({group:g.id,category:'all'})} style={[s.chip,group===g.id&&s.active]}><Text style={[s.chipLabel,group===g.id&&s.activeLabel]}>{g.label}</Text></Pressable>)}
         </ScrollView>
+        {categories.length>1&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters} keyboardShouldPersistTaps="handled">
+          {[null,...categories].map(c=><Pressable key={c??'__all'} accessibilityRole="button" accessibilityState={{selected:category===c}} onPress={()=>router.setParams({category:c??'all'})} style={[s.chip,category===c&&s.active]}><Text style={[s.chipLabel,category===c&&s.activeLabel]}>{c??'Alla'}</Text></Pressable>)}
+        </ScrollView>}
         <Text style={s.results}>{filtered.length} {filtered.length===1?'produkt':'produkter'}</Text>
       </View>}
       ListEmptyComponent={<CatalogFeedback/>}
@@ -40,6 +45,7 @@ export default function Menu() {
   </Page>;
 }
 const s=StyleSheet.create({
+  packs:{flexDirection:'row',alignItems:'center',gap:10,padding:13,borderRadius:13,backgroundColor:tone.soft},packsLabel:{flex:1,fontWeight:'700',color:tone.plum,fontSize:15},
   content:{padding:18,paddingBottom:30,maxWidth:680,width:'100%',alignSelf:'center',flexGrow:1},
   top:{gap:14,marginBottom:15},
   title:{fontSize:31,fontWeight:'800',color:tone.plum,letterSpacing:-.8},
