@@ -13,6 +13,7 @@ import {getProductDetails} from '../../productDetails';
 import {relatedProducts} from '../../experience';
 import {categoryLabel} from '../../menuPresentation';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Haptics from 'expo-haptics';
 import {Section,layout} from '../../components/Sections';
 
 export default function ProductDetail() {
@@ -50,7 +51,7 @@ export default function ProductDetail() {
     </ScrollView>
     <View style={s.bottom}>
       <View style={s.totalRow}><QuantityControl label={product.name} quantity={selected} onMinus={()=>setQuantity(q=>Math.max(1,Math.min(q,remaining)-1))} onPlus={()=>setQuantity(q=>Math.min(remaining,q+1))} plusDisabled={selected>=remaining||disabled}/><Text style={s.total}>{formatPrice(unitOre(product)*selected/100)}</Text></View>
-      <Button label={remaining===0?'Max antal i varukorgen':'Lägg i varukorg'} icon="bag-add-outline" disabled={disabled} onPress={()=>{change(product.id,selected);setQuantity(1);}}/>
+      <Button label={remaining===0?'Max antal i varukorgen':'Lägg i varukorg'} icon="bag-add-outline" disabled={disabled} onPress={()=>{change(product.id,selected);void Haptics.selectionAsync().catch(()=>{});setQuantity(1);}}/>
       {inCart>0&&<Button secondary label="Visa varukorg" onPress={()=>router.navigate('/cart')}/>}
     </View>
   </SafeAreaView>;
@@ -60,7 +61,7 @@ const s=StyleSheet.create({
   content:{paddingBottom:30,width:'100%',maxWidth:680,alignSelf:'center'},
   photo:{width:'100%',aspectRatio:1.1,backgroundColor:tone.soft},
   details:{padding:22,gap:10},
-  category:{color:tone.purple,fontSize:14,fontWeight:'600'},title:{fontFamily:fonts.display,color:tone.plum,fontSize:31,letterSpacing:-.8,lineHeight:39},price:{color:tone.plum,fontWeight:'800',fontSize:24},
+  category:{color:tone.purple,fontSize:12,fontWeight:'700',textTransform:'uppercase',letterSpacing:.5},title:{fontFamily:fonts.display,color:tone.plum,fontSize:31,letterSpacing:-.8,lineHeight:39},price:{color:tone.purple,fontWeight:'800',fontSize:24},
   priceRow:{flexDirection:'row',alignItems:'baseline',gap:8},
   description:{color:tone.dim,fontSize:16,lineHeight:24},vat:{fontSize:12,color:tone.dim,marginBottom:5},unavailable:{fontSize:14,fontWeight:'700',color:tone.rose},
   inCart:{fontSize:14,fontWeight:'600',color:tone.purple},bottom:{backgroundColor:tone.surface,borderTopWidth:1,borderColor:tone.border,paddingHorizontal:18,paddingVertical:12,gap:8},

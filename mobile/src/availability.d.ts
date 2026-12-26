@@ -1,5 +1,6 @@
 import type {Product} from './catalog';
 import type {Capacity,Closure} from './experience';
+export function preparationMinutes(product:Product):number;
 export function stockholmParts(now?:Date):{date:string;time:string};
 export function openingHours(date:string):{weekday:number;open:number;close:number;firstSlot:number}|null;
 export function isBusinessOpen(now?:Date,closures?:Closure[]):boolean;
