@@ -64,23 +64,6 @@ const Home = () => {
         <a href="#explore-menu">Desserter <span aria-hidden="true">↓</span></a>
         <a href="#drink-menu">Drycker <span aria-hidden="true">↓</span></a>
       </nav>
-      <section id="manila-more" className="manila-discover" aria-label="Företag och lojalitetsprogram">
-        <Link to="/foretag" className="manila-discover-card manila-discover-business">
-          <div className="manila-discover-copy">
-            <h2>Företag &amp; event</h2>
-            <p>Filippinskt fika, desserter och mat till kontoret, mötet eller eventet.</p>
-            <span className="manila-discover-cta">Se upplägg &amp; be om offert <span aria-hidden="true">→</span></span>
-          </div>
-        </Link>
-        <Link to="/lojalitetsprogram" className="manila-discover-card manila-discover-rewards">
-          <div className="manila-discover-copy">
-            <h2>Lojalitetsprogram</h2>
-            <p>Digitalt stämpelkort med belöningar vid 5 och 10 stämplar.</p>
-            {loyaltyEnabled!==true&&<span className="manila-discover-status">{loyaltyEnabled===false?'Inte aktivt ännu':'Se aktuell status'}</span>}
-            <span className="manila-discover-cta">{loyaltyEnabled===true?'Se ditt stämpelkort':'Läs hur det fungerar'} <span aria-hidden="true">→</span></span>
-          </div>
-        </Link>
-      </section>
 
 
       {/* ============================================== */}
@@ -193,6 +176,24 @@ const Home = () => {
       {/* ============================================== */}
 
       <FutureProducts />
+
+      <section id="manila-more" className="manila-discover" aria-label="Företag och lojalitetsprogram">
+        <Link to="/foretag" className="manila-discover-card manila-discover-business">
+          <div className="manila-discover-copy">
+            <h2>Företag &amp; event</h2>
+            <p>Filippinskt fika, desserter och mat till kontoret, mötet eller eventet.</p>
+            <span className="manila-discover-cta">Se upplägg &amp; be om offert <span aria-hidden="true">→</span></span>
+          </div>
+        </Link>
+        <Link to="/lojalitetsprogram" className="manila-discover-card manila-discover-rewards">
+          <div className="manila-discover-copy">
+            <h2>Lojalitetsprogram</h2>
+            <p>Digitalt stämpelkort med belöningar vid 5 och 10 stämplar.</p>
+            {loyaltyEnabled!==true&&<span className="manila-discover-status">{loyaltyEnabled===false?'Inte aktivt ännu':'Se aktuell status'}</span>}
+            <span className="manila-discover-cta">{loyaltyEnabled===true?'Se ditt stämpelkort':'Läs hur det fungerar'} <span aria-hidden="true">→</span></span>
+          </div>
+        </Link>
+      </section>
 
     </main>
   )

@@ -9,7 +9,7 @@ npm exec --yes --package=node@24 -- ./node_modules/.bin/expo start --go --clear
 Logga in med samma Expo-konto i Expo CLI och Expo Go om det krävs.
 ## Hemsidans identitet, anpassad för mobilen
 - Hemsidans originaltypografi Inter och Lora, originalfärger, logotyp, hero, runda kategoribilder och produkter med samma ordning och kundpriser.
-- Startsidan följer storefront: hero, genvägar, företag/event, lojalitetsprogram, Manila-paket, maträtter, smakresa, desserter, drycker, eventuell Big Size-kategori, historien och kommande produkter.
+- Startsidan följer storefront: hero, genvägar, Manila-paket, maträtter, smakresa, desserter, drycker, eventuell Big Size-kategori, historien, kommande produkter och till sist företag/event och lojalitetsprogram.
 - Samma produktkort med plus/minus direkt på bilden, verkliga produktstickers och originalfoton. Mobilfördelar: favoriter, snabb varukorg, mjuk taktil återkoppling, fast sökning, rutnäts- och listläge.
 - Tomma kategorier döljs; nya kategorier från servern visas automatiskt. Längre SEO-text hör till hemsidan; varumärkesberättelsen finns kvar.
 - Leveranstider är endast indikativa och hämtas från publika kapacitetsregler; slutlig bekräftelse sker på hemsidan.

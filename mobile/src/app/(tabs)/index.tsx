@@ -34,7 +34,6 @@ export default function Home(){
      </View>
      <PaymentMethods compact/>
      <Section style={{padding:11,backgroundColor:tone.soft}}><ActionRow label="Följ din beställning" description="Se när maten är klar eller på väg" icon="receipt-outline" onPress={()=>router.push('/track')}/></Section>
-     <DiscoverCards/>
      {hasPackages&&<View onLayout={event=>remember('packages',event)}><WebsitePackages/></View>}
      {loading||error||products.length===0?<CatalogFeedback/>:null}
      {groups.some(g=>g.id==='meals')&&<View onLayout={event=>remember('meals',event)}><WebsiteProductGroup group="meals"/></View>}
@@ -44,6 +43,7 @@ export default function Home(){
      {groups.some(g=>g.id==='big-size')&&<View onLayout={event=>remember('big-size',event)}><WebsiteProductGroup group="big-size"/></View>}
      <WebsiteStory/>
      <WebsiteFuture/>
+     <DiscoverCards/>
      <TestNotice/><Text style={s.footer}>Alla menypriser inklusive moms</Text>
    </ScrollView>
    <CartShortcut/>
