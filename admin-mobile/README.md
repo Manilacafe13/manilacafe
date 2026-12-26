@@ -28,3 +28,24 @@ Inloggning använder befintlig adminbehörighet, verifierad av servern. Token oc
 Den nya backendversionen kontrollerar orderstatus, workflow- och checklistversion i skrivningar. Inga nya orderdatabaser skapas. Statusuppdateringen använder befintliga backendflöden för ompackning/lojalitet och statusavisering där dessa är konfigurerade.
 
 **Inte färdigt för produktion:** skrivning mot verklig backend måste först testas i staging, appens fysiska enhetstest återstår, automatiskt kundorderflöde efter betalning, riktiga pushnotiser och eventuell förarposition tillkommer. Produkt/lager, driftinställningar, lojalitetsadministration, företagsärenden, avbokningar och återbetalningar hanteras ännu på adminwebben. Wolt/Foodora-integration ingår inte. Behåll adminwebben som reserv.
+
+## 0.2.0 – En inkorg för ordrar, offerter och kundchatt
+
+Startsidan visar antalet betalda/pågående ordrar, nya företagsförfrågningar och chattar som behöver uppmärksamhet. Inkorgen skiljer **oläst** från **att hantera**; att läsa en notis avslutar inte ett ärende. Uppdatering i förgrunden: ordrar cirka 15 sekunder, offerter/chatt cirka 10 sekunder. Inloggad läsning använder befintliga skyddade API:er. Läs kundmeddelanden och förfrågningar direkt i appen; svar och offertstatus uppdateras tills vidare på adminwebben.
+
+I Expo Go: öppna **Drift → Notiser → Aktivera notiser**, och testa **Testa ny order**, **Testa ny offert**, **Testa ny chatt** i demoläge. Lokal systemnotis och vibration testas på fysisk telefon; förgrundsflödet och notisinkorgen fungerar även utan notisbehörighet. Demo skickar aldrig push till Expo push-server eller produktionskunder.
+
+### Riktig push när appen är stängd (staging först)
+
+Expo Go stödjer inte fjärrpush; det krävs en egen signerad appbuild och rätt APNs/FCM-uppgifter. EAS-projekt-ID måste kopplas till det **separata** Manila Admin-projektet. Efter ägarens godkännande, i admin-mobile:
+```bash
+npx eas-cli@latest init
+npx eas-cli@latest build --profile preview --platform ios
+```
+Använd Expo-konto med behörighet till Manila Admin och Apple-signering för den riktiga iPhone-enheten; Android kan byggas separat med samma profil efter FCM-konfiguration. Inga push- eller Apple-uppgifter är inlagda i koden.
+
+För testserver: distribuera utvecklingsbranchens backend med en isolerad MongoDB och enbart testärenden; sätt serverhemligheten `EXPO_ACCESS_TOKEN` (Expo push security) samt `MANILA_ADMIN_PUSH_ENABLED=true`. Push är av som standard och fail-closed utan serverhemlighet. Registrera sedan den signerade appens enhet med **Aktivera notiser**. Servern använder faktiska betalda Stripe-order (`paymentProcessedAt`), sparade företagsförfrågningar och inkommande kundchattmeddelanden. Generella pushtexter innehåller inga kundnamn, orderbelopp eller chattinnehåll. Tryck på notisen öppnar rätt ärende efter admininloggning.
+
+Arbetaren läser nya sparade händelser ungefär var 15:e sekund, med återhämtning för de senaste tre dygnen. Den sparar unika leveransförsök per enhet/händelse, försöker igen vid tillfälliga fel och hanterar Expo push tickets/receipts. En registrerad enhets behörighet kontrolleras mot aktuell adminroll och upphör efter sju dagar utan förnyelse. Ett mottagningskvitto betyder att push har accepterats av en leverantör, inte att en människa garanterat har läst den. Push är inte samma sak som SMS. Om avregistrering inte kan bekräftas vid offline-utloggning kan generella pushmeddelanden fortsätta tills registreringen förfaller; telefonens egna notisbehörighet kan alltid stängas av.
+
+Ingen fjärrpush har aktiverats i produktion. Fysisk iOS/Android-pushtestning, mottagning när appen är stängd och verklig EAS/Apple-signering återstår.

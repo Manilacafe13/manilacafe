@@ -1,5 +1,6 @@
 
 import express from "express";
+import {pushEnabled,registerAdminPush,unregisterAdminPush} from "../services/adminPush.js";
 
 import {
   loginAdmin
@@ -74,6 +75,20 @@ adminRouter.get(
 adminRouter.get("/mobile-capabilities", requireAdmin, (_req, res) => {
   res.set("Cache-Control", "no-store");
   return res.json({success:true, data:{version:1, orderWrites:true}});
+});
+
+// Push registration is authenticated, uses the verified current role and is disabled by default.
+adminRouter.get("/mobile-push",requireAdmin,(_req,res)=>{
+  res.set("Cache-Control","private, no-store");
+  return res.json({success:true,data:{enabled:pushEnabled()}});
+});
+adminRouter.post("/mobile-push/register",requireAdmin,async(req,res)=>{
+  try{const data=await registerAdminPush(req.user.id,req.body?.token);return res.json({success:true,data});}
+  catch(error){return res.status(error.status||503).json({success:false,message:error.status?error.message:"Notiser kunde inte aktiveras."});}
+});
+adminRouter.post("/mobile-push/unregister",requireAdmin,async(req,res)=>{
+  try{await unregisterAdminPush(req.user.id,req.body?.token);return res.json({success:true});}
+  catch(error){return res.status(error.status||503).json({success:false,message:"Notiser kunde inte avaktiveras."});}
 });
 
 // ======================================================

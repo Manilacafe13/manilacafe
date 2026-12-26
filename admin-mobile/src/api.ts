@@ -1,7 +1,11 @@
+import {parseOffers,parseChats,type Offer,type Chat} from './inbox.ts';
 import {parseOrders,parseOrder,parseProducts,parseCapacity,parseRecipes,validateMutation,type Order,type Product,type Capacity,type Recipe,type Mutation} from './models.ts';
 export const DEFAULT_API='https://manilacafe-api.onrender.com';
 export type AdminClient={
  name:string;mode:'demo'|'connected';canWrite:boolean;
+ offers:(signal?:AbortSignal)=>Promise<Offer[]>; chats:(signal?:AbortSignal)=>Promise<Chat[]>;
+ pushAvailable:(signal?:AbortSignal)=>Promise<boolean>;registerPush:(token:string,signal?:AbortSignal)=>Promise<void>;unregisterPush:(token:string)=>Promise<void>;
+ simulate?:(kind:'order'|'offer'|'chat')=>void;
  orders:(signal?:AbortSignal)=>Promise<Order[]>;
  products:(signal?:AbortSignal)=>Promise<Product[]>;
  capacity:(signal?:AbortSignal)=>Promise<Capacity>;
@@ -19,7 +23,7 @@ export function apiOrigin(value:string){
 }
 const errorMessage=(status:number)=>status===401?'Inloggningen har upphört eller uppgifterna är felaktiga.':status===403?'Administratörsbehörighet krävs.':status===409?'Ordern har ändrats eller åtgärden är inte längre tillåten. Uppdatera ordern.':status===429?'För många försök. Vänta en stund.':status===404?'Funktionen eller ordern finns inte på servern.':status>=500?'Servern är tillfälligt otillgänglig.':'Servern avvisade åtgärden.';
 type Request={method?:'GET'|'POST'|'PATCH';body?:unknown;token?:string;signal?:AbortSignal};
-async function request(base:string,path:string,options:Request={},fetcher:Fetcher=fetch):Promise<Json>{
+async function rawRequest(base:string,path:string,options:Request={},fetcher:Fetcher=fetch):Promise<unknown>{
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
  const cancel=()=>controller.abort();
  if(options.signal?.aborted)controller.abort();
@@ -30,11 +34,11 @@ async function request(base:string,path:string,options:Request={},fetcher:Fetche
   catch{throw new ApiError(0,'Ingen säker kontakt med servern. Kontrollera anslutningen.');}
   if(response.url&&new URL(response.url).origin!==base)throw new ApiError(0,'Anslutningen pekade om till en annan server.');
   if(!response.ok)throw new ApiError(response.status,errorMessage(response.status));
-  let json:Json;
-  try{json=record(await response.json());}catch{throw new ApiError(502,'Servern gav inget giltigt JSON-svar.');}
-  if(json.success!==true)throw new ApiError(400,'Servern kunde inte bekräfta åtgärden.');
-  return json;
+  try{return await response.json();}catch{throw new ApiError(502,'Servern gav inget giltigt JSON-svar.');}
  }finally{clearTimeout(timeout);options.signal?.removeEventListener('abort',cancel);}
+}
+async function request(base:string,path:string,options:Request={},fetcher:Fetcher=fetch):Promise<Json>{
+ const json=record(await rawRequest(base,path,options,fetcher));if(json.success!==true)throw new ApiError(400,'Servern kunde inte bekräfta åtgärden.');return json;
 }
 export function mutationRequest(order:Order,action:Mutation):{path:string;method:'POST'|'PATCH';body:Json}{
  validateMutation(order,action);
@@ -59,6 +63,20 @@ export async function connectAdmin(email:string,password:string,{base=DEFAULT_AP
   catch(e){if(e instanceof ApiError&&[401,403].includes(e.status))throw e;/* Fail closed: existing backend remains read-only. */}
  }
  return {name,mode:'connected',canWrite,
+  offers:async signal=>{
+   const all:Offer[]=[];let total=0;
+   for(let page=1;page<=10;page++){
+    const response=await call('/api/customer-plans/admin?kind=business&page='+page,{signal});
+    all.push(...parseOffers(response.items));total=Number(response.total);
+    if(!Number.isSafeInteger(total)||total<0)throw new ApiError(502,'Felaktigt antal förfrågningar.');
+    if(all.length>=total)return all;
+   }
+   throw new ApiError(503,'Fler än 250 offertförfrågningar – använd adminhemsidan tills listan kan pagineras.');
+  },
+  chats:async signal=>parseChats(await rawRequest(origin,'/api/chat/staff/conversations',{token,signal},fetcher)),
+  pushAvailable:async signal=>{try{return record((await call('/api/admin/mobile-push',{signal})).data).enabled===true;}catch(e){if(e instanceof ApiError&&e.status===404)return false;throw e;}},
+  registerPush:async (pushToken,signal)=>{await call('/api/admin/mobile-push/register',{method:'POST',body:{token:pushToken},signal});},
+  unregisterPush:async pushToken=>{await call('/api/admin/mobile-push/unregister',{method:'POST',body:{token:pushToken}});},
   orders:async signal=>parseOrders((await call('/api/order/list',{signal})).data),
   products:async signal=>parseProducts((await call('/api/food/list',{signal})).data),
   capacity:async signal=>parseCapacity((await call('/api/order/capacity',{signal})).data),

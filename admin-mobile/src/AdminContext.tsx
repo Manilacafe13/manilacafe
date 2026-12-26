@@ -1,6 +1,5 @@
 import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
-import {AppState,Platform} from 'react-native';
-import * as Haptics from 'expo-haptics';
+import {AppState} from 'react-native';
 import {ApiError,connectAdmin,DEFAULT_API,type AdminClient} from './api';
 import {createDemoClient} from './demo';
 import type {Order,Product,Capacity,Recipe,Mutation} from './models';
@@ -66,7 +65,7 @@ export function AdminProvider({children}:{children:ReactNode}){
    if(o.status==='fulfilled'){
     const incoming=o.value;currentOrders.current=incoming;setOrders(incoming);online.current=true;setSynced(true);setReadError('');setLastSync(new Date());
     const paid=new Set(incoming.filter(x=>x.paid&&x.status!=='Avbruten').map(x=>x.id));
-    if(paidSeen.current){const added=[...paid].filter(id=>!paidSeen.current!.has(id)).length;if(added){setNewPaid(n=>n+added);if(Platform.OS!=='web')void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});}}
+    if(paidSeen.current){const added=[...paid].filter(id=>!paidSeen.current!.has(id)).length;if(added){setNewPaid(n=>n+added);}}
     paidSeen.current=paid;
    }else{online.current=false;setSynced(false);setReadError(message(o.reason));}
    if(p.status==='fulfilled'&&p.value!==null){setProducts(p.value);setProductError('');}

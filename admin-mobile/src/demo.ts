@@ -1,3 +1,4 @@
+import {parseOffers,parseChats,type Offer,type Chat,type Kind} from './inbox.ts';
 import {parseOrders,parseProducts,parseCapacity,stockholmDay,validateMutation,kitchenUnits,type Order,type Mutation,type Recipe} from './models.ts';
 import {ApiError,type AdminClient} from './api.ts';
 const id=(n:number)=>n.toString(16).padStart(24,'0');
@@ -15,11 +16,20 @@ export function demoOrders(now=new Date()){
  ]);
 }
 export function createDemoClient(now=new Date()):AdminClient{
- let orders=demoOrders(now);
+ let orders=demoOrders(now),sequence=1000;
+ let offers:Offer[]=parseOffers([{_id:id(201),name:'Testföretag A',company:'Exempelkontoret',email:'test@example.invalid',status:'new',createdAt:now.toISOString(),updatedAt:now.toISOString(),notes:'Önskar offert för ett företagsevent.',people:'20',businessType:'events'}]);
+ let chats:Chat[]=parseChats([{_id:id(301),customerName:'Testkund Chatt',status:'needs_staff',createdAt:now.toISOString(),lastMessageAt:now.toISOString(),messages:[{_id:id(302),role:'customer',text:'Hej! Kan jag beställa inför en födelsedag?',at:now.toISOString()}]}]);
+
  const copy=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
  const recipes:Recipe[]=[]; // Deliberately do not invent actual cooking instructions.
  const products=parseProducts([{_id:id(101),name:'Chicken Adobo',category:'Maträtter',priceIncludingVat:137,sameDayStock:5,preparationMinutes:20},{_id:id(102),name:'Mango Sago',category:'Sago',priceIncludingVat:58,sameDayStock:12,preparationMinutes:10},{_id:id(103),name:'Pancit med räkor',category:'Maträtter',priceIncludingVat:147,sameDayStock:2,preparationMinutes:25},{_id:id(104),name:'Ube cheesecake',category:'Ube cake',priceIncludingVat:69,sameDayStock:0,preparationMinutes:15},{_id:id(105),name:'Mango Float',category:'Floats',priceIncludingVat:50,sameDayStock:8,preparationMinutes:10}]);
  return {name:'Testpersonal',mode:'demo',canWrite:true,
+ offers:async()=>copy(offers),chats:async()=>copy(chats),pushAvailable:async()=>false,registerPush:async()=>{throw Error('Push skickas inte i demoläge.');},unregisterPush:async()=>{},
+ simulate:(kind:Kind)=>{const n=++sequence,at=new Date().toISOString();
+  if(kind==='order'){const next={...copy(demoOrders(new Date())[0]),id:id(n),createdAt:at,paidAt:at,customer:{...demoOrders(new Date())[0].customer,name:'Ny testkund'}};orders=[next,...orders];}
+  if(kind==='offer')offers=[...parseOffers([{_id:id(n),name:'Testföretag '+n,company:'Exempelföretag',email:'test@example.invalid',notes:'Önskar testoffert för event.',status:'new',createdAt:at,updatedAt:at}]),...offers];
+  if(kind==='chat')chats=[...parseChats([{_id:id(n),customerName:'Ny testchatt',status:'needs_staff',createdAt:at,lastMessageAt:at,messages:[{_id:id(n+100000),role:'customer',text:'Det här är ett testmeddelande.',at}]}]),...chats];
+ },
  orders:async()=>copy(orders),products:async()=>copy(products),
  capacity:async()=>parseCapacity({staff:2,work:45,activeOrders:orders.filter(o=>o.paid&&!o.paused&&['Betalning mottagen','Beställning mottagen','Förbereds'].includes(o.status)).length,extra:0,driverWait:0,driverQueue:orders.some(o=>o.status==='På väg')?15:0,asOf:now.toISOString(),closures:[]}),
  recipes:async()=>copy(recipes),

@@ -861,6 +861,7 @@ orderSchema.index({
 });
 
 orderSchema.index({ stockReservationStatus: 1, stockReservedAt: 1 });
+orderSchema.index({ payment: 1, paymentProcessedAt: 1 });
 orderSchema.index({ "orderStatusNotice.nextAttemptAt": 1, "orderStatusNotice.sentAt": 1 });
 orderSchema.index({ loyaltyReservationStatus: 1, loyaltyReservedAt: 1 });
 

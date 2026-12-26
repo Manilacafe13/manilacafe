@@ -12,6 +12,7 @@ import mongoose from "mongoose";
 
 import { connectedDB } from "./config/db.js";
 import { flushOrderStatusNotices } from "./services/orderStatusNotifications.js";
+import { flushAdminPush } from "./services/adminPush.js";
 
 // ======================================================
 // API ROUTERS
@@ -256,6 +257,8 @@ connectedDB().then(() => {
   void notify();
   const noticeTimer=setInterval(notify,30_000);
   noticeTimer.unref?.();
+  const adminPushTimer=setInterval(()=>flushAdminPush().catch(()=>console.warn("Admin push queue unavailable")),15_000);
+  adminPushTimer.unref?.();
 
 });
 

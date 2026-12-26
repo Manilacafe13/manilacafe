@@ -96,6 +96,7 @@ export function makeChatRouter({ mongoose, staffAuth }) {
     feedback: [{ reason: { type: String, enum: [...REASONS] }, at: { type: Date, default: Date.now } }],
   }, { minimize: true });
   schema.index({ lastMessageAt: -1 });
+  schema.index({ createdAt: 1 });
   schema.index({ archivedAt: 1, lastMessageAt: -1 });
   const Chat = mongoose.models.ManilaChatConversation || mongoose.model('ManilaChatConversation', schema);
   const router = express.Router();

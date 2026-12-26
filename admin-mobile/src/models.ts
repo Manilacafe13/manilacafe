@@ -1,7 +1,7 @@
 export type Method='pickup'|'delivery'|'unknown';
 export type Group='active'|'paused'|'pending'|'completed'|'cancelled'|'review';
 export type OrderItem={id:string;name:string;quantity:number;flavor:string;choices:string[];bundleKey:string;valid:boolean};
-export type Order={id:string;status:string;paid:boolean;method:Method;date:string;time:string;createdAt:string;amount:number|null;
+export type Order={id:string;status:string;paid:boolean;method:Method;date:string;time:string;createdAt:string;paidAt:string;amount:number|null;
  customer:{name:string;email:string;phone:string;street:string;city:string;zipcode:string};items:OrderItem[];bundles:string[];
  paused:boolean;workflowVersion:number;kitchenVersion:number;checked:string[];packed:boolean;valid:boolean;etaReview:boolean;
  notice:string|null};
@@ -46,7 +46,7 @@ export function parseOrder(value:unknown):Order{
  const checked=arr(k.checkedUnits).filter((v):v is string=>typeof v==='string');
  const count=items.reduce((n,i)=>n+i.quantity,0);
  const noticeState=notice.status===status?(notice.sentAt?'E-post accepterad av leverantören':Number(notice.attempts)>=8?'Avisering misslyckades – kontakta kunden manuellt':Number(notice.attempts)>0?'Avisering skickas eller försöker igen':'Kundavisering köad'):null;
- const order:Order={id:orderId,status,paid:x.payment===true,method,date:dateValue(x.requestedDate),time:str(x.requestedTime),createdAt:dateValue(x.createdAt)||dateValue(x.date),amount:money(x.amount),
+ const order:Order={id:orderId,status,paid:x.payment===true,method,date:dateValue(x.requestedDate),time:str(x.requestedTime),createdAt:dateValue(x.createdAt)||dateValue(x.date),paidAt:dateValue(x.paymentProcessedAt),amount:money(x.amount),
  customer:{name:[str(address.firstName),str(address.lastName)].filter(Boolean).join(' ')||'Namn saknas',email:str(address.email),phone:str(address.phone),street:str(address.street),city:str(address.city),zipcode:str(address.zipcode)},
  items,bundles:arr(x.bundles).map(b=>str(obj(b).name)).filter(Boolean),paused:x.kitchenPaused===true,workflowVersion:workflowVersion??0,kitchenVersion:kitchenVersion??0,checked,packed:k.packed===true,
  valid:knownStatus&&typeof x.payment==='boolean'&&method!=='unknown'&&items.length>0&&items.every(i=>i.valid)&&count>0&&count<=1000&&workflowVersion!==null&&kitchenVersion!==null,

@@ -1,9 +1,10 @@
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 import {FlatList,Pressable,StyleSheet,View} from 'react-native';
 import {useLocalSearchParams} from 'expo-router';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useAdmin} from '../../AdminContext';
+import {useInbox} from '../../InboxContext';
 import {Text} from '../../components/Typography';
 import {Button,Confirm,Notice,Pill,Section,SyncStatus,layout} from '../../components/UI';
 import {canPause,canPrepare,canReopen,canResume,dateKind,formatDay,formatMoney,kitchenReady,kitchenUnits,nextStatus,reference,recipeFor,type Mutation,type Order} from '../../models';
@@ -13,7 +14,8 @@ export default function Detail(){
  const {id}=useLocalSearchParams<{id:string}>();
  const {orders,client,synced,busy,mutate,refresh,actionError,recipes,recipesReady,loadRecipes}=useAdmin();
  const [pending,setPending]=useState<Pending|null>(null),[showRecipes,setShowRecipes]=useState(false);
- const order=orders.find(o=>o.id===id);
+ const order=orders.find(o=>o.id===id);const {signals,read}=useInbox();
+ useEffect(()=>{const signal=signals.find(s=>s.kind==='order'&&s.targetId===id);if(signal)read(signal);},[id,signals,read]);
  if(!order)return <SafeAreaView edges={['bottom','left','right']} style={s.page}><View style={layout.content}><Notice kind="amber" text="Ordern finns inte i den aktuella listan."/><Button label="Uppdatera ordrar" onPress={()=>void refresh()}/></View></SafeAreaView>;
  const units=kitchenUnits(order),checked=units.filter(u=>order.checked.includes(u.key)).length,allChecked=units.length>0&&checked===units.length;
  const next=nextStatus(order),canChange=!!client?.canWrite&&synced&&!busy,canCheck=canChange&&canPrepare(order);
