@@ -5,7 +5,7 @@ export type Order={id:string;status:string;paid:boolean;method:Method;date:strin
  customer:{name:string;email:string;phone:string;street:string;city:string;zipcode:string};items:OrderItem[];bundles:string[];
  paused:boolean;workflowVersion:number;kitchenVersion:number;checked:string[];packed:boolean;valid:boolean;etaReview:boolean;
  notice:string|null};
-export type Product={id:string;name:string;category:string;price:number|null;stock:number|null;prep:number|null;unavailable:boolean};
+export type Product={id:string;name:string;category:string;price:number|null;stock:number|null;inventoryEpoch?:number|null;prep:number|null;unavailable:boolean};
 export type Capacity={staff:number;work:number;activeOrders:number;extra:number;driverWait:number;driverQueue:number;asOf:string;closures:{date:string;message:string;start:number|null;end:number|null}[]};
 export type Recipe={id:string;name:string;foodId:string;ingredients:string[];steps:string[]};
 export const STATUS=['Inväntar betalning','Betalning mottagen','Betalning mottagen - lagerkontroll krävs','Beställning mottagen','Förbereds','Redo för upphämtning','Upphämtad','På väg','Levererad','Avbruten'] as const;
@@ -105,7 +105,7 @@ export function sortedOrders(orders:Order[],group:Group){
 export function parseProducts(value:unknown):Product[]{
  if(!Array.isArray(value))throw Error('Produktlista saknas.');
  return value.map(raw=>{const p=obj(raw),productId=id(p._id);if(!productId||!str(p.name))throw Error('Ogiltig produkt.');
- return {id:productId,name:str(p.name),category:str(p.category),price:money(p.priceIncludingVat),stock:integer(p.sameDayStock,0,10000),prep:integer(p.preparationMinutes,0,720),unavailable:p.unavailable===true||p.available===false||p.isAvailable===false};});
+ return {id:productId,name:str(p.name),category:str(p.category),price:money(p.priceIncludingVat),stock:integer(p.sameDayStock,0,10000),inventoryEpoch:p.inventoryEpoch===undefined?0:integer(p.inventoryEpoch,0,Number.MAX_SAFE_INTEGER),prep:integer(p.preparationMinutes,0,720),unavailable:p.unavailable===true||p.available===false||p.isAvailable===false};});
 }
 export function parseCapacity(value:unknown):Capacity{
  const p=obj(value);const staff=integer(p.staff,1,10),work=integer(p.work,0,10000000),activeOrders=integer(p.activeOrders,0,1000000),extra=integer(p.extra,0,240),driverWait=integer(p.driverWait,0,240),driverQueue=integer(p.driverQueue,0,60);

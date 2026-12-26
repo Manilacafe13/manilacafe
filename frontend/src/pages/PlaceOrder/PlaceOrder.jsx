@@ -339,9 +339,9 @@ const getDeliveryZone = ({
   // ====================================================
   return false
 }
-const PlaceOrder = () => {
+const PlaceOrder = ({mobileCheckoutKey} = {}) => {
   useEffect(() => {
-    trackCheckoutEvent("begin_checkout", { currency: "SEK" });
+    if(!mobileCheckoutKey)trackCheckoutEvent("begin_checkout", { currency: "SEK" });
   }, []);
 
   const {
@@ -1169,6 +1169,7 @@ const PlaceOrder = () => {
       // ORDER DATA
       // ==================================================
       const orderData = {
+        ...(mobileCheckoutKey?{mobileCheckoutKey}:{}),
         // ================================================
         // CUSTOMER / ADDRESS
         // ================================================
@@ -1239,7 +1240,7 @@ const PlaceOrder = () => {
       // ==================================================
       // SEND ORDER
       // ==================================================
-      trackCheckoutEvent("payment_attempt", {
+      if(!mobileCheckoutKey)trackCheckoutEvent("payment_attempt", {
         delivery_method: deliveryMethod
       });
 

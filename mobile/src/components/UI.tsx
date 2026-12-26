@@ -1,3 +1,4 @@
+import {useMobileOrder} from '../MobileOrderContext';
 import {useState,type ReactNode} from 'react';
 import {ActivityIndicator,Alert,Image,Linking,Pressable,StyleSheet,View,type ImageStyle,type StyleProp,type ViewStyle} from 'react-native';
 import {Text} from './Typography';
@@ -38,6 +39,7 @@ export function BrandHeader() {
 }
 export function TestNotice() {
   const {demo}=useManila();
+  const {enabled}=useMobileOrder();if(enabled)return null;
   return <View style={s.notice}><Ionicons name="information-circle-outline" color={tone.purple} size={18}/><Text style={s.noticeText}>{demo?'Testmeny · exempelpriser och kategoribilder':'Förhandsversion · riktig meny, testköp'}</Text></View>;
 }
 export function Button({label,onPress,disabled=false,secondary=false,icon,style}:{label:string;onPress:()=>void;disabled?:boolean;secondary?:boolean;icon?:React.ComponentProps<typeof Ionicons>['name'];style?:StyleProp<ViewStyle>}) {

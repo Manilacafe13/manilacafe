@@ -1,3 +1,4 @@
+import {useMobileOrder} from '../MobileOrderContext';
 import {useState,useEffect} from 'react';
 import {Alert,Pressable,ScrollView,StyleSheet,View} from 'react-native';
 import {Text} from '../components/Typography';
@@ -14,6 +15,7 @@ import {PICKUP_ADDRESS} from '../orderTracking';
 function daysFrom(today:string,n:number){return Array.from({length:n},(_,i)=>{const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10);});}
 export default function Checkout(){
  const {lines,totalOre,count,capacity,loading,error,demo}=useManila();
+ const live=useMobileOrder();
  const [method,setMethod]=useState<'pickup'|'delivery'>('pickup');
  const [date,setDate]=useState('');
  const [slot,setSlot]=useState('');
@@ -26,6 +28,9 @@ export default function Checkout(){
  const options=capacity?dates.map(day=>({day,slots:(day===today&&stockLimited)?[]:eligibleSlots(day,estimate(lines,capacity).pickup,now,lead,capacity.closures)})):[];
  const slots=options.find(o=>o.day===date)?.slots??[];
  const valid=method==='pickup'&&!!capacity&&slots.includes(slot)&&!!count&&!loading&&!error;
+ if(live.pending||live.enabled)return <Screen><Text style={layout.title}>Kassa</Text>
+ {live.pending?<Section><Text style={layout.heading}>{live.status==='paid'?'Betalningen är mottagen':live.status==='expired'?'Kontrollera betalningen med oss':'Din kassa är påbörjad'}</Text><Text style={layout.body}>Vi kontrollerar betalningen automatiskt. Lägg inte en ny order innan den här är bekräftad.</Text><Button label="Öppna kassan igen" disabled={live.status==='expired'} onPress={()=>void live.resume()}/><Button secondary label="Kontrollera status" onPress={()=>void live.refresh()}/>{live.status==='ready'&&<Button secondary label="Avbryt kassan" disabled={live.busy} onPress={()=>void live.cancel()}/>}</Section>:<Section><Text style={layout.heading}>Din beställning</Text>{lines.map(l=><View key={l.product.id} style={layout.row}><Text style={[layout.body,{flex:1}]}>{l.quantity} × {l.product.name}</Text><Text style={layout.strong}>{formatPrice(l.totalOre/100)}</Text></View>)}<Text style={layout.heading}>{formatPrice(totalOre/100)} inkl. moms</Text><Text style={layout.body}>Välj hämtning eller leverans, adress, tid och betalningsmetod i vår säkra kassa. Ordern visas automatiskt här efter bekräftad betalning.</Text><Button label="Fortsätt till säker betalning" disabled={!live.loaded||live.busy||!count||loading||!!error} onPress={()=>void live.start()}/></Section>}
+ {!!live.error&&<Text style={{color:tone.rose}}>{live.error}</Text>}<PaymentMethods/><Button secondary label="Följ mina beställningar" onPress={()=>router.push('/track')}/></Screen>;
  if(loading||error)return <Screen><CatalogFeedback/></Screen>;
  if(!count)return <Screen><Text style={layout.title}>Varukorgen är tom</Text><Button label="Till menyn" onPress={()=>router.navigate('/menu')}/></Screen>;
  if(done)return <Screen><Section style={{alignItems:'center',paddingVertical:30}}><Ionicons name="checkmark-circle-outline" color={tone.purple} size={54}/><Text style={layout.title}>Testet är klart!</Text><Text style={[layout.body,{textAlign:'center'}]}>Ingen order har skapats, inga pengar har dragits. Din varukorg finns kvar.</Text></Section>{method==='pickup'&&<Section><Text style={layout.heading}>Bokad avhämtning (test)</Text><Text style={{color:tone.purple,fontSize:25,fontWeight:'800'}}>{slot}</Text><Text style={layout.strong}>{date}</Text><Text style={layout.strong}>{PICKUP_ADDRESS}</Text><Text style={layout.body}>I den riktiga orderbekräftelsen visas adress, tid och ett meddelande när beställningen är redo.</Text></Section>}<Button label="Följ testbeställningen" icon="arrow-forward" onPress={()=>router.push({pathname:'/track',params:{preview:method,date,slot}})}/><Button label="Till startsidan" onPress={()=>router.navigate('/')}/><Button secondary label="Tillbaka till kassan" onPress={()=>setDone(false)}/></Screen>;

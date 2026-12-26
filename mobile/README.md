@@ -15,18 +15,28 @@ Logga in med samma Expo-konto i Expo CLI och Expo Go om det krävs.
 - Leveranstider är endast indikativa och hämtas från publika kapacitetsregler; slutlig bekräftelse sker på hemsidan.
 
 ## Orderstatus och betalningsinformation
-- Lila sidhuvud, flikar och lavendelbakgrund, officiella betalningsbilder från hemsidan (Visa, Mastercard, Klarna). Betalningar genom Stripe på hemsidan; mobilkassan är fortfarande ett testflöde.
+- Lila sidhuvud, flikar och lavendelbakgrund, officiella betalningsbilder från hemsidan (Visa, Mastercard, Klarna). Betalningar genom Stripe på hemsidan; mobilkassan är ett testflöde som standard (se release candidate nedan).
 - Startsidan och Mer har **Följ din beställning**. Klistra in den privata spårningslänken som ges efter verifierad betalning på hemsidan eller i orderbekräftelsen. Appen läser endast orderstatus, inte kundens privata adress eller betalningsuppgifter. Status uppdateras var 15:e sekund medan vyn är aktiv.
 - Testbeställningar visar bokad tid, avhämtningsadressen och ett separat simulerat flöde för avhämtning/leverans. De skickar inte verkliga meddelanden.
-- Riktiga länkar och e-poststatus kräver att backend och hemsidan från samma utvecklingsgren först har driftsatts och verifierats i testmiljö. Pushaviseringar, GPS, överföring av appens varukorg till riktiga kassan och native checkout ingår inte i denna version.
+- Riktiga länkar och e-poststatus kräver att backend och hemsidan från samma utvecklingsgren först har driftsatts och verifierats i testmiljö. GPS och full native checkout ingår inte. Mobilkassa och kundpush finns som separata, avstängda stagingfunktioner nedan.
 
 ## Innehåll
 - Riktiga Manila Café-menyn via publika GET-anrop till https://manilacafe-api.onrender.com; kundpris inklusive moms, stock, produktstickers, originalbilder och beskrivningar. Dra ned för uppdatering.
 - Original hero från hemsidan, menygrupper, sökning, favoritlista lagrad lokalt, produktinformation från storefront, fyra Manila-paket baserade på aktuell meny.
 - Testvarukorg, kassaförhandsvisning, avhämtningstider från kopierade webbregler och publik kapacitet, leveransval (utan adress/avgift).
 - Publik lojalitetsstatus och framtida produkter; företag/event, befintliga villkor, kontakt och konto via hemsidan.
-- Ingen autentisering, checkout-POST, betalning, reservering, kundstämplar eller röstning i appen. Varukorgen överförs inte till hemsidan. Inga produktionsdata skrivs. Produktanpassningar är inte implementerade. Menydata hämtas på nytt vid start/återgång och manuell uppdatering; ej kontinuerlig synk.
+- I default/testläge sker inga checkout-POST, betalningar eller reserveringar. Den valfria stagingkassan kan överföra varukorgen till hemsidan. Inga produktionsdata har skrivits vid verifieringen. Produktanpassningar är inte implementerade. Menydata hämtas på nytt vid start/återgång och manuell uppdatering; ej kontinuerlig synk.
 - EXPO_PUBLIC_MANILA_DEMO=true för de tidigare lokala exempelprodukterna, eller EXPO_PUBLIC_MANILA_API_URL för uttrycklig alternativ backend (bara publik läsning).
 - Kopierad availability.js och productDetails.ts behöver hållas synkade med hemsidan. Big Size-regler och synliga storefront-grupper följer serverkategori.
 ## Kontroll
 `npm test`, `npm run typecheck`, `npm run lint`. Testa även på fysisk iPhone/Android innan release.
+
+## Release candidate – riktiga order i isolerad staging
+Aktivera **inte** mot produktion före godkända end-to-end-tester. Demoläget och testkassan är kvar när den nya serverfunktionen saknas eller är avstängd.
+- Backend: `MANILA_MOBILE_CHECKOUT_ENABLED=true`, `FRONTEND_URL` till staging-hemsidans HTTPS-origin, Stripe **test**-nyckel + signerad testwebhook, separat MongoDB och tracking/JWT-hemlighet. Driftsätt samma branch av hemsidan (inklusive /mobilkassa) och backend.
+- App: `EXPO_PUBLIC_MANILA_CHECKOUT_ENABLED=true`, `EXPO_PUBLIC_MANILA_API_URL` till staging-API och `EXPO_PUBLIC_MANILA_CHECKOUT_WEB_URL` exakt samma HTTPS-origin som backendens FRONTEND_URL. Sätt aldrig privata nycklar i Expo-miljövariabler.
+- Varukorgen överförs med två separata slumpmässiga behörigheter, i webbfragment och säker enhetslagring. Mobilkassan använder hemsidans befintliga Stripe Checkout, lager, leveranstider, adress, rabatter och inloggning. Servern verifierar pris/stock; atomär claim blockerar dubbla order för samma mobilkassa. Efter verifierad betalning sparas spårningslänken på enheten och orderstatus syns automatiskt. Om betalningsutfallet är okänt blockeras en ny mobilkassa tills servern bekräftar utgången; kontakta support om den inte kan avgöras. En överföring löper ut efter sju dagar; orderbekräftelsens privata länk är reserv.
+- Vanliga produkt-ID:n och antal överförs. Anpassningar och exakt fastpris-Manila Solo är inte native-implementerade. Konto, fullständig orderhistorik, företagsformulär, lojalitetsadministration och andra funktioner finns fortsatt på hemsidan. Kundens tidigare webbvarukorg rensas inte av mobilköpet.
+- Kundpush: separat EAS-projekt `se.manilacafe.customer` med APNs/FCM, server `MANILA_CUSTOMER_PUSH_ENABLED=true` och `EXPO_CUSTOMER_ACCESS_TOKEN` i serverns hemligheter. Kunden aktiverar Ordernotiser. Registrering kräver verifierad, privat spårningskod för betald order. Ingen leveransadress eller trackingkod i notisen. Native push måste provas med appen i bakgrunden och stängd på verkliga enheter. Expo Go räcker inte för fjärrpush.
+- Bygg signerad intern preview efter att projektet kopplats till rätt Expo-konto: `npx eas-cli@latest init`, därefter `npx eas-cli@latest build --profile preview --platform ios` respektive android.
+- Sluttest: beställ både avhämtning och leverans i Stripe testläge; kontrollera bokad tid, adress, rabatt, moms, status efter omstart, dubbelklick, avbruten/oklar betalning, lager, adminfunktioner, push med stängd app, e-post. Testa också nekad behörighet, offline-läge, två adminenheter och att webbköp fortsätter fungera. Ingen publicering utan dessa resultat.

@@ -217,6 +217,14 @@ export function makeChatRouter({ mongoose, staffAuth }) {
     if (!doc) return res.status(404).json({ error: 'Inte hittad' });
     if (doc.archivedAt || doc.status === 'closed') return res.status(409).json({ error: 'Öppna ärendet innan du svarar.' });
     if (doc.messages.length >= 150) return res.status(409).json({ error: 'För många meddelanden.' });
+    if(req.body?.expectedUpdatedAt!==undefined){
+      const expected=new Date(req.body.expectedUpdatedAt);
+      if(typeof req.body.expectedUpdatedAt!=="string"||!Number.isFinite(expected.getTime())||Number(doc.updatedAt)!==Number(expected))return res.status(409).json({error:"Chatten har ändrats. Uppdatera innan du svarar."});
+      const now=new Date();
+      const changed=await Chat.findOneAndUpdate({_id:doc._id,updatedAt:expected,status:doc.status,archivedAt:null,"messages.149":{$exists:false}},{$push:{messages:{role:"staff",text,at:now}},$set:{status:"staff",firstStaffReplyAt:doc.firstStaffReplyAt||now,updatedAt:now,lastMessageAt:now}},{new:true,runValidators:true});
+      if(!changed)return res.status(409).json({error:"Chatten har ändrats. Uppdatera innan du svarar."});
+      return res.json({status:changed.status,messages:changed.messages});
+    }
     doc.messages.push({ role: 'staff', text }); doc.status = 'staff';
     if (!doc.firstStaffReplyAt) doc.firstStaffReplyAt = new Date();
     doc.updatedAt = doc.lastMessageAt = new Date(); await doc.save();

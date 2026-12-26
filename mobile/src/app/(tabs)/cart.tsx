@@ -1,3 +1,4 @@
+import {useMobileOrder} from '../../MobileOrderContext';
 import {ScrollView,StyleSheet,View,Pressable} from 'react-native';
 import {Text} from '../../components/Typography';
 import {router} from 'expo-router';
@@ -9,12 +10,13 @@ import {fonts,tone} from '../../theme';
 import {BrandHeader,Button,CatalogFeedback,Page,ProductPhoto,QuantityControl,TestNotice,openProduct} from '../../components/UI';
 
 export default function Cart() {
+  const live=useMobileOrder();
   const {lines,count,totalOre,change,remove,clear,loading,error,quantities}=useManila();
   return <Page>
     <BrandHeader/>
     <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       <View style={s.heading}><Text style={s.title}>Varukorg</Text>{Object.keys(quantities).length>0&&<Pressable onPress={clear} accessibilityRole="button" hitSlop={8}><Text style={s.clear}>Töm</Text></Pressable>}</View>
-      <TestNotice/>
+      <TestNotice/>{live.pending&&<Button label="Fortsätt påbörjad kassa" onPress={()=>router.push("/checkout")}/>}
       {loading||error?<CatalogFeedback/>:lines.length===0?
         <View style={s.empty}>
           <View style={s.bag}><Ionicons name="bag-handle-outline" size={37} color={tone.purple}/></View>
@@ -28,7 +30,7 @@ export default function Cart() {
             <View style={s.itemTop}><Pressable onPress={()=>openProduct(product.id)} accessibilityRole="button" accessibilityLabel={`Visa ${product.name}`}><ProductPhoto product={product} style={s.photo}/></Pressable><View style={s.itemDescription}><Text style={s.product}>{product.name}</Text><Text style={s.muted}>{formatPrice(product.priceIncludingVat)} / st</Text></View><Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel={`Ta bort ${product.name}`} onPress={()=>remove(product.id)}><Ionicons name="trash-outline" size={23} color={tone.dim}/></Pressable></View>
             <View style={s.itemBottom}><QuantityControl label={product.name} quantity={quantity} onMinus={()=>change(product.id,-1)} onPlus={()=>change(product.id,1)} plusDisabled={quantity>=MAX_QUANTITY}/><Text style={s.linePrice}>{formatPrice(lineTotal/100)}</Text></View>
           </View>)}
-          <View style={s.summary}><View style={s.totalRow}><Text style={s.totalLabel}>Delsumma</Text><Text style={s.total}>{formatPrice(totalOre/100)}</Text></View><Text style={s.muted}>Inklusive moms. Leverans och rabatter är inte beräknade.</Text><View style={s.checkoutNotice}><Ionicons name="lock-closed-outline" size={20} color={tone.purple}/><Text style={s.checkoutText}>Testkassa – inga beställningar eller betalningar skickas.</Text></View><Button label="Gå till kassan" icon="arrow-forward" onPress={()=>router.push('/checkout')}/><Button label="Fortsätt handla" secondary onPress={()=>router.navigate('/menu')}/></View>
+          <View style={s.summary}><View style={s.totalRow}><Text style={s.totalLabel}>Delsumma</Text><Text style={s.total}>{formatPrice(totalOre/100)}</Text></View><Text style={s.muted}>Inklusive moms. Leverans och rabatter är inte beräknade.</Text><View style={s.checkoutNotice}><Ionicons name="lock-closed-outline" size={20} color={tone.purple}/><Text style={s.checkoutText}>{live.enabled?"Säker betalning via Manila Cafés kassa.":"Testkassa – inga beställningar eller betalningar skickas."}</Text></View><Button label="Gå till kassan" icon="arrow-forward" onPress={()=>router.push('/checkout')}/><Button label="Fortsätt handla" secondary onPress={()=>router.navigate('/menu')}/></View>
         </>}
     </ScrollView>
   </Page>;

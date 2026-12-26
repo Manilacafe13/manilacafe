@@ -1,3 +1,5 @@
+import {CustomerNotificationProvider} from '../components/CustomerNotifications';
+import {MobileOrderProvider} from '../MobileOrderContext';
 import {Stack} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import {ManilaProvider} from '../ManilaContext';
@@ -15,7 +17,7 @@ import {FontProvider} from '../components/Typography';
 export default function RootLayout() {
   const [ready,error]=useFonts({Inter_400Regular,Inter_500Medium,Inter_600SemiBold,Inter_700Bold,Inter_800ExtraBold,Lora_600SemiBold});
   if(!ready&&!error)return <View style={{flex:1,backgroundColor:tone.background,alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={tone.purple}/></View>;
-  return <FontProvider ready={ready}><ManilaProvider>
+  return <FontProvider ready={ready}><ManilaProvider><MobileOrderProvider><CustomerNotificationProvider>
     <StatusBar style="light"/>
     <Stack screenOptions={{headerTintColor:tone.chromeText,headerStyle:{backgroundColor:tone.chrome},headerShadowVisible:false,headerTitleStyle:{fontFamily:ready?fonts.semibold:undefined,fontSize:17},contentStyle:{backgroundColor:tone.background}}}>
       <Stack.Screen name="(tabs)" options={{headerShown:false}}/>
@@ -26,5 +28,5 @@ export default function RootLayout() {
       <Stack.Screen name="checkout" options={{title:'Kassa',headerBackTitle:'Varukorg'}}/>
       <Stack.Screen name="track" options={{title:'Orderstatus',headerBackTitle:'Tillbaka'}}/>
     </Stack>
-  </ManilaProvider></FontProvider>;
+  </CustomerNotificationProvider></MobileOrderProvider></ManilaProvider></FontProvider>;
 }

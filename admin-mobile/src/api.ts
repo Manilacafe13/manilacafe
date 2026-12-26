@@ -2,7 +2,9 @@ import {parseOffers,parseChats,type Offer,type Chat} from './inbox.ts';
 import {parseOrders,parseOrder,parseProducts,parseCapacity,parseRecipes,validateMutation,type Order,type Product,type Capacity,type Recipe,type Mutation} from './models.ts';
 export const DEFAULT_API='https://manilacafe-api.onrender.com';
 export type AdminClient={
- name:string;mode:'demo'|'connected';canWrite:boolean;
+ name:string;mode:'demo'|'connected';canWrite:boolean;canWriteCases:boolean;canWriteStock:boolean;
+ updateStock:(product:Product,stock:number)=>Promise<void>;
+ replyChat:(chat:Chat,text:string)=>Promise<void>;reviewOffer:(offer:Offer,status:string,text:string)=>Promise<void>;
  offers:(signal?:AbortSignal)=>Promise<Offer[]>; chats:(signal?:AbortSignal)=>Promise<Chat[]>;
  pushAvailable:(signal?:AbortSignal)=>Promise<boolean>;registerPush:(token:string,signal?:AbortSignal)=>Promise<void>;unregisterPush:(token:string)=>Promise<void>;
  simulate?:(kind:'order'|'offer'|'chat')=>void;
@@ -57,12 +59,27 @@ export async function connectAdmin(email:string,password:string,{base=DEFAULT_AP
  if(verified.role!=='admin'||verified.isAdmin!==true)throw new ApiError(403,'Administratörsbehörighet krävs.');
  const user=record(login.user);
  const name=typeof user.name==='string'&&user.name.trim()?user.name.trim():'Administratör';
- let canWrite=false;
+ let canWrite=false,canWriteCases=false,canWriteStock=false;
  if(enableWrites){
-  try{const caps=record((await call('/api/admin/mobile-capabilities',{signal})).data);canWrite=caps.version===1&&caps.orderWrites===true;}
+  try{const caps=record((await call('/api/admin/mobile-capabilities',{signal})).data);canWrite=caps.version===1&&caps.orderWrites===true;canWriteCases=caps.version===1&&caps.caseWrites===true;canWriteStock=caps.version===1&&caps.stockWrites===true;}
   catch(e){if(e instanceof ApiError&&[401,403].includes(e.status))throw e;/* Fail closed: existing backend remains read-only. */}
  }
- return {name,mode:'connected',canWrite,
+ return {name,mode:'connected',canWrite,canWriteCases,canWriteStock,
+  updateStock:async(product,stock)=>{
+   if(!canWriteStock||product.stock===null||product.inventoryEpoch==null||!Number.isInteger(stock)||stock<0||stock>10000)throw new ApiError(400,'Lagerändringen är inte giltig.');
+   const result=await call('/api/food/stock',{method:'POST',body:{id:product.id,sameDayStock:stock,expectedStock:product.stock,expectedInventoryEpoch:product.inventoryEpoch}});
+   if(record(result.data)._id!==product.id)throw new ApiError(502,'Lagerändringen kunde inte bekräftas.');
+  },
+  replyChat:async(chat,text)=>{
+   if(!canWriteCases||!chat.updatedAt||chat.archived||chat.status==='closed'||!text.trim()||text.length>1000)throw new ApiError(400,'Chattsvar är inte tillåtet.');
+   const result=record(await rawRequest(origin,'/api/chat/staff/conversations/'+chat.id+'/reply',{method:'POST',token,body:{text:text.trim(),expectedUpdatedAt:chat.updatedAt}},fetcher));
+   if(result.status!=='staff'||!Array.isArray(result.messages))throw new ApiError(502,'Chattsvaret kunde inte bekräftas.');
+  },
+  reviewOffer:async(offer,status,text)=>{
+   if(!canWriteCases||!offer.updatedAt||!['new','contacted','offered','accepted','closed'].includes(status)||text.length>1800||(['offered','accepted'].includes(status)&&!text.trim()))throw new ApiError(400,'Offertändringen är inte giltig.');
+   const result=await call('/api/customer-plans/admin/'+offer.id,{method:'PATCH',body:{status,offer:text.trim(),expectedUpdatedAt:offer.updatedAt}});
+   if(record(result.item)._id!==offer.id)throw new ApiError(502,'Offertändringen kunde inte bekräftas.');
+  },
   offers:async signal=>{
    const all:Offer[]=[];let total=0;
    for(let page=1;page<=10;page++){

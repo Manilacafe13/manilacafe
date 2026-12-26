@@ -27,11 +27,11 @@ Inloggning använder befintlig adminbehörighet, verifierad av servern. Token oc
 
 Den nya backendversionen kontrollerar orderstatus, workflow- och checklistversion i skrivningar. Inga nya orderdatabaser skapas. Statusuppdateringen använder befintliga backendflöden för ompackning/lojalitet och statusavisering där dessa är konfigurerade.
 
-**Inte färdigt för produktion:** skrivning mot verklig backend måste först testas i staging, appens fysiska enhetstest återstår, automatiskt kundorderflöde efter betalning, riktiga pushnotiser och eventuell förarposition tillkommer. Produkt/lager, driftinställningar, lojalitetsadministration, företagsärenden, avbokningar och återbetalningar hanteras ännu på adminwebben. Wolt/Foodora-integration ingår inte. Behåll adminwebben som reserv.
+**Inte färdigt för produktion:** skrivning mot verklig backend måste först testas i staging, appens fysiska enhetstest återstår, automatiskt kundorderflöde efter betalning, riktiga pushnotiser och eventuell förarposition tillkommer. Driftinställningar, lojalitetsadministration, full produktredigering och återbetalningar hanteras ännu på adminwebben; se nedan för nya lager- och ärendefunktioner. Wolt/Foodora-integration ingår inte. Behåll adminwebben som reserv.
 
 ## 0.2.0 – En inkorg för ordrar, offerter och kundchatt
 
-Startsidan visar antalet betalda/pågående ordrar, nya företagsförfrågningar och chattar som behöver uppmärksamhet. Inkorgen skiljer **oläst** från **att hantera**; att läsa en notis avslutar inte ett ärende. Uppdatering i förgrunden: ordrar cirka 15 sekunder, offerter/chatt cirka 10 sekunder. Inloggad läsning använder befintliga skyddade API:er. Läs kundmeddelanden och förfrågningar direkt i appen; svar och offertstatus uppdateras tills vidare på adminwebben.
+Startsidan visar antalet betalda/pågående ordrar, nya företagsförfrågningar och chattar som behöver uppmärksamhet. Inkorgen skiljer **oläst** från **att hantera**; att läsa en notis avslutar inte ett ärende. Uppdatering i förgrunden: ordrar cirka 15 sekunder, offerter/chatt cirka 10 sekunder. Inloggad läsning använder befintliga skyddade API:er. Läs kundmeddelanden och förfrågningar direkt i appen; svar och offertstatus kan uppdateras på den nya servern enligt release candidate nedan.
 
 I Expo Go: öppna **Drift → Notiser → Aktivera notiser**, och testa **Testa ny order**, **Testa ny offert**, **Testa ny chatt** i demoläge. Lokal systemnotis och vibration testas på fysisk telefon; förgrundsflödet och notisinkorgen fungerar även utan notisbehörighet. Demo skickar aldrig push till Expo push-server eller produktionskunder.
 
@@ -49,3 +49,12 @@ För testserver: distribuera utvecklingsbranchens backend med en isolerad MongoD
 Arbetaren läser nya sparade händelser ungefär var 15:e sekund, med återhämtning för de senaste tre dygnen. Den sparar unika leveransförsök per enhet/händelse, försöker igen vid tillfälliga fel och hanterar Expo push tickets/receipts. En registrerad enhets behörighet kontrolleras mot aktuell adminroll och upphör efter sju dagar utan förnyelse. Ett mottagningskvitto betyder att push har accepterats av en leverantör, inte att en människa garanterat har läst den. Push är inte samma sak som SMS. Om avregistrering inte kan bekräftas vid offline-utloggning kan generella pushmeddelanden fortsätta tills registreringen förfaller; telefonens egna notisbehörighet kan alltid stängas av.
 
 Ingen fjärrpush har aktiverats i produktion. Fysisk iOS/Android-pushtestning, mottagning när appen är stängd och verklig EAS/Apple-signering återstår.
+
+## Release candidate – utökad hantering
+Med `EXPO_PUBLIC_MANILA_ADMIN_WRITES=true` och den uppdaterade serverns capabilities kan adminappen även:
+- Svara direkt i webbchatten; servern kontrollerar senaste uppdateringstid, stängning och behörighet. Vid osäker anslutning ska ärendet först uppdateras.
+- Registrera offerttext och status. Sparande skickar **inte** e-post automatiskt; skicka offerten genom etablerad kundkontakt.
+- Ändra dagens tillgängliga antal med villkor på senast läst lagersaldo och lagergeneration; en samtidig reservation/ändring gör att uppdateringen avvisas.
+- Läsning förblir tillgänglig med äldre backend och ändringar spärras utan respektive capability.
+- Driftinställningar, tillfälliga stängningar, full produktredigering, kampanjer, lojalitetsadministration, återbetalning och övriga verktyg har fortfarande adminwebben som reserv. Faktisk Wolt/Foodora-anslutning och förar-GPS ingår inte.
+- Separat intern signerad build, isolerad staging och fysiskt end-to-end-test krävs. Ingen riktig produktionsorder, offert eller kundchatt ska användas i testet.

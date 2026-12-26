@@ -722,6 +722,8 @@ discountValue: {
     // ORDER STATUS
     // ==================================================
 
+    // Durable customer push events for every confirmed fulfillment transition.
+    customerPushEvents: {type:[new mongoose.Schema({eventId:String,status:String,at:Date},{_id:false})],default:undefined},
     // Latest customer notification, persisted atomically with order status.
     orderStatusNotice: {
       type: new mongoose.Schema({
@@ -782,6 +784,8 @@ discountValue: {
     // STRIPE CHECKOUT SESSION
     // ==================================================
 
+    mobilePaymentClosedAt: {type:Date,default:undefined},
+    mobileCheckoutId: { type: mongoose.Schema.Types.ObjectId, default: undefined },
     stripeSessionId: {
       type: String,
       trim: true,

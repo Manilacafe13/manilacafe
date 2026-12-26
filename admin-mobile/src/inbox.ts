@@ -2,7 +2,7 @@ import {orderGroup,type Order} from './models.ts';
 export type Kind='order'|'offer'|'chat';
 export type Offer={id:string;name:string;company:string;email:string;phone:string;notes:string;people:string;businessType:string;city:string;status:string;offer:string;at:string;updatedAt:string};
 export type Message={id:string;role:'customer'|'bot'|'staff';text:string;at:string};
-export type Chat={id:string;name:string;phone:string;status:string;archived:boolean;at:string;createdAt:string;messages:Message[]};
+export type Chat={id:string;name:string;phone:string;status:string;archived:boolean;at:string;createdAt:string;updatedAt:string;messages:Message[]};
 export type Signal={key:string;kind:Kind;targetId:string;at:string;title:string;subtitle:string;waiting:boolean};
 const obj=(x:unknown)=>x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:{};
 const str=(x:unknown)=>typeof x==='string'?x:'';
@@ -18,7 +18,7 @@ export function parseOffers(raw:unknown):Offer[]{
 export function parseChats(raw:unknown):Chat[]{
  if(!Array.isArray(raw))throw Error('Chattlistan saknas.');
  return raw.map(x=>{const r=obj(x),key=id(r._id);if(!key||!Array.isArray(r.messages)||!['bot','needs_staff','staff','closed'].includes(str(r.status)))throw Error('Ogiltig chatt.');
- return {id:key,name:str(r.customerName),phone:str(r.customerPhone),status:str(r.status),archived:!!r.archivedAt,at:date(r.lastMessageAt)||date(r.updatedAt)||date(r.createdAt),createdAt:date(r.createdAt),messages:r.messages.map((value,i)=>{const m=obj(value),role=str(m.role);if(!['customer','bot','staff'].includes(role)||!date(m.at))throw Error('Ogiltigt chattmeddelande.');return {id:id(m._id)||String(i)+':'+date(m.at),role:role as Message['role'],text:str(m.text),at:date(m.at)};})};});
+ return {id:key,name:str(r.customerName),phone:str(r.customerPhone),status:str(r.status),archived:!!r.archivedAt,at:date(r.lastMessageAt)||date(r.updatedAt)||date(r.createdAt),createdAt:date(r.createdAt),updatedAt:date(r.updatedAt)||date(r.lastMessageAt)||date(r.createdAt),messages:r.messages.map((value,i)=>{const m=obj(value),role=str(m.role);if(!['customer','bot','staff'].includes(role)||!date(m.at))throw Error('Ogiltigt chattmeddelande.');return {id:id(m._id)||String(i)+':'+date(m.at),role:role as Message['role'],text:str(m.text),at:date(m.at)};})};});
 }
 export const needsChat=(c:Chat)=>{
  if(c.archived||c.status==='closed')return false;

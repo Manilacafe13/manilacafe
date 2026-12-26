@@ -1,3 +1,5 @@
+import {flushCustomerPush} from './services/customerPush.js';
+import mobileCheckoutRouter from "./routes/mobileCheckoutRoute.js";
 import temporaryClosureRouter from "./routes/temporaryClosureRoute.js";
 
 import "dotenv/config";
@@ -259,6 +261,8 @@ connectedDB().then(() => {
   noticeTimer.unref?.();
   const adminPushTimer=setInterval(()=>flushAdminPush().catch(()=>console.warn("Admin push queue unavailable")),15_000);
   adminPushTimer.unref?.();
+  const customerPushTimer=setInterval(()=>flushCustomerPush().catch(()=>console.warn("Customer push queue unavailable")),15_000);
+  customerPushTimer.unref?.();
 
 });
 
@@ -294,6 +298,7 @@ app.use(
   "/api/order",
   orderRouter
 );
+app.use("/api/mobile/checkout", mobileCheckoutRouter);
 app.use("/api/loyalty", loyaltyRouter);
 app.use("/api/customer-plans", customerPlanRouter);
 

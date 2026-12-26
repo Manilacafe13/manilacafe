@@ -39,6 +39,7 @@ const Verify = () => {
     useState("loading")
   const [tracking,setTracking]=useState(null)
   const [trackingLink,setTrackingLink]=useState(null)
+  const [mobileOrder,setMobileOrder]=useState(false)
 
 
   const [message, setMessage] =
@@ -182,7 +183,8 @@ const Verify = () => {
 
 
           // Clear ALL cart types only after the backend confirms payment.
-          clearPurchasedCart()
+          if(!response.data.data?.mobileCheckoutId)clearPurchasedCart()
+          setMobileOrder(Boolean(response.data.data?.mobileCheckoutId))
           // Reload stock levels after the order's stock deduction.
           void fetchFoodList()
 
@@ -333,6 +335,7 @@ const Verify = () => {
               <strong style={{fontSize:20,color:'#7040a0'}}>{tracking.date} · {tracking.time}</strong>
               {tracking.pickupAddress&&<><p>{tracking.pickupAddress}</p><a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(tracking.pickupAddress)} target="_blank" rel="noopener noreferrer">Öppna vägbeskrivning</a><p>Hämta på din bokade tid. Vi meddelar när beställningen är klar.</p></>}
               {tracking.method==='delivery'&&<p>Vi meddelar dig när beställningen är på väg.</p>}
+              {mobileOrder&&<a href="manilacafe://track" style={{background:"#7040a0",color:"white",padding:12,borderRadius:10,textAlign:"center",fontWeight:700}}>Öppna Manila Café-appen</a>}
               {trackingLink&&<a href={trackingLink} rel="noreferrer" style={{background:'#7040a0',color:'white',padding:12,borderRadius:10,textAlign:'center',fontWeight:700}}>Följ beställningen</a>}
             </div>}
             <div className="verify-actions">

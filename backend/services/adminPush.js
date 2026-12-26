@@ -6,6 +6,7 @@ import Order from '../models/orderModel.js';
 import Inquiry from '../models/customerPlanInquiry.js';
 import User from '../models/userModel.js';
 import {AdminPushDevice as Device,AdminPushDelivery as Delivery} from '../models/adminPushModel.js';
+const AdminDevice=Device,AdminDelivery=Delivery;
 const DAY=86400000,LOOKBACK=3*DAY,MAX_ATTEMPTS=5;
 const titles={order:'Ny betald beställning',offer:'Ny offertförfrågan',chat:'Nytt kundmeddelande'};
 const bodies={order:'Öppna Manila Admin och hantera ordern.',offer:'Öppna Manila Admin och granska förfrågan.',chat:'Öppna Manila Admin och läs kundchatten.'};
@@ -58,23 +59,26 @@ async function discover(since,now){
  ]);
  return sourceEvents(orders,inquiries,chats,since,now);
 }
-async function expoRequest(path,payload){
- const r=await fetch('https://exp.host/--/api/v2/push/'+path,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json',Authorization:'Bearer '+process.env.EXPO_ACCESS_TOKEN},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000),redirect:'error'});
+export async function expoRequest(path,payload,accessToken=process.env.EXPO_ACCESS_TOKEN){
+ const r=await fetch('https://exp.host/--/api/v2/push/'+path,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json',Authorization:'Bearer '+accessToken},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000),redirect:'error'});
  if(!r.ok)throw Error('Push provider unavailable');
  const data=await r.json();if(!data?.data)throw Error('Invalid push provider response');return data.data;
 }
-export async function deliverAdminPush(device,event,now,send=expoRequest){
+export async function deliverAdminPush(device,event,now,send=expoRequest,options={}){
+ const Device=options.Device||AdminDevice,Delivery=options.Delivery||AdminDelivery;
+ const activeFields=options.activeFields||{userId:device.userId};
+ const payload=options.payload||pushPayload;
  const id=hash(String(device._id)+':'+new Date(device.activeFrom).toISOString()+':'+event.key),lease=crypto.randomUUID();
  try{
   await Delivery.updateOne({_id:id},{$setOnInsert:{deviceId:device._id,state:'pending',attempts:0,nextAt:now,expiresAt:new Date(now.getTime()+7*DAY)}},{upsert:true});
  }catch(e){if(e.code!==11000)throw e;}
  const claimed=await Delivery.findOneAndUpdate({_id:id,state:{$in:['pending','sending']},nextAt:{$lte:now},attempts:{$lt:MAX_ATTEMPTS}},{$set:{state:'sending',nextAt:new Date(now.getTime()+60000),lease},$inc:{attempts:1}},{new:true}).lean();
  if(!claimed)return;
- const active=await Device.exists({_id:device._id,enabled:true,expiresAt:{$gt:now},userId:device.userId,activeFrom:device.activeFrom});
+ const active=await Device.exists({_id:device._id,enabled:true,expiresAt:{$gt:now},...activeFields,activeFrom:device.activeFrom});
  if(!active){await Delivery.updateOne({_id:id,lease},{$set:{state:'failed'}});return;}
  const retry=async()=>Delivery.updateOne({_id:id,lease},{$set:{state:claimed.attempts>=MAX_ATTEMPTS?'failed':'pending',nextAt:new Date(now.getTime()+Math.min(600000,15000*2**claimed.attempts))}});
  try{
-  const result=await send('send',pushPayload(device,event));
+  const result=await send('send',payload(device,event));
   const ticket=Array.isArray(result)?result[0]:result;
   if(ticket?.status==='ok'&&typeof ticket.id==='string'){
    await Delivery.updateOne({_id:id,lease},{$set:{state:'accepted',ticket:ticket.id,nextAt:new Date(now.getTime()+15*60000)}});return;
@@ -89,7 +93,8 @@ export async function deliverAdminPush(device,event,now,send=expoRequest){
   await retry();
  }catch{await retry();}
 }
-async function receipts(now,send=expoRequest){
+export async function receipts(now,send=expoRequest,options={}){
+ const Device=options.Device||AdminDevice,Delivery=options.Delivery||AdminDelivery;
  const batch=await Delivery.find({state:'accepted',nextAt:{$lte:now},ticket:{$type:'string'}}).limit(100).lean();
  if(!batch.length)return;
  const result=await send('getReceipts',{ids:batch.map(d=>d.ticket)});

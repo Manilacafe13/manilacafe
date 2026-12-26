@@ -841,10 +841,15 @@ const updateStock = async (
     // UPDATE PRODUCT
     // ==================================================
 
+    const expected=req.body.expectedStock;
+    const expectedEpoch=req.body.expectedInventoryEpoch;
+    const versioned=expected!==undefined||expectedEpoch!==undefined;
+    if(versioned&&(!Number.isInteger(expected)||expected<0||!Number.isInteger(expectedEpoch)||expectedEpoch<0||stock===undefined))return res.status(400).json({success:false,message:"Uppdatera lagersaldot först."});
+    const filter=versioned?{_id:id,sameDayStock:expected,...(expectedEpoch===0?{$or:[{inventoryEpoch:0},{inventoryEpoch:{$exists:false}}]}:{inventoryEpoch:expectedEpoch})}:{_id:id};
     const food =
-      await foodModel.findByIdAndUpdate(
+      await foodModel.findOneAndUpdate(
 
-        id,
+        filter,
 
         {
           $set: { ...(stock === undefined ? {} : { sameDayStock: stock }), ...(prep === undefined ? {} : { preparationMinutes: prep }) },
@@ -865,7 +870,7 @@ const updateStock = async (
 
     if (!food) {
 
-      return res.status(404).json({
+      return res.status(versioned?409:404).json({
 
         success: false,
 

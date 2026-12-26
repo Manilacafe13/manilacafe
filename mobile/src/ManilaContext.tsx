@@ -15,7 +15,7 @@ const FAVORITES_KEY='manila.favorites.v1';
 type ManilaData=ReturnType<typeof cartSummary>&{
   base:string|null;demo:boolean;products:Product[];loading:boolean;error:string;
   quantities:Quantities;refresh:()=>Promise<void>;change:(id:string,delta:number)=>void;
-  remove:(id:string)=>void;clear:()=>void;
+  remove:(id:string)=>void;clear:()=>void;clearIfSnapshot:(items:{itemId:string;quantity:number}[])=>void;
   favoriteIds:string[];favoriteReady:boolean;toggleFavorite:(id:string)=>void;
   bundles:Bundle[];addPackage:(key:string)=>void;
   loyalty:LoyaltyPublic|null;capacity:Capacity|null;future:FutureProduct[]|null;
@@ -78,8 +78,9 @@ export function ManilaProvider({children}:{children:ReactNode}) {
   const bundles=useMemo(()=>bundlesFor(products,quantities),[products,quantities]);
   const remove=useCallback((id:string)=>setQuantities(prev=>setQuantity(prev,id,0)),[]);
   const clear=useCallback(()=>setQuantities({}),[]);
+  const clearIfSnapshot=useCallback((items:{itemId:string;quantity:number}[])=>setQuantities(prev=>Object.keys(prev).length===items.length&&items.every(i=>prev[i.itemId]===i.quantity)?{}:prev),[]);
   const summary=useMemo(()=>cartSummary(quantities,products),[quantities,products]);
-  const value=useMemo(()=>({base,demo,products,loading,error,refresh,quantities,change,remove,clear,favoriteIds,favoriteReady,toggleFavorite,bundles,addPackage,loyalty,capacity,future,...summary}),[products,loading,error,refresh,quantities,change,remove,clear,favoriteIds,favoriteReady,toggleFavorite,bundles,addPackage,loyalty,capacity,future,summary]);
+  const value=useMemo(()=>({base,demo,products,loading,error,refresh,quantities,change,remove,clear,clearIfSnapshot,favoriteIds,favoriteReady,toggleFavorite,bundles,addPackage,loyalty,capacity,future,...summary}),[products,loading,error,refresh,quantities,change,remove,clear,clearIfSnapshot,favoriteIds,favoriteReady,toggleFavorite,bundles,addPackage,loyalty,capacity,future,summary]);
   return <ManilaContext.Provider value={value}>{children}</ManilaContext.Provider>;
 }
 export function useManila(){const value=useContext(ManilaContext);if(!value)throw Error('ManilaProvider saknas.');return value;}

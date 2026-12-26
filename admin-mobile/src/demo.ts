@@ -23,7 +23,10 @@ export function createDemoClient(now=new Date()):AdminClient{
  const copy=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
  const recipes:Recipe[]=[]; // Deliberately do not invent actual cooking instructions.
  const products=parseProducts([{_id:id(101),name:'Chicken Adobo',category:'Maträtter',priceIncludingVat:137,sameDayStock:5,preparationMinutes:20},{_id:id(102),name:'Mango Sago',category:'Sago',priceIncludingVat:58,sameDayStock:12,preparationMinutes:10},{_id:id(103),name:'Pancit med räkor',category:'Maträtter',priceIncludingVat:147,sameDayStock:2,preparationMinutes:25},{_id:id(104),name:'Ube cheesecake',category:'Ube cake',priceIncludingVat:69,sameDayStock:0,preparationMinutes:15},{_id:id(105),name:'Mango Float',category:'Floats',priceIncludingVat:50,sameDayStock:8,preparationMinutes:10}]);
- return {name:'Testpersonal',mode:'demo',canWrite:true,
+ return {name:'Testpersonal',mode:'demo',canWrite:true,canWriteCases:true,canWriteStock:true,
+ updateStock:async(p,stock)=>{const item=products.find(x=>x.id===p.id);if(!item||item.stock!==p.stock)throw Error("Lagret har ändrats.");item.stock=stock;},
+ replyChat:async(chat,text)=>{if(!text.trim()||chat.archived||chat.status==='closed')throw Error('Chattsvaret är inte tillåtet.');chats=chats.map(c=>c.id===chat.id?{...c,status:'staff',updatedAt:new Date().toISOString(),messages:[...c.messages,{id:String(Date.now()),role:'staff',text:text.trim(),at:new Date().toISOString()}]}:c);},
+ reviewOffer:async(q,status,text)=>{if(['offered','accepted'].includes(status)&&!text.trim())throw Error('Ange offerten först.');offers=offers.map(o=>o.id===q.id?{...o,status,offer:text.trim(),updatedAt:new Date().toISOString()}:o);},
  offers:async()=>copy(offers),chats:async()=>copy(chats),pushAvailable:async()=>false,registerPush:async()=>{throw Error('Push skickas inte i demoläge.');},unregisterPush:async()=>{},
  simulate:(kind:Kind)=>{const n=++sequence,at=new Date().toISOString();
   if(kind==='order'){const next={...copy(demoOrders(new Date())[0]),id:id(n),createdAt:at,paidAt:at,customer:{...demoOrders(new Date())[0].customer,name:'Ny testkund'}};orders=[next,...orders];}

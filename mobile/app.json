@@ -6,18 +6,28 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "se.manilacafe.customer"
     },
     "android": {
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/manila-adaptive-icon.png",
         "backgroundColor": "#F5EEFB"
-      }
+      },
+      "package": "se.manilacafe.customer"
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#7040A0",
+          "defaultChannel": "manila-customer-orders"
+        }
+      ]
     ],
     "scheme": "manilacafe",
     "experiments": {

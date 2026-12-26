@@ -74,7 +74,7 @@ adminRouter.get(
 // Native admin requires version-aware mutations. Older deployments remain read-only.
 adminRouter.get("/mobile-capabilities", requireAdmin, (_req, res) => {
   res.set("Cache-Control", "no-store");
-  return res.json({success:true, data:{version:1, orderWrites:true}});
+  return res.json({success:true, data:{version:1, orderWrites:true, caseWrites:true, stockWrites:true}});
 });
 
 // Push registration is authenticated, uses the verified current role and is disabled by default.

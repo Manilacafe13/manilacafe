@@ -1,3 +1,4 @@
+import {useMobileOrder} from '../../MobileOrderContext';
 import {useRef,useState,useEffect,type ComponentRef} from 'react';
 import {AccessibilityInfo,RefreshControl,ScrollView,StyleSheet,View,type LayoutChangeEvent} from 'react-native';
 import {useManila} from '../../ManilaContext';
@@ -12,6 +13,7 @@ import {storefrontGroups,storefrontGroup} from '../../storefrontPresentation';
 
 export default function Home(){
  const {products,base,loading,refresh,error,bundles}=useManila();
+ const live=useMobileOrder();const activeOrder=live.orders.find(x=>!x.order.terminal);
  const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
  const positions=useRef<Record<string,number>>({});
  const [reduceMotion,setReduceMotion]=useState(false);
@@ -33,7 +35,7 @@ export default function Home(){
        {groups.map(g=><JumpLink key={g.id} label={g.label} onPress={()=>jump(g.id)}/>)}
      </View>
      <PaymentMethods compact/>
-     <Section style={{padding:11,backgroundColor:tone.soft}}><ActionRow label="Följ din beställning" description="Se när maten är klar eller på väg" icon="receipt-outline" onPress={()=>router.push('/track')}/></Section>
+     <Section style={{padding:11,backgroundColor:tone.soft}}><ActionRow label={activeOrder?"Order #"+activeOrder.order.reference:"Följ din beställning"} description={activeOrder?activeOrder.order.status:live.pending?"Betalning kontrolleras":"Se när maten är klar eller på väg"} icon="receipt-outline" onPress={()=>router.push('/track')}/></Section>
      {hasPackages&&<View onLayout={event=>remember('packages',event)}><WebsitePackages/></View>}
      {loading||error||products.length===0?<CatalogFeedback/>:null}
      {groups.some(g=>g.id==='meals')&&<View onLayout={event=>remember('meals',event)}><WebsiteProductGroup group="meals"/></View>}

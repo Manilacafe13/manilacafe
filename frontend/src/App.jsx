@@ -18,6 +18,7 @@ import ClosureNotice from './components/ClosureNotice/ClosureNotice'
 const Cart = lazy(() => import('./pages/Cart/Cart'))
 const PlaceOrder = lazy(() => import('./pages/PlaceOrder/PlaceOrder'))
 const Verify = lazy(() => import('./pages/Verify/Verify'))
+const MobileCheckout = lazy(() => import('./pages/PlaceOrder/MobileCheckout'))
 const TrackOrder = lazy(() => import('./pages/TrackOrder/TrackOrder'))
 const MyOrders = lazy(() => import('./pages/MyOrders/MyOrders'))
 const Rewards = lazy(() => import('./pages/Rewards/Rewards'))
@@ -45,10 +46,11 @@ import {
 } from './pages/Information/InformationPages'
 
 
-const App = ({ initialTrackingCode = "" }) => {
+const App = ({ initialTrackingCode = "", initialMobileCheckoutKey = "" }) => {
 
   const [showLogin, setShowLogin] = useState(false)
   const location=useLocation()
+  if(location.pathname==="/mobilkassa") return <>{showLogin&&<LoginPopup setShowLogin={setShowLogin}/>}<Suspense fallback={<main className="page-loading">Hämtar kassan…</main>}><MobileCheckout initialKey={initialMobileCheckoutKey} onLogin={()=>setShowLogin(true)}/></Suspense></>
   // Private order view: no optional analytics, livechat, or third-party widgets.
   if(location.pathname==="/sparning") return <Suspense fallback={<main className="page-loading">Hämtar beställningen…</main>}><TrackOrder initialCode={initialTrackingCode}/></Suspense>
 

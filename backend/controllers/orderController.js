@@ -1,3 +1,5 @@
+import MobileCheckout from "../models/mobileCheckoutModel.js";
+import {checkoutOrigin,findCheckout,matchesSnapshot,claimCheckout,stripeUrl} from "../services/mobileCheckout.js";
 import { LoyaltyReward } from "../models/loyaltyModel.js";
 import { getLoyaltySettings, prepareLoyaltyAccount, reserveReward, redeemReward, releaseReward, earnStamp, reverseStamp, recordLoyaltyRefund } from "../services/loyaltyService.js";
 import { rewardDiscount, moneyOre } from "../services/loyaltyRules.js";
@@ -1051,7 +1053,7 @@ const clearRegisteredUserCart = async (
 
 ) => {
 
-  if (!order.userId) {
+  if (!order.userId || order.mobileCheckoutId) {
 
     return;
 
@@ -1561,6 +1563,14 @@ const placeOrder = async (req, res) => {
 
   try {
 
+    let mobileCheckout=null;
+    if(req.body?.mobileCheckoutKey!==undefined){
+      if(!checkoutOrigin())return res.status(503).json({success:false,message:"Mobilkassan är inte aktiverad."});
+      mobileCheckout=await findCheckout(req.body.mobileCheckoutKey,"web");
+      if(!mobileCheckout||mobileCheckout.cancelled)return res.status(409).json({success:false,message:"Öppna en ny kassa från appen."});
+      if(mobileCheckout.orderId)return res.status(409).json({success:false,message:"Betalningen är redan påbörjad. Öppna kassan från appen igen."});
+      if(!matchesSnapshot(req.body.items,mobileCheckout.items)||req.body.bundles?.length)return res.status(400).json({success:false,message:"Varukorgen stämmer inte. Öppna kassan från appen igen."});
+    }
     let userId = req.userId || null;
 
 
@@ -2607,6 +2617,7 @@ if (bundles !== undefined) {
 
     
     const newOrder = new orderModel({
+      ...(mobileCheckout?{mobileCheckoutId:mobileCheckout._id}:{}),
       userId,
 
       items: verifiedItems,
@@ -2780,6 +2791,7 @@ if (bundles !== undefined) {
     try {
       await reservationSession.withTransaction(async () => {
         // Serialize against admin changes and revalidate before reserving stock.
+        if(mobileCheckout)await claimCheckout(mobileCheckout,newOrder._id,reservationSession);
         await lockClosureSchedule(reservationSession);
         const finalNow = new Date();
         const latestClosures = await listClosures(finalNow,reservationSession);
@@ -2798,6 +2810,7 @@ if (bundles !== undefined) {
         await newOrder.save({ session: reservationSession });
       });
     } catch (reservationError) {
+      if(reservationError.message==="MOBILE_CHECKOUT_CLAIMED")return res.status(409).json({success:false,message:"Betalningen är redan påbörjad. Kontrollera status i appen."});
       if (reservationError.message === "LOYALTY_UNAVAILABLE") return res.status(409).json({success:false,message:"Belöningen är inte längre tillgänglig."});
       if (reservationError.message === 'BOOKING_CLOSED') {
         return res.status(409).json({success:false,message:'Vald tid är inte längre tillgänglig. Välj en annan tid.'});
@@ -2950,6 +2963,7 @@ if (bundles !== undefined) {
             );
             await releaseOrderDiscount(newOrder._id, stripeSession.id);
             await releaseOrderStock(newOrder._id, stripeSession.id);
+            await orderModel.updateOne({_id:newOrder._id,payment:false,mobileCheckoutId:{$exists:true},stripeSessionId:stripeSession.id},{$set:{status:"Avbruten",mobilePaymentClosedAt:new Date()}});
           }
         } catch (reconciliationError) {
           console.error("Stripe status uncertain; reservation retained:", reconciliationError.message);
@@ -2962,6 +2976,11 @@ if (bundles !== undefined) {
     }
 
 
+
+    if(mobileCheckout&&stripeUrl(stripeSession.url)){
+      try{await MobileCheckout.updateOne({_id:mobileCheckout._id,orderId:newOrder._id},{$set:{sessionUrl:stripeSession.url}});}
+      catch{console.warn("Mobile checkout resume URL not saved; order remains linked.");}
+    }
 
     return res.status(201).json({
 
@@ -3435,6 +3454,7 @@ const stripeWebhook = async (req, res) => {
         await orderModel.updateOne({_id:failedOrderId,payment:false,loyaltyReservationStatus:"reserved",$or:[{stripeSessionId:{$exists:false}},{stripeSessionId:null}]},{$set:{stripeSessionId:failedSession.id}});
         await releaseOrderDiscount(failedOrderId, failedSession.id);
         await releaseOrderStock(failedOrderId, failedSession.id);
+        await orderModel.updateOne({_id:failedOrderId,payment:false,mobileCheckoutId:{$exists:true},stripeSessionId:failedSession.id},{$set:{status:"Avbruten",mobilePaymentClosedAt:new Date()}});
       }
     }
 
@@ -3522,6 +3542,7 @@ const stripeWebhook = async (req, res) => {
         );
         await releaseOrderDiscount(orderId, stripeSession.id);
         await releaseOrderStock(orderId, stripeSession.id);
+        await orderModel.updateOne({_id:orderId,payment:false,mobileCheckoutId:{$exists:true},stripeSessionId:stripeSession.id},{$set:{mobilePaymentClosedAt:new Date()}});
 
       }
 
@@ -3569,7 +3590,8 @@ const reconcileExpiredStockHolds = async () => {
     payment: false,
     stripeSessionId: { $type: "string" },
     $or: [{stockReservationStatus: "reserved", stockReservedAt: { $lt: cutoff }},
-      {loyaltyReservationStatus: "reserved", loyaltyReservedAt: {$lt:cutoff}}]
+      {loyaltyReservationStatus: "reserved", loyaltyReservedAt: {$lt:cutoff}},
+      {mobileCheckoutId:{$exists:true},date:{$lt:cutoff},mobilePaymentClosedAt:{$exists:false}}]
   }).sort({ stockReservedAt: 1 }).limit(25).lean();
   for (const order of pending) {
     try {
@@ -3584,12 +3606,14 @@ const reconcileExpiredStockHolds = async () => {
       } else if (checkout.status === "expired") {
         await releaseOrderDiscount(order._id, checkout.id);
         await releaseOrderStock(order._id, checkout.id);
+        await orderModel.updateOne({_id:order._id,payment:false,mobileCheckoutId:{$exists:true}},{$set:{status:"Avbruten",mobilePaymentClosedAt:new Date()}});
       } else if (checkout.status === "open") {
         // Stripe will reject expiry if payment completed concurrently.
         checkout = await stripe.checkout.sessions.expire(checkout.id);
         if (checkout.status === "expired") {
           await releaseOrderDiscount(order._id, checkout.id);
           await releaseOrderStock(order._id, checkout.id);
+        await orderModel.updateOne({_id:order._id,payment:false,mobileCheckoutId:{$exists:true}},{$set:{status:"Avbruten",mobilePaymentClosedAt:new Date()}});
         }
       }
       // A completed but unpaid async payment is NOT safe to release yet.
@@ -3899,18 +3923,19 @@ const updateStatus = async (req, res) => {
     }
     const statusFields={status:normalizedStatus};
     if(order.status!==normalizedStatus)statusFields.orderStatusNotice=buildStatusNotice(order,normalizedStatus);
+    const statusUpdate={$set:statusFields,...(statusFields.orderStatusNotice?{$push:{customerPushEvents:{$each:[{eventId:statusFields.orderStatusNotice.eventId,status:normalizedStatus,at:new Date()}],$slice:-32}}}:{})};
     let updated;
     if (order.loyaltyConfig || order.loyaltyStampState === 'earned') {
       const session = await mongoose.startSession();
       try { await session.withTransaction(async()=>{
-        updated = await orderModel.findOneAndUpdate(filter, {$set:statusFields}, {new:true,runValidators:true,session});
+        updated = await orderModel.findOneAndUpdate(filter, statusUpdate, {new:true,runValidators:true,session});
         if (!updated) return;
         if (normalizedStatus === 'Avbruten') await reverseStamp(updated,session);
         else await earnStamp(updated,session);
         await updated.save({session});
       }); } finally { await session.endSession(); }
     } else {
-      updated = await orderModel.findOneAndUpdate({...filter,loyaltyConfig:null,loyaltyStampState:{$ne:"earned"}}, { $set: statusFields }, { new: true, runValidators: true });
+      updated = await orderModel.findOneAndUpdate({...filter,loyaltyConfig:null,loyaltyStampState:{$ne:"earned"}}, statusUpdate, { new: true, runValidators: true });
     }
     if (!updated) return res.status(409).json({ success: false, message: "Ordern ändrades precis. Uppdatera och försök igen." });
     if(statusFields.orderStatusNotice)void flushOrderStatusNotices().catch(()=>console.warn("Order status notification queue unavailable"));

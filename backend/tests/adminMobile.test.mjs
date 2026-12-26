@@ -20,7 +20,7 @@ test('native capability route requires authenticated current database admin role
   const token=jwt.sign({id:orderId,role:'admin',isAdmin:true},process.env.JWT_SECRET);
   assert.equal((await fetch(path)).status,401);
   assert.equal((await fetch(path,{headers:{Authorization:'Bearer '+token}})).status,403);
-  role='admin';const result=await fetch(path,{headers:{Authorization:'Bearer '+token}});assert.equal(result.status,200);assert.equal(result.headers.get('cache-control'),'no-store');assert.deepEqual((await result.json()).data,{version:1,orderWrites:true});
+  role='admin';const result=await fetch(path,{headers:{Authorization:'Bearer '+token}});assert.equal(result.status,200);assert.equal(result.headers.get('cache-control'),'no-store');assert.deepEqual((await result.json()).data,{version:1,orderWrites:true,caseWrites:true,stockWrites:true});
  }finally{await new Promise(resolve=>server.close(resolve));userModel.findById=original;if(prev===undefined)delete process.env.JWT_SECRET;else process.env.JWT_SECRET=prev;}
 });
 test('native status rejects stale status or kitchen version without a write',async()=>{
