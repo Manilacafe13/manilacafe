@@ -1,4 +1,5 @@
-import {Text} from 'react-native';
+import {} from 'react-native';
+import {Text} from '../components/Typography';
 import {useManila} from '../ManilaContext';
 import {BundleCard,CatalogFeedback,TestNotice} from '../components/UI';
 import {Screen,layout} from '../components/Sections';

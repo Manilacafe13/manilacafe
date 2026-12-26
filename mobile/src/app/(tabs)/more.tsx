@@ -1,4 +1,5 @@
-import {ScrollView,Text} from 'react-native';
+import {ScrollView} from 'react-native';
+import {Text} from '../../components/Typography';
 import {router} from 'expo-router';
 import {BrandHeader,Page,TestNotice,openWebsite} from '../../components/UI';
 import {ActionRow,Section,layout} from '../../components/Sections';

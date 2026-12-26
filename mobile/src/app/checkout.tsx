@@ -1,5 +1,6 @@
 import {useState,useEffect} from 'react';
-import {Alert,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Alert,Pressable,ScrollView,StyleSheet,View} from 'react-native';
+import {Text} from '../components/Typography';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {router} from 'expo-router';
 import {useManila} from '../ManilaContext';

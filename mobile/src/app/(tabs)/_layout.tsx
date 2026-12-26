@@ -1,14 +1,18 @@
 import {Tabs} from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useManila} from '../../ManilaContext';
-import {tone} from '../../theme';
+import {fonts,tone} from '../../theme';
+import {useFontFamily} from '../../components/Typography';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 export default function TabLayout() {
   const {count}=useManila();
+  const tabFont=useFontFamily(fonts.semibold);
+  const insets=useSafeAreaInsets();
   return <Tabs screenOptions={{
     headerShown:false,tabBarActiveTintColor:tone.purple,tabBarInactiveTintColor:tone.dim,
-    tabBarStyle:{backgroundColor:tone.surface,borderTopColor:tone.border},
-    tabBarLabelStyle:{fontSize:12,fontWeight:'600'},
+    tabBarStyle:{backgroundColor:tone.surface,borderTopColor:tone.border,height:58+insets.bottom,paddingTop:5,paddingBottom:Math.max(7,insets.bottom)},
+    tabBarLabelStyle:{fontSize:11,fontFamily:tabFont,fontWeight:tabFont?'normal':'600'},
   }}>
     <Tabs.Screen name="index" options={{title:'Hem',tabBarIcon:({size,focused})=><Ionicons name={focused?'home':'home-outline'} color={focused?tone.purple:tone.dim} size={size}/>}}/>
     <Tabs.Screen name="menu" options={{title:'Meny',tabBarIcon:({size,focused})=><Ionicons name={focused?'restaurant':'restaurant-outline'} color={focused?tone.purple:tone.dim} size={size}/>}}/>

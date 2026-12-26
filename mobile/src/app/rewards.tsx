@@ -1,10 +1,11 @@
-import {Text,View,StyleSheet} from 'react-native';
+import {View,StyleSheet} from 'react-native';
+import {Text} from '../components/Typography';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useManila} from '../ManilaContext';
 import {Button,openWebsite} from '../components/UI';
 import {Screen,Section,layout} from '../components/Sections';
 import {formatPrice} from '../catalog';
-import {tone} from '../theme';
+import {fonts,tone} from '../theme';
 
 export default function Rewards(){
  const {loyalty,loading}=useManila();
@@ -13,4 +14,4 @@ export default function Rewards(){
  <Button label="Läs villkor på hemsidan" secondary icon="open-outline" onPress={()=>openWebsite('/lojalitetsprogram')}/><Button label="Mitt konto på hemsidan" icon="open-outline" onPress={()=>openWebsite('/myorders')}/><Text style={layout.label}>Personliga stämplar synkas inte i den här förhandsversionen.</Text>
  </Screen>;
 }
-const s=StyleSheet.create({hero:{backgroundColor:tone.plum,borderRadius:22,padding:23,gap:12},title:{fontSize:30,fontWeight:'800',color:tone.white},subtitle:{fontSize:16,lineHeight:23,color:'#f1e4f8'},status:{backgroundColor:tone.white,borderRadius:12,paddingHorizontal:13,paddingVertical:8,alignSelf:'flex-start'},statusText:{color:tone.plum,fontSize:13,fontWeight:'700'},stamps:{flexDirection:'row',flexWrap:'wrap',gap:10,justifyContent:'center'},stamp:{width:'17%',aspectRatio:1,borderWidth:1,borderColor:tone.border,borderRadius:14,alignItems:'center',justifyContent:'center'}});
+const s=StyleSheet.create({hero:{backgroundColor:tone.plum,borderRadius:22,padding:23,gap:12},title:{fontFamily:fonts.display,fontSize:30,color:tone.white},subtitle:{fontSize:16,lineHeight:23,color:'#f1e4f8'},status:{backgroundColor:tone.white,borderRadius:12,paddingHorizontal:13,paddingVertical:8,alignSelf:'flex-start'},statusText:{color:tone.plum,fontSize:13,fontWeight:'700'},stamps:{flexDirection:'row',flexWrap:'wrap',gap:10,justifyContent:'center'},stamp:{width:'17%',aspectRatio:1,borderWidth:1,borderColor:tone.border,borderRadius:14,alignItems:'center',justifyContent:'center'}});

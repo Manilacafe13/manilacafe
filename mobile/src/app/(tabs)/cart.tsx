@@ -1,10 +1,11 @@
-import {ScrollView,StyleSheet,Text,View,Pressable} from 'react-native';
+import {ScrollView,StyleSheet,View,Pressable} from 'react-native';
+import {Text} from '../../components/Typography';
 import {router} from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useManila} from '../../ManilaContext';
 import {formatPrice} from '../../catalog';
 import {MAX_QUANTITY} from '../../cart';
-import {tone} from '../../theme';
+import {fonts,tone} from '../../theme';
 import {BrandHeader,Button,CatalogFeedback,Page,ProductPhoto,QuantityControl,TestNotice,openProduct} from '../../components/UI';
 
 export default function Cart() {
@@ -35,7 +36,7 @@ export default function Cart() {
 const s=StyleSheet.create({
   content:{padding:18,paddingBottom:28,gap:14,maxWidth:680,width:'100%',alignSelf:'center',flexGrow:1},
   heading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  title:{fontSize:31,fontWeight:'800',letterSpacing:-.8,color:tone.plum},clear:{color:tone.purple,fontSize:14,fontWeight:'700'},
+  title:{fontFamily:fonts.display,fontSize:31,letterSpacing:-.8,color:tone.plum},clear:{color:tone.purple,fontSize:14,fontWeight:'700'},
   muted:{color:tone.dim,fontSize:13,lineHeight:19},
   empty:{alignItems:'center',gap:16,paddingVertical:50},bag:{width:82,height:82,borderRadius:41,backgroundColor:tone.soft,alignItems:'center',justifyContent:'center'},
   emptyTitle:{fontSize:21,fontWeight:'700',color:tone.plum},
