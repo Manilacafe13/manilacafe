@@ -1,4 +1,4 @@
-import {router} from 'expo-router';
+import {router,type Href} from 'expo-router';
 import {Pressable,StyleSheet,View} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useAdmin} from '../../AdminContext';
@@ -27,6 +27,7 @@ export default function Overview(){
   <View style={s.heading}><Text style={layout.heading}>Nästa beställning</Text><Pressable accessibilityRole="button" onPress={()=>router.navigate('/orders')}><Text style={s.link}>Visa alla</Text></Pressable></View>
   {active.length?<OrderCard order={active[0]} onPress={()=>router.push({pathname:'/order/[id]',params:{id:active[0].id}})}/>:<Section><Text style={layout.body}>{synced?'Inga pågående ordrar.':'Hämtar orderlistan…'}</Text></Section>}
   <Section><Text style={layout.heading}>Övriga ordrar</Text><View style={{flexDirection:'row',gap:10}}><View style={{flex:1}}><Text style={s.number}>{synced?paused.length:'–'}</Text><Text style={layout.small}>Vilande</Text></View><View style={{flex:1}}><Text style={s.number}>{synced?pending.length:'–'}</Text><Text style={layout.small}>Obetalda</Text></View></View><Button label="Visa orderlistan" icon="receipt-outline" secondary onPress={()=>router.navigate('/orders')}/></Section>
+  <Pressable accessibilityRole="button" onPress={()=>router.push('/statistics' as Href)} style={s.enable}><Ionicons name="analytics-outline" size={25} color={tone.purple}/><View style={{flex:1,gap:3}}><Text style={layout.strong}>Appstatistik</Text><Text style={layout.small}>Installationer och aktivitet</Text></View><Ionicons name="chevron-forward" size={19} color={tone.purple}/></Pressable>
   {client?.mode==='demo'&&<Text style={layout.small}>Demoläge – testa signalerna under Drift. Inga riktiga kunder påverkas.</Text>}
  </PageScroll></Page>;
 }

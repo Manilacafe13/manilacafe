@@ -1,3 +1,4 @@
+import {statsEnabled,summarizeInstalls} from "../services/mobileStats.js";
 
 import express from "express";
 import {pushEnabled,registerAdminPush,unregisterAdminPush} from "../services/adminPush.js";
@@ -75,6 +76,14 @@ adminRouter.get(
 adminRouter.get("/mobile-capabilities", requireAdmin, (_req, res) => {
   res.set("Cache-Control", "no-store");
   return res.json({success:true, data:{version:1, orderWrites:true, caseWrites:true, stockWrites:true, operationsWrites:true, catalogWrites:true, promotionWrites:true}});
+});
+
+// Read-only aggregate analytics. Never return individual installation IDs.
+adminRouter.get("/mobile-stats",requireAdmin,async(_req,res)=>{
+  res.set("Cache-Control","private, no-store");
+  if(!statsEnabled())return res.json({success:true,data:{enabled:false}});
+  try{res.json({success:true,data:{enabled:true,...await summarizeInstalls()}});}
+  catch{res.status(503).json({success:false,message:"Appstatistiken kunde inte hämtas."});}
 });
 
 // Push registration is authenticated, uses the verified current role and is disabled by default.

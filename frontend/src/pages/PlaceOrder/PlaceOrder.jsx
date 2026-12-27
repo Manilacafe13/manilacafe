@@ -339,7 +339,9 @@ const getDeliveryZone = ({
   // ====================================================
   return false
 }
-const PlaceOrder = ({mobileCheckoutKey} = {}) => {
+const PlaceOrder = ({mobileCheckoutKey,preferredMethod} = {}) => {
+  const mobileFlow=Boolean(mobileCheckoutKey)
+  const mobilePreference=preferredMethod==="pickup"||preferredMethod==="delivery"?preferredMethod:null
   useEffect(() => {
     if(!mobileCheckoutKey)trackCheckoutEvent("begin_checkout", { currency: "SEK" });
   }, []);
@@ -473,7 +475,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
     = beställningen levereras
   */
   const [deliveryMethod, setDeliveryMethod] =
-    useState("delivery")
+    useState(mobileFlow&&mobilePreference?mobilePreference:"delivery")
   // ======================================================
   // DELIVERY / FULFILLMENT
   // ======================================================
@@ -497,8 +499,10 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
   const [discountChecking, setDiscountChecking] = useState(false)
   // Customers see only one checkout step at a time.
   const [checkoutStep, setCheckoutStep] = useState(1)
+  const [confirmedBooking,setConfirmedBooking]=useState(null)
+  const [showAllMobileSlots,setShowAllMobileSlots]=useState(false)
   const [stepError, setStepError] = useState("")
-  const [autoAdvanceRequested, setAutoAdvanceRequested] = useState(true)
+  const [autoAdvanceRequested, setAutoAdvanceRequested] = useState(mobileFlow?mobilePreference==="pickup":true)
   // ======================================================
   // FORM INPUT
   // ======================================================
@@ -664,7 +668,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
     // Advance only once per deliberate choice/edit; "Tillbaka" lets the
     // customer review/change the address without being sent forward again.
     if (checkoutStep === 1 && autoAdvanceRequested && canContinueFromMethod &&
-        (deliveryMethod === "pickup" || smartDeliveryEnabled)) continueFromMethod()
+        (deliveryMethod === "pickup" || (!mobileFlow && smartDeliveryEnabled))) continueFromMethod()
   },[checkoutStep,autoAdvanceRequested,canContinueFromMethod,deliveryMethod,smartDeliveryEnabled])
   useEffect(() => {
     if (checkoutStep === 2) {
@@ -675,7 +679,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
   },[checkoutStep])
   const selectDeliveryMethod = method => {
     setDeliveryMethod(method)
-    setAutoAdvanceRequested(true)
+    setAutoAdvanceRequested(!mobileFlow)
     setStepError("")
   }
   const saveDeliveryForCart = () => {
@@ -835,11 +839,12 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
   const availableTimeSlots = capacity && bookingDateAllowed
     ? eligibleSlots(selectedBookingDate,etaMinutes,availabilityNow, bigSizeLeadHours, closures) : [];
   const firstSlot = availableTimeSlots[0] || '';
-  useEffect(() => { setAsap(true); setRequestedTime(''); }, [fulfillmentType, largeOrderDate, deliveryMethod, selectedBookingDate]);
+  useEffect(() => { setAsap(true); setRequestedTime(''); setShowAllMobileSlots(false); }, [fulfillmentType, largeOrderDate, deliveryMethod, selectedBookingDate]);
   useEffect(() => {
     if (asap && requestedTime !== firstSlot) setRequestedTime(firstSlot);
     else if (!asap && requestedTime && !availableTimeSlots.includes(requestedTime)) setRequestedTime('');
   }, [asap, firstSlot, requestedTime, availableTimeSlots]);
+  const bookingStillConfirmed = !mobileFlow || (confirmedBooking?.date===selectedBookingDate&&confirmedBooking?.slot===requestedTime&&confirmedBooking?.method===deliveryMethod);
   const continueToContact = () => {
     if (!getRequestedDate()) {
       setStepError("Välj först ett datum.")
@@ -857,6 +862,8 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
       setStepError("Välj ett tillgängligt tidsintervall.")
       return
     }
+    setAsap(false)
+    setConfirmedBooking({date:getRequestedDate(),slot:requestedTime,method:deliveryMethod})
     setStepError("")
     setCheckoutStep(3)
   }
@@ -893,6 +900,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
   const placeOrder = async (event) => {
     event.preventDefault()
     if (checkoutStep !== 3) return
+    if (!bookingStillConfirmed) { setStepError("Tiden har ändrats. Välj tid igen.");setCheckoutStep(2);return; }
 
     // Manila Solo får aldrig gå vidare till Stripe
     // innan serverns paketstöd har verifierats.
@@ -1350,14 +1358,14 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
   !soloCheckoutBlocked &&
     !isLoading && Boolean(capacity) && Boolean(requestedTime) &&
     Boolean(getRequestedDate()) && availableTimeSlots.includes(requestedTime) &&
-    deliveryReady
+    deliveryReady && bookingStillConfirmed
 
   return (
-    <form className="manila-checkout" onSubmit={placeOrder}>
+    <form className={`manila-checkout${mobileFlow?" mc-app-checkout":""}`} onSubmit={placeOrder}>
       <header className="mc-head">
-        <Link to="/cart" onClick={saveDeliveryForCart} className="mc-edit-cart">← Ändra varukorg</Link>
-        <h1>Gör klart din beställning</h1>
-        <p className="mc-checkout-intro">Välj leveranssätt, tid och betala tryggt.</p>
+        {mobileFlow?<a href="manilacafe://checkout" className="mc-edit-cart">← Tillbaka till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart} className="mc-edit-cart">← Ändra varukorg</Link>}
+        <h1>{mobileFlow?"Kassa":"Gör klart din beställning"}</h1>
+        {!mobileFlow&&<p className="mc-checkout-intro">Välj leveranssätt, tid och betala tryggt.</p>}
         <div className="mc-mobile-checkout-total" aria-live="polite">
           <span>{deliveryMethod === "delivery" && !deliveryReady ? "Varor inkl. moms (leverans ej inkluderad)" : "Totalt inkl. moms"}</span>
           <strong>{checkoutMoney(checkoutTotal)}</strong>
@@ -1401,7 +1409,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
         <main className="mc-panel">
           {checkoutStep === 1 && (
             <section aria-labelledby="mc-step1">
-              <h2 id="mc-step1">Hur vill du få din beställning?</h2>
+              <h2 id="mc-step1">Avhämtning eller leverans?</h2>
               <div className="mc-options mc-method-options">
                 <label className={`mc-option ${deliveryMethod === "pickup" ? "selected" : ""}`}>
                   <input type="radio" name="deliveryMethod" value="pickup" checked={deliveryMethod === "pickup"} onChange={() => selectDeliveryMethod("pickup")} />
@@ -1426,13 +1434,13 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
                   </div>
                   {smartDeliveryEnabled ? (
                     <div className="mc-delivery-quote">
-                      {!deliveryAddressComplete && <p className="mc-hint">Ange gata, nummer, postnummer och ort så beräknar vi leveransen automatiskt.</p>}
+                      {!deliveryAddressComplete && <p className="mc-hint">Leveranspris visas när adressen är ifylld.</p>}
                       {deliveryQuoteLoading && <p className="mc-hint" role="status">Beräknar din leverans…</p>}
                       {quoteError && <p className="mc-error" role="alert">{quoteError} {currentQuoteError?.status === "unavailable" && <><button type="button" className="mc-delivery-retry" onClick={() => {setDeliveryQuoteError(null);setDeliveryQuoteRetry(count=>count+1)}}>Försök igen</button> · </>}<Link to="/kontakt">Kontakta oss</Link></p>}
                       {smartQuote && smartTerms && <div aria-live="polite">
                         <p><strong>{deliveryZone.label}</strong>{smartQuote.policy.minimum > 0 ? ` · Minsta ordervärde ${smartQuote.policy.minimum} kr` : " · Inget minsta ordervärde"}</p>
                         {smartTerms.eligible ? <p>{smartTerms.free?"Fri leverans":`Leverans ${smartTerms.fee} kr`}</p> :
-                          <><p>Leveransavgift {smartQuote.policy.fee} kr när minsta ordervärde är uppnått.</p><div className="mc-error" role="status">Lägg till produkter för {checkoutMoney(smartTerms.missing)} till för att få hemleverans. <Link to="/cart" onClick={saveDeliveryForCart}>Komplettera beställningen →</Link></div></>}
+                          <><p>Leveransavgift {smartQuote.policy.fee} kr när minsta ordervärde är uppnått.</p><div className="mc-error" role="status">Lägg till produkter för {checkoutMoney(smartTerms.missing)} till för att få hemleverans. {mobileFlow?<a href="manilacafe://checkout">Till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart}>Komplettera beställningen →</Link>}</div></>}
                         {!smartTerms.free && Number.isFinite(smartQuote.policy.freeFrom) && smartQuote.policy.freeFrom > 0 && <p>Fri leverans vid {smartQuote.policy.freeFrom} kr i produktvärde.</p>}
                       </div>}
                     </div>
@@ -1447,7 +1455,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
               )}
               {stepError && <p className="mc-error" role="alert">{stepError}</p>}
               {!capacity && <p role="status" className="mc-hint">Hämtar tillgängliga tider…</p>}
-              {(!smartDeliveryEnabled || canContinueFromMethod) && <button type="button" className="mc-primary" disabled={!canContinueFromMethod} onClick={continueFromMethod}>
+              {(mobileFlow || !smartDeliveryEnabled || canContinueFromMethod) && <button type="button" className="mc-primary" disabled={!canContinueFromMethod} onClick={continueFromMethod}>
                 Fortsätt <span aria-hidden="true">→</span>
               </button>}
             </section>
@@ -1456,7 +1464,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
           {checkoutStep === 2 && (
             <section aria-labelledby="mc-step2">
               <h2 id="mc-step2" tabIndex={-1}>{deliveryMethod === "pickup" ? "När vill du hämta?" : "När vill du få din leverans?"}</h2>
-              <p className="mc-muted">{deliveryMethod === "pickup" ? "Välj dag och avhämtningstid." : "Välj dag och leveranstid."}</p>
+              {!mobileFlow&&<p className="mc-muted">Välj dag och tid.</p>}
                 {deliveryMethod === "delivery" && smartTerms?.eligible && <p className="mc-hint" role="status">{street}, {zipcode} {city} · {smartTerms.free ? "Fri leverans" : `Leverans ${deliveryFee.toFixed(0)} kr`}</p>}
               {bigSizeLeadHours === 0 && <div className="mc-date-options">
                 <label className={`mc-date-pill ${fulfillmentType === "same-day" ? "selected" : ""} ${(!sameDayAvailable || isTodayClosed) ? "disabled" : ""}`}>
@@ -1472,7 +1480,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
                 <label className={`mc-date-pill ${fulfillmentType === "large-order" ? "selected" : ""}`}>
                   <input type="radio" name="fulfillmentType" value="large-order" checked={fulfillmentType === "large-order"} onChange={() => { setFulfillmentType("large-order"); setStepError("") }} />
                   <strong>Annat datum</strong>
-                  <small>Minst 2 dagar framåt</small>
+                  <small>Kalender</small>
                 </label>
               </div>}
               {bigSizeLeadHours > 0 && <p className="mc-hint">Big Size: beställ minst {bigSizeLeadHours} timmar i förväg. Välj ett datum och en tillgänglig tid.</p>}
@@ -1488,7 +1496,17 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
               )}
               <fieldset className="mc-time-options">
                 <legend>Tid</legend>
-                {!capacity ? <p role="status" className="mc-time-message">Hämtar tillgängliga tider…</p> : <>
+                {!capacity ? <p role="status" className="mc-time-message">Hämtar tillgängliga tider…</p> : mobileFlow ? <>
+                  {firstSlot ? <div className="mc-direct-time">
+                    <div className="mc-time-grid">
+                      {availableTimeSlots.slice(0,4).map((slot,i)=><button type="button" key={slot} className={`mc-time-chip${requestedTime===slot?" selected":""}`} aria-pressed={requestedTime===slot} onClick={()=>{setAsap(false);setRequestedTime(slot);setStepError("");}}>{prettyTime(slot)}{i===0&&<small>Tidigast</small>}</button>)}
+                    </div>
+                    {availableTimeSlots.length>4&&<><button type="button" className="mc-secondary mc-more-times" onClick={()=>setShowAllMobileSlots(v=>!v)}>{showAllMobileSlots?"Visa färre tider":"Fler tider"}</button>
+                    {(showAllMobileSlots||requestedTime&&!availableTimeSlots.slice(0,4).includes(requestedTime))&&<><label htmlFor="mc-order-time">Alla tillgängliga tider</label>
+                    <select id="mc-order-time" value={requestedTime} onChange={(e)=>{setAsap(false);setRequestedTime(e.target.value);setStepError("");}}><option value="" disabled>Välj tid</option>{availableTimeSlots.map((slot,i)=><option key={slot} value={slot}>{prettyTime(slot)}{i===0?" · Tidigast":""}</option>)}</select></>}</>}
+                    {!requestedTime&&<p className="mc-error" role="status">Välj en ny tid.</p>}
+                  </div>:<p role="status" className="mc-time-message">{!selectedBookingDate?"Välj datum.":"Inga tider – välj en annan dag."}</p>}
+                </> : <>
                   <label className={`mc-option mc-time-option ${firstSlot ? "mc-time-has-eta" : ""} ${asap ? "selected" : ""}`}>
                     <input type="radio" name="mc-time-mode" value="asap" checked={asap} onChange={() => setAsap(true)} />
                     <span className="mc-option-icon"><CheckoutIcon type="clock" /></span>
@@ -1513,7 +1531,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
               {stepError && <p className="mc-error" role="alert">{stepError}</p>}
               <div className="mc-actions">
                 <button type="button" className="mc-secondary" onClick={() => { setStepError(""); setCheckoutStep(1) }}>← Tillbaka</button>
-                <button type="button" className="mc-primary" onClick={continueToContact}>Fortsätt <span aria-hidden="true">→</span></button>
+                <button type="button" className="mc-primary" disabled={!bookingDateAllowed||!capacity||!availableTimeSlots.includes(requestedTime)||!deliveryReady} onClick={continueToContact}>Fortsätt <span aria-hidden="true">→</span></button>
               </div>
             </section>
           )}
@@ -1521,7 +1539,9 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
           {checkoutStep === 3 && (
             <section aria-labelledby="mc-step3">
               <h2 id="mc-step3">Kontaktuppgifter</h2>
-              <p className="mc-muted">För din orderbekräftelse. Inget konto behövs.</p>
+              {!mobileFlow&&<p className="mc-muted">För din orderbekräftelse. Inget konto behövs.</p>}
+              {mobileFlow&&<div className="mc-compact-booking"><strong>{getDeliveryMethodLabel()} · {dateLabel}, {prettyTime(requestedTime)}</strong><button type="button" onClick={()=>setCheckoutStep(2)}>Ändra</button></div>}
+              {mobileFlow&&(!bookingStillConfirmed||!availableTimeSlots.includes(requestedTime))&&<p className="mc-error" role="alert">Tiden är inte längre ledig. Välj en ny tid.</p>}
               <div className="mc-fields mc-two-columns">
                 <div className="mc-field"><label htmlFor="mc-first">Förnamn</label><input id="mc-first" type="text" name="firstName" placeholder="Förnamn" value={data.firstName} onChange={onChangeHandler} autoComplete="given-name" maxLength={MAX_FIRST_NAME_LENGTH} required /></div>
                 <div className="mc-field"><label htmlFor="mc-last">Efternamn</label><input id="mc-last" type="text" name="lastName" placeholder="Efternamn" value={data.lastName} onChange={onChangeHandler} autoComplete="family-name" maxLength={MAX_LAST_NAME_LENGTH} required /></div>
@@ -1537,9 +1557,10 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
   <Link to="/lojalitetsprogram">Visa mina belöningar</Link>
 </section>}
 {!hasManilaSolo && (
-  <div className="mc-field">
+  <details className="mc-field mc-discount-field" open={!mobileFlow||undefined}>
+    <summary>Rabattkod</summary>
     <label htmlFor="mc-discount">
-      Rabattkod (valfritt)
+      Ange kod
     </label>
 
     <div
@@ -1591,11 +1612,11 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
         Slutpriset bekräftas vid betalningen.
       </p>
     )}
-  </div>
+  </details>
 )}
 
 <div className="mc-reassurance">
-  🔒 Säker betalning via Stripe · Ingen inloggning krävs
+  🔒 Säker betalning via Stripe
 </div>
 
 <div className="mc-actions">
@@ -1681,7 +1702,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
           {deliveryMethod==="delivery" && smartDeliveryEnabled && !deliveryReady && checkoutStep>1 &&
             <p className="mc-error">Kontrollera adress och minsta ordervärde igen. <button type="button" onClick={()=>setCheckoutStep(1)}>Till leveransval</button></p>}
           {deliveryMethod === "delivery" && deliveryZone && !qualifiesForFreeDelivery && amountUntilFreeDelivery > 0 && (
-            <p className="mc-free-delivery">{checkoutMoney(amountUntilFreeDelivery)} kvar till fri leverans <Link to="/cart" onClick={saveDeliveryForCart}>Ändra varukorg</Link></p>
+            <p className="mc-free-delivery">{checkoutMoney(amountUntilFreeDelivery)} kvar till fri leverans {mobileFlow?<a href="manilacafe://checkout">Till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart}>Ändra varukorg</Link>}</p>
           )}
           {hasCustomizedEntries && (
             <p className="mc-checkout-estimate">
@@ -1689,7 +1710,7 @@ const PlaceOrder = ({mobileCheckoutKey} = {}) => {
               valen och beräkna slutpriset före betalning.
             </p>
           )}
-          <p className="mc-summary-note">Inga dolda avgifter. Du ser alltid totalen innan betalning.</p>
+          {!mobileFlow&&<p className="mc-summary-note">Inga dolda avgifter. Du ser alltid totalen innan betalning.</p>}
         </aside>
       </div>
     </form>

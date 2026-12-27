@@ -1,0 +1,28 @@
+.mc-mobile-shell {max-width:760px;margin:0 auto;padding:16px 14px 36px;background:#faf7fc;min-height:100vh}
+.mc-mobile-brand {display:flex;justify-content:space-between;align-items:center;gap:12px;color:#7040a0;font-size:23px;font-weight:800;margin:0 auto 12px;max-width:580px}
+.mc-mobile-brand button {border:1px solid #d5c6e4;border-radius:12px;background:white;color:#7040a0;padding:10px 14px;font:inherit;font-size:14px;cursor:pointer}
+.mc-mobile-shell .mc-app-checkout {max-width:580px;margin:0 auto}
+.mc-app-checkout .mc-layout {display:flex;flex-direction:column;gap:12px}
+.mc-app-checkout .mc-panel,.mc-app-checkout .mc-summary {min-width:0;width:100%;position:static}
+.mc-app-checkout .mc-head {margin:0 0 12px}
+.mc-app-checkout .mc-head h1 {font-size:clamp(23px,6vw,32px);line-height:1.2}
+.mc-app-checkout .mc-progress {gap:5px;margin:0 0 12px}
+.mc-app-checkout .mc-progress-item {min-width:0}
+.mc-app-checkout .mc-option {min-height:62px}
+.mc-app-checkout .mc-date-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.mc-app-checkout .mc-date-pill {min-width:0;overflow-wrap:anywhere;padding:10px 6px}
+.mc-app-checkout .mc-direct-time {display:grid;gap:10px}
+.mc-app-checkout .mc-direct-time label {font-size:13px;font-weight:700;color:#5d386d}
+.mc-app-checkout .mc-direct-time select {height:48px;width:100%;background:#fff;border:1px solid #c8b7d8;border-radius:12px;color:#33213f;font-size:16px;padding:8px 12px}
+.mc-app-checkout .mc-time-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mc-app-checkout .mc-time-chip {min-height:50px;border:1px solid #d7cbe3;border-radius:12px;background:#fff;color:#33213f;font:inherit;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;cursor:pointer}
+.mc-app-checkout .mc-time-chip.selected {background:#f1e7fa;color:#592a8a;border:2px solid #7040a0}
+.mc-app-checkout .mc-time-chip small {font-size:11px;font-weight:500}
+.mc-app-checkout .mc-compact-booking {display:flex;justify-content:space-between;gap:8px;align-items:center;background:#f2eafb;padding:12px;border-radius:12px;color:#4f2c69;font-size:14px;margin:8px 0}
+.mc-app-checkout .mc-compact-booking button {border:0;background:transparent;color:#7040a0;font-weight:700;min-height:36px}
+.mc-app-checkout .mc-summary-head h2 {font-size:18px}
+.mc-app-checkout .mc-summary-total {font-size:20px}
+.mc-app-checkout .mc-discount-field summary {font-weight:700;cursor:pointer;padding:9px 0}
+.mc-app-checkout .mc-primary {min-height:52px}
+.mc-app-checkout input,.mc-app-checkout select {font-size:16px}
+@media (max-width:360px) {.mc-mobile-shell {padding:10px 8px}.mc-app-checkout .mc-date-pill{font-size:12px}.mc-app-checkout .mc-time-chip{font-size:13px}}

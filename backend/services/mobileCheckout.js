@@ -15,6 +15,7 @@ export function snapshot(items) {
   if(out.reduce((n,x)=>n+x.quantity,0)>200)return null;
   return out.sort((a,b)=>a.itemId.localeCompare(b.itemId));
 }
+export const validPreferredMethod=value=>value==="pickup"||value==="delivery";
 export const matchesSnapshot=(a,b)=>{const x=snapshot(a),y=snapshot(b);return !!x&&!!y&&JSON.stringify(x)===JSON.stringify(y);};
 export function checkoutOrigin(){
   if(process.env.MANILA_MOBILE_CHECKOUT_ENABLED!=="true"||!process.env.STRIPE_SECRET_KEY||!(process.env.ORDER_TRACKING_SECRET||process.env.JWT_SECRET))return null;
@@ -32,7 +33,7 @@ export async function claimCheckout(checkout,id,session,Model=Checkout){
 export function checkoutState(checkout,order,{web=false}={}){
   if(!checkout)return {state:"expired"};
   if(checkout.cancelled)return {state:"cancelled"};
-  if(!checkout.orderId)return {state:"ready",...(web?{items:checkout.items}: {})};
+  if(!checkout.orderId)return {state:"ready",...(web?{items:checkout.items,...(validPreferredMethod(checkout.preferredMethod)?{preferredMethod:checkout.preferredMethod}:{})}: {})};
   if(order?.payment===true){
     const tracking=orderTrackingView(order),trackingLink=orderTrackingLink(order);
     return {state:"paid",...(!web&&tracking&&trackingLink?{tracking,trackingLink}:{})};

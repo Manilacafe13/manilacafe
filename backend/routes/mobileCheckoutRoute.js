@@ -5,7 +5,7 @@ import {customerPushEnabled,registerCustomerPush,unregisterCustomerPush} from '.
 import express from "express";
 import {rateLimit} from "express-rate-limit";
 import Checkout from "../models/mobileCheckoutModel.js";
-import {checkoutOrigin,createKey,hashKey,snapshot,findCheckout,readCheckout} from "../services/mobileCheckout.js";
+import {checkoutOrigin,createKey,hashKey,snapshot,findCheckout,readCheckout,validPreferredMethod} from "../services/mobileCheckout.js";
 const router=express.Router();
 router.use((req,res,next)=>{res.set("Cache-Control","no-store");next();});
 router.use(rateLimit({windowMs:60_000,limit:120,standardHeaders:true,legacyHeaders:false}));
@@ -18,8 +18,10 @@ router.post("/create",optionalAuthMiddleware,async(req,res)=>{
     userId=req.userId;
   }
   const items=snapshot(req.body?.items);if(!items)return res.status(400).json({message:"Ogiltig varukorg."});
+  const preferredMethod=req.body?.preferredMethod;
+  if(preferredMethod!==undefined&&!validPreferredMethod(preferredMethod))return res.status(400).json({message:"Ogiltigt leveranssätt."});
   const webKey=createKey(),readKey=createKey(),expiresAt=new Date(Date.now()+7*86400_000);
-  await Checkout.create({webHash:hashKey(webKey),readHash:hashKey(readKey),items,expiresAt,userId});
+  await Checkout.create({webHash:hashKey(webKey),readHash:hashKey(readKey),items,expiresAt,userId,preferredMethod});
   return res.status(201).json({handoffUrl:origin+"/mobilkassa#"+webKey,readKey,expiresAt});
 });
 router.post("/cart",async(req,res)=>res.json(await readCheckout(await findCheckout(req.body?.webKey,"web"),true)));

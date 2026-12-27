@@ -1,3 +1,4 @@
+import {demoAppStats} from "./appStats.ts";
 import {validateCapacity,validateCatalog,validateDiscount,validateLoyalty,type Management,type Closure,type Discount,type LoyaltyAdmin} from './management.ts';
 import {parseOffers,parseChats,type Offer,type Chat,type Kind} from './inbox.ts';
 import {parseOrders,parseProducts,parseCapacity,stockholmDay,validateMutation,kitchenUnits,type Order,type Mutation,type Recipe} from './models.ts';
@@ -37,7 +38,7 @@ export function createDemoClient(now=new Date()):AdminClient{
   toggleDiscount:async d=>{const x=discounts.find(x=>x.id===d.id);if(!x||x.active!==d.active)throw Error('Rabattkoden har ändrats.');x.active=!x.active;},
   loyalty:async()=>copy(loyalty),saveLoyalty:async(current,draft)=>{validateLoyalty(draft);if(current.version!==loyalty.version)throw Error('Lojalitetsinställningarna har ändrats.');loyalty={...loyalty,settings:copy(draft),version:new Date().toISOString()};}
  };
- return {management,name:'Testpersonal',mode:'demo',canWrite:true,canWriteCases:true,canWriteStock:true,
+ return {appStats:async()=>demoAppStats(now),management,name:'Testpersonal',mode:'demo',canWrite:true,canWriteCases:true,canWriteStock:true,
  updateStock:async(p,stock)=>{const item=products.find(x=>x.id===p.id);if(!item||item.stock!==p.stock)throw Error("Lagret har ändrats.");item.stock=stock;},
  replyChat:async(chat,text)=>{if(!text.trim()||chat.archived||chat.status==='closed')throw Error('Chattsvaret är inte tillåtet.');chats=chats.map(c=>c.id===chat.id?{...c,status:'staff',updatedAt:new Date().toISOString(),messages:[...c.messages,{id:String(Date.now()),role:'staff',text:text.trim(),at:new Date().toISOString()}]}:c);},
  reviewOffer:async(q,status,text)=>{if(['offered','accepted'].includes(status)&&!text.trim())throw Error('Ange offerten först.');offers=offers.map(o=>o.id===q.id?{...o,status,offer:text.trim(),updatedAt:new Date().toISOString()}:o);},

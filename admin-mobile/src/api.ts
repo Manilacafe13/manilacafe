@@ -1,9 +1,10 @@
+import {parseAppStats,type AppStats} from "./appStats.ts";
 import {parseClosures,parseDiscounts,parseLoyalty,validateCapacity,validClosure,validateCatalog,validateDiscount,validateLoyalty,type Management} from './management.ts';
 import {parseOffers,parseChats,type Offer,type Chat} from './inbox.ts';
 import {parseOrders,parseOrder,parseProducts,parseCapacity,parseRecipes,validateMutation,type Order,type Product,type Capacity,type Recipe,type Mutation} from './models.ts';
 export const DEFAULT_API='https://manilacafe-api.onrender.com';
 export type AdminClient={
- management:Management|null;name:string;mode:'demo'|'connected';canWrite:boolean;canWriteCases:boolean;canWriteStock:boolean;
+ appStats:(signal?:AbortSignal)=>Promise<AppStats>;management:Management|null;name:string;mode:'demo'|'connected';canWrite:boolean;canWriteCases:boolean;canWriteStock:boolean;
  updateStock:(product:Product,stock:number)=>Promise<void>;
  replyChat:(chat:Chat,text:string)=>Promise<void>;reviewOffer:(offer:Offer,status:string,text:string)=>Promise<void>;
  offers:(signal?:AbortSignal)=>Promise<Offer[]>; chats:(signal?:AbortSignal)=>Promise<Chat[]>;
@@ -78,7 +79,7 @@ export async function connectAdmin(email:string,password:string,{base=DEFAULT_AP
   loyalty:async()=>parseLoyalty(await call('/api/loyalty/admin')),
   saveLoyalty:async(current,draft)=>{validateLoyalty(draft);await call('/api/loyalty/admin',{method:'PUT',body:{...draft,expectedSettingsVersion:current.version}});}
  }:null;
- return {management,name,mode:'connected',canWrite,canWriteCases,canWriteStock,
+ return {appStats:async signal=>parseAppStats((await call("/api/admin/mobile-stats",{signal})).data),management,name,mode:'connected',canWrite,canWriteCases,canWriteStock,
   updateStock:async(product,stock)=>{
    if(!canWriteStock||product.stock===null||product.inventoryEpoch==null||!Number.isInteger(stock)||stock<0||stock>10000)throw new ApiError(400,'Lagerändringen är inte giltig.');
    const result=await call('/api/food/stock',{method:'POST',body:{id:product.id,sameDayStock:stock,expectedStock:product.stock,expectedInventoryEpoch:product.inventoryEpoch}});

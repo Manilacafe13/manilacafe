@@ -1,3 +1,4 @@
+import mobileStatsRouter from "./routes/mobileStatsRoute.js";
 import {flushCustomerPush} from './services/customerPush.js';
 import mobileCheckoutRouter from "./routes/mobileCheckoutRoute.js";
 import temporaryClosureRouter from "./routes/temporaryClosureRoute.js";
@@ -299,6 +300,7 @@ app.use(
   orderRouter
 );
 app.use("/api/mobile/checkout", mobileCheckoutRouter);
+app.use("/api/mobile/stats", mobileStatsRouter);
 app.use("/api/loyalty", loyaltyRouter);
 app.use("/api/customer-plans", customerPlanRouter);
 

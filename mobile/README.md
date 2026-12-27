@@ -46,3 +46,10 @@ Aktivera **inte** mot produktion före godkända end-to-end-tester. Demoläget o
 - Kassaöverföring från inloggad app knyter den enskilda ordern till kundkontot; ingen JWT skickas i webblänken. För användning av belöning krävs också inloggning på samma konto på hemsidan. Registrering, återställning och borttagning av konto hanteras ännu på webben.
 - Native ordernotiser synkroniserar aktuella orderprenumerationer. Vid nätverksfel kan generella aviseringar kvarstå; stäng av dem i telefonens inställningar vid behov.
 - Native produkttillval, Manila Solo, full kontohantering och verkliga testbetalningar återstår före full funktionell paritet.
+
+## Enkel kassa & appstatistik
+- Kund väljer avhämtning eller hemleverans i appen. Valet sparas i den säkra kassasessionen som en **preferens**, inte en pris- eller bokningsgaranti. Den separata webbkassan för appen visar lediga tider och slutligt leveranspris från befintlig backend. Servern validerar fortfarande alla tider, lager och betalningar.
+- Testkassan visar preliminära tidsintervall (leverans utan exakt adress är bara exempel). Inga testköp debiteras.
+- För första öppningar/aktivitet: separat backend med `MANILA_APP_STATS_ENABLED=true` och en unik, minst 32 tecken lång hemlighet `MANILA_APP_STATS_SECRET`; native build med `EXPO_PUBLIC_MANILA_APP_STATS_ENABLED=true`. Statistik är valfri, stängd som standard och mäts endast i native releasebuild, inte Expo Go, utvecklingsbyggen eller webben. Inställning kan ändras under Mer.
+- Statistik-ID skapas och signeras av servern; klienten sparar ID innan första öppningen rapporteras. Backend lagrar bara hashat slump-ID, plattform och första/senaste dag. Vid återkallat val avregistreras ID, med retry vid nätavbrott. Inaktiva poster förfaller efter 400 dagar. Registrerade installationer är inte officiella butiksnedladdningar, kan påverkas av ominstallation/återställning och mäter endast deltagande enheter. Intern previewbuild räknas om den uttryckligen aktiveras; använd separat staging.
+- För lansering: uppdatera integritetstext och butikernas datauppgifter, verifiera valfriheten/radering, samt anslut officiella butiksrapporter separat.

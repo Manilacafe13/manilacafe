@@ -8,7 +8,7 @@ import {mobileRequest,parsePending,parseStatus,type Pending,type SavedOrder,type
 const STORE='manila.checkout.v1', ENABLED=process.env.EXPO_PUBLIC_MANILA_CHECKOUT_ENABLED==='true';
 const ORIGIN=process.env.EXPO_PUBLIC_MANILA_CHECKOUT_WEB_URL||'https://www.manilacafe.se';
 type State={pending:Pending|null;codes:string[]};
-type Data={enabled:boolean;loaded:boolean;pending:Pending|null;status:string;busy:boolean;error:string;orders:SavedOrder[];start:()=>Promise<void>;resume:()=>Promise<void>;cancel:()=>Promise<void>;refresh:()=>Promise<void>;remember:(code:string,order:TrackedOrder)=>Promise<void>};
+type Data={enabled:boolean;loaded:boolean;pending:Pending|null;status:string;busy:boolean;error:string;orders:SavedOrder[];start:(method?:'pickup'|'delivery')=>Promise<void>;resume:()=>Promise<void>;cancel:()=>Promise<void>;refresh:()=>Promise<void>;remember:(code:string,order:TrackedOrder)=>Promise<void>};
 const Context=createContext<Data|null>(null);
 const initial:State={pending:null,codes:[]};
 export function MobileOrderProvider({children}:{children:ReactNode}){
@@ -59,9 +59,9 @@ export function MobileOrderProvider({children}:{children:ReactNode}){
  },[base,demo,loaded,persist,clearIfSnapshot,refreshAccount]);
  useEffect(()=>{if(!loaded)return;void refresh();const interval=setInterval(()=>{if(AppState.currentState==='active')void refresh();},15000);
   const listener=AppState.addEventListener('change',s=>{if(s==='active')void refresh();});return()=>{clearInterval(interval);listener.remove();};},[loaded,refresh]);
- const start=useCallback(async()=>{
+ const start=useCallback(async(method?:'pickup'|'delivery')=>{
   if(!base||!enabled||!loaded||!lines.length||current.current.pending||lock.current||fail.current)return;lock.current=true;setBusy(true);setError('');
-  try{const items:Basket=lines.map(l=>({itemId:l.product.id,quantity:l.quantity}));const p=parsePending(await mobileRequest(base,'create',{items},token||undefined),ORIGIN,items);
+  try{const items:Basket=lines.map(l=>({itemId:l.product.id,quantity:l.quantity}));const p=parsePending(await mobileRequest(base,'create',{items,...(method?{preferredMethod:method}:{})},token||undefined),ORIGIN,items);
    await persist(old=>({...old,pending:{...p,accountBound:!!token}}));setStatus('ready');await Linking.openURL(p.handoffUrl);
   }catch(e){setError(e instanceof Error?e.message:'Kassan kunde inte öppnas.');}finally{lock.current=false;setBusy(false);}
  },[base,enabled,loaded,lines,persist,token]);
