@@ -69,7 +69,7 @@ const loginUser = async (req, res) => {
     // CHECK REQUIRED FIELDS
     // --------------------------------------------------
 
-    if (!email || !password) {
+    if (typeof email !== "string" || !email.trim() || email.length > 254 || typeof password !== "string" || !password || Buffer.byteLength(password,"utf8") > 1024) {
 
       return res.status(400).json({
 
@@ -260,9 +260,9 @@ const registerUser = async (req, res) => {
     // --------------------------------------------------
 
     if (
-      !name ||
-      !email ||
-      !password
+      typeof name !== "string" || !name.trim() || name.length > 80 ||
+      typeof email !== "string" || !email.trim() || email.length > 254 ||
+      typeof password !== "string" || !password
     ) {
 
       return res.status(400).json({
@@ -361,7 +361,7 @@ const registerUser = async (req, res) => {
     // --------------------------------------------------
 
     if (
-      password.length < 8
+      password.length < 8 || Buffer.byteLength(password,"utf8") > 72
     ) {
 
       return res.status(400).json({
@@ -369,7 +369,7 @@ const registerUser = async (req, res) => {
         success: false,
 
         message:
-          "Lösenordet måste innehålla minst 8 tecken."
+          "Lösenordet måste innehålla minst 8 tecken och högst 72 byte."
 
       });
 

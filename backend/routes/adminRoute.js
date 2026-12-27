@@ -1,3 +1,4 @@
+import AccountDeletion from "../models/accountDeletionModel.js";
 import {statsEnabled,summarizeInstalls} from "../services/mobileStats.js";
 
 import express from "express";
@@ -84,6 +85,15 @@ adminRouter.get("/mobile-stats",requireAdmin,async(_req,res)=>{
   if(!statsEnabled())return res.json({success:true,data:{enabled:false}});
   try{res.json({success:true,data:{enabled:true,...await summarizeInstalls()}});}
   catch{res.status(503).json({success:false,message:"Appstatistiken kunde inte hämtas."});}
+});
+
+// Staff action queue. Only the verified admin role can see the contact details.
+adminRouter.get("/account-deletions",requireAdmin,async(_req,res)=>{
+ res.set("Cache-Control","private, no-store");
+ try{
+  const [total,rows]=await Promise.all([AccountDeletion.countDocuments(),AccountDeletion.find().select("_id email requestedAt").sort({requestedAt:1,_id:1}).limit(100).lean()]);
+  return res.json({success:true,data:{total,items:rows.map(r=>({id:String(r._id),email:r.email,requestedAt:r.requestedAt}))}});
+ }catch{return res.status(503).json({success:false,message:"Kontoraderingar kunde inte hämtas."});}
 });
 
 // Push registration is authenticated, uses the verified current role and is disabled by default.

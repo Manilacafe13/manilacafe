@@ -4,12 +4,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {apiBase,fetchCatalog,type Product} from './catalog';
 import {demoProducts} from './demo';
 import {cartSummary,changeQuantity,reconcileCart,setQuantity,type Quantities} from './cart';
-import {PUBLIC_API,fetchLoyalty,fetchCapacity,fetchFuture,bundlesFor,addBundle,type Bundle,type Capacity,type LoyaltyPublic,type FutureProduct} from './experience';
+import {CHANNEL,verifyRelease} from './release';
+import {WEBSITE,PUBLIC_API,fetchLoyalty,fetchCapacity,fetchFuture,bundlesFor,addBundle,type Bundle,type Capacity,type LoyaltyPublic,type FutureProduct} from './experience';
 
 const demo=process.env.EXPO_PUBLIC_MANILA_DEMO==='true';
-let base:string|null=null, configurationError=false;
-try { if(!demo) base=apiBase(process.env.EXPO_PUBLIC_MANILA_API_URL||PUBLIC_API); }
-catch { configurationError=true; }
+let configuredBase:string|null=null, configurationError=false;
+try { if(!demo) configuredBase=apiBase(CHANNEL?process.env.EXPO_PUBLIC_MANILA_API_URL:process.env.EXPO_PUBLIC_MANILA_API_URL||PUBLIC_API);if(CHANNEL&&(!configuredBase||!process.env.EXPO_PUBLIC_MANILA_CHECKOUT_WEB_URL))throw Error('Releasekonfiguration saknas.'); }
+catch { configurationError=true;configuredBase=null; }
 const FAVORITES_KEY='manila.favorites.v1';
 
 type ManilaData=ReturnType<typeof cartSummary>&{
@@ -22,9 +23,10 @@ type ManilaData=ReturnType<typeof cartSummary>&{
 };
 const ManilaContext=createContext<ManilaData|null>(null);
 export function ManilaProvider({children}:{children:ReactNode}) {
+  const [base,setBase]=useState<string|null>(CHANNEL?null:configuredBase);
   const [products,setProducts]=useState<Product[]>(demo?demoProducts:[]);
   const [quantities,setQuantities]=useState<Quantities>({});
-  const [loading,setLoading]=useState(Boolean(base));
+  const [loading,setLoading]=useState(Boolean(configuredBase));
   const [error,setError]=useState(configurationError?'API-adressen är ogiltig.':'');
   const [loyalty,setLoyalty]=useState<LoyaltyPublic|null>(null);
   const [capacity,setCapacity]=useState<Capacity|null>(null);
@@ -47,13 +49,14 @@ export function ManilaProvider({children}:{children:ReactNode}) {
     setFavoriteIds(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id].slice(-500));
   },[favoriteReady]);
   const refresh=useCallback(async()=>{
-    if(!base)return;
+    const target=configuredBase;if(!target)return;
     active.current?.abort();
     const c=new AbortController();active.current=c;
     setLoading(true);setError('');setCapacity(null);setLoyalty(null);setFuture(null);
     const timeout=setTimeout(()=>c.abort(),18000);
     try {
-      const [menu,rewards,cap,upcoming]=await Promise.allSettled([fetchCatalog(base,c.signal),fetchLoyalty(base,c.signal),fetchCapacity(base,c.signal),fetchFuture(base,c.signal)]);
+      if(CHANNEL){try{await verifyRelease(target,CHANNEL,WEBSITE,c.signal);}catch{if(active.current===c){setBase(null);setProducts([]);setError('Appen kunde inte verifiera rätt servermiljö.');}return;}if(active.current!==c)return;setBase(target);}
+      const [menu,rewards,cap,upcoming]=await Promise.allSettled([fetchCatalog(target,c.signal),fetchLoyalty(target,c.signal),fetchCapacity(target,c.signal),fetchFuture(target,c.signal)]);
       if(active.current!==c)return;
       if(menu.status==='fulfilled'){setProducts(menu.value);setQuantities(prev=>reconcileCart(prev,menu.value));}
       else {setError('Menyn kunde inte hämtas. Försök igen.');setProducts([]);}
@@ -80,7 +83,7 @@ export function ManilaProvider({children}:{children:ReactNode}) {
   const clear=useCallback(()=>setQuantities({}),[]);
   const clearIfSnapshot=useCallback((items:{itemId:string;quantity:number}[])=>setQuantities(prev=>Object.keys(prev).length===items.length&&items.every(i=>prev[i.itemId]===i.quantity)?{}:prev),[]);
   const summary=useMemo(()=>cartSummary(quantities,products),[quantities,products]);
-  const value=useMemo(()=>({base,demo,products,loading,error,refresh,quantities,change,remove,clear,clearIfSnapshot,favoriteIds,favoriteReady,toggleFavorite,bundles,addPackage,loyalty,capacity,future,...summary}),[products,loading,error,refresh,quantities,change,remove,clear,clearIfSnapshot,favoriteIds,favoriteReady,toggleFavorite,bundles,addPackage,loyalty,capacity,future,summary]);
+  const value=useMemo(()=>({base,demo,products,loading,error,refresh,quantities,change,remove,clear,clearIfSnapshot,favoriteIds,favoriteReady,toggleFavorite,bundles,addPackage,loyalty,capacity,future,...summary}),[base,products,loading,error,refresh,quantities,change,remove,clear,clearIfSnapshot,favoriteIds,favoriteReady,toggleFavorite,bundles,addPackage,loyalty,capacity,future,summary]);
   return <ManilaContext.Provider value={value}>{children}</ManilaContext.Provider>;
 }
 export function useManila(){const value=useContext(ManilaContext);if(!value)throw Error('ManilaProvider saknas.');return value;}

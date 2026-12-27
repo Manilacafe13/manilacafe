@@ -1,0 +1,82 @@
+name: Manila mobile release verification
+on:
+  push:
+    branches: [feat/manila-mobile-app-20261226]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: manila-mobile-release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  backend-web:
+    if: github.ref == 'refs/heads/feat/manila-mobile-app-20261226'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            admin/package-lock.json
+      - name: Start disposable replica set
+        run: |
+          docker run --detach --name manila-release-mongo -p 127.0.0.1:27017:27017 mongo:8.0.12 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 60); do
+            if docker exec manila-release-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q '^1$'; then break; fi
+            sleep 2
+          done
+          docker exec manila-release-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          for i in $(seq 1 60); do
+            if docker exec manila-release-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q '^true$'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Install, audit and build
+        run: |
+          set -e
+          for app in backend frontend admin; do
+            (cd "$app" && npm ci && npm audit --audit-level=moderate)
+          done
+          (cd frontend && npm run build)
+          (cd admin && npm run build)
+      - name: Full system tests (no production keys)
+        env:
+          MANILA_REWARDS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+        run: |
+          set -e
+          mapfile -t tests < <(find backend/tests frontend/tests admin/tests -maxdepth 1 -type f \( -name "*.test.js" -o -name "*.test.mjs" \) | sort)
+          test "${#tests[@]}" -gt 0
+          node --experimental-test-module-mocks --test "${tests[@]}"
+  native:
+    if: github.ref == 'refs/heads/feat/manila-mobile-app-20261226'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [mobile, admin-mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Export iOS and Android JavaScript bundles (not signed binaries)
+        env:
+          CI: '1'
+          EXPO_OFFLINE: '1'
+        run: npx expo export --platform ios --platform android --output-dir "${RUNNER_TEMP}/manila-${{ matrix.app }}"

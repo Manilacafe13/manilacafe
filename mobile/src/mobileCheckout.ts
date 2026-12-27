@@ -23,6 +23,7 @@ export function parseStatus(raw:unknown):{state:'ready'|'pending'|'cancelled'|'e
  return {state:x.state as 'ready'|'pending'|'cancelled'|'expired'};
 }
 export async function mobileRequest(base:string,path:string,body?:object,token?:string){
+ const url=new URL(base);if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Mobilkassan kräver säker HTTPS-anslutning.');
  const c=new AbortController(),timeout=setTimeout(()=>c.abort(),15000);
  try{const r=await fetch(base+'/api/mobile/checkout/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:c.signal,cache:'no-store',redirect:'error'});if(r.url&&new URL(r.url).origin!==new URL(base).origin)throw Error('Fel server.');if(!r.ok)throw Error('Mobilkassan kunde inte nås. Försök igen.');return await r.json();}finally{clearTimeout(timeout);}
 }

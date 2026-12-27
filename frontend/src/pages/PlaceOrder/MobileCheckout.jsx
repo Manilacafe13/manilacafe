@@ -28,7 +28,7 @@ export default function MobileCheckout({initialKey,onLogin}){
         <h2>{result.state==='paid'?'Betalningen är mottagen':result.state==='pending'?'Betalning påbörjad':'Kassan är inte längre aktiv'}</h2>
         <p>Återgå till appen för aktuell orderstatus.</p>
         {result.state==='pending'&&stripeUrl(result.sessionUrl)&&<p><a href={stripeUrl(result.sessionUrl)}>Fortsätt till betalningen</a></p>}
-        <p><a href="manilacafe://track">Öppna Manila Café-appen</a></p>
+        <p><a href={(import.meta.env.VITE_MANILA_APP_PREVIEW==="true"?"manilacafe-preview":"manilacafe")+"://track"}>Öppna Manila Café-appen</a></p>
       </>}
   </main>;
 }

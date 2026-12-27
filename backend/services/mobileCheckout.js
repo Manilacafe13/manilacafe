@@ -1,3 +1,4 @@
+import {releaseEnvironment} from "./releaseEnvironment.js";
 import {createHash,randomBytes} from "node:crypto";
 import Checkout from "../models/mobileCheckoutModel.js";
 import Order from "../models/orderModel.js";
@@ -19,6 +20,8 @@ export const validPreferredMethod=value=>value==="pickup"||value==="delivery";
 export const matchesSnapshot=(a,b)=>{const x=snapshot(a),y=snapshot(b);return !!x&&!!y&&JSON.stringify(x)===JSON.stringify(y);};
 export function checkoutOrigin(){
   if(process.env.MANILA_MOBILE_CHECKOUT_ENABLED!=="true"||!process.env.STRIPE_SECRET_KEY||!(process.env.ORDER_TRACKING_SECRET||process.env.JWT_SECRET))return null;
+  const release=releaseEnvironment();
+  if(process.env.MANILA_DEPLOYMENT_ENV&&((release.environment==="staging"&&release.paymentMode!=="test")||(release.environment==="production"&&release.paymentMode!=="live")||release.environment==="unconfigured"))return null;
   try {const u=new URL(process.env.FRONTEND_URL||"");return u.protocol==="https:"&&!u.username&&!u.password?u.origin:null;}catch{return null;}
 }
 export const stripeUrl=value=>{try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="checkout.stripe.com"&&!u.username&&!u.password&&!u.port?u.href:null;}catch{return null;}};

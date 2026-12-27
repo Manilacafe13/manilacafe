@@ -35,7 +35,7 @@ export function CustomerNotificationProvider({children}:{children:ReactNode}){
     for(const code of [...registered.current]){await mobileRequest(base,'push/unregister',{code,token:saved.current});registered.current.delete(code);await saveCodes();}
    }
    await SecureStore.setItemAsync(PREF,token);saved.current=token;setEnabled(true);
-   const wanted=codeKey.split('|').filter(Boolean);
+   const wanted=codeKey.split('|').filter(Boolean).filter(code=>Number(code.split('.')[2])*1000>Date.now());
    for(const code of [...registered.current])if(!wanted.includes(code)){await mobileRequest(base,'push/unregister',{code,token});registered.current.delete(code);await saveCodes();}
    for(const code of wanted)if(!registered.current.has(code)){registered.current.add(code);await saveCodes();await mobileRequest(base,'push/register',{code,token}).catch(async e=>{registered.current.delete(code);await saveCodes();throw e;});}
    setMessage(codeKey?'Ordernotiser aktiverade för dina pågående beställningar.':'Notiser aktiverade. Nästa betalda order registreras när den visas i appen.');
@@ -46,7 +46,7 @@ export function CustomerNotificationProvider({children}:{children:ReactNode}){
   void Promise.all([SecureStore.getItemAsync(PREF),SecureStore.getItemAsync(CODES)]).then(([token,raw])=>{if(alive&&token){const codes=raw?JSON.parse(raw):[];registered.current=new Set(Array.isArray(codes)?codes.filter((v:unknown)=>typeof v==='string'&&v.length<=256).slice(0,8):[]);saved.current=token;setEnabled(true);void latestSync.current(false);}}).catch(()=>{});
   return()=>{alive=false;};
  },[]);
- useEffect(()=>{if(saved.current)void latestSync.current(false);},[codeKey]);
+ useEffect(()=>{if(saved.current)void latestSync.current(false);},[codeKey,base]);
  useEffect(()=>{if(Platform.OS==='web'||GO||!projectId)return;let alive=true,cleanup=()=>{};
   void import('expo-notifications').then(n=>{
    if(!alive)return;
@@ -56,7 +56,8 @@ export function CustomerNotificationProvider({children}:{children:ReactNode}){
    const response=n.addNotificationResponseReceivedListener(r=>handle(r.notification.request.content.data));
    void n.getLastNotificationResponseAsync().then(r=>{if(alive&&r){handle(r.notification.request.content.data);void n.clearLastNotificationResponseAsync().catch(()=>{});}}).catch(()=>{});
    const sub=AppState.addEventListener('change',s=>{if(s==='active'&&saved.current)void latestSync.current(false);});
-   cleanup=()=>{received.remove();response.remove();sub.remove();};
+   const timer=setInterval(()=>{if(AppState.currentState==='active'&&saved.current)void latestSync.current(false);},30_000);
+   cleanup=()=>{received.remove();response.remove();sub.remove();clearInterval(timer);};
   }).catch(()=>{});
   return()=>{alive=false;cleanup();};
  },[refresh]);

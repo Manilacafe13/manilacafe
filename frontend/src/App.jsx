@@ -15,6 +15,7 @@ import ClosureNotice from './components/ClosureNotice/ClosureNotice'
 // LAZY LOADED PAGES
 // ======================================================
 
+const AccountDeletion = lazy(() => import('./pages/Information/AccountDeletion'))
 const Cart = lazy(() => import('./pages/Cart/Cart'))
 const PlaceOrder = lazy(() => import('./pages/PlaceOrder/PlaceOrder'))
 const Verify = lazy(() => import('./pages/Verify/Verify'))
@@ -136,6 +137,7 @@ const App = ({ initialTrackingCode = "", initialMobileCheckoutKey = "" }) => {
             />
 
 
+            <Route path="/radera-konto" element={<AccountDeletion />} />
             <Route path="/lojalitetsprogram" element={<Rewards onLogin={() => setShowLogin(true)} />} />
             <Route path="/rewards" element={<Navigate to="/lojalitetsprogram" replace />} />
             <Route path="/prenumeration" element={<Navigate to="/" replace />} />

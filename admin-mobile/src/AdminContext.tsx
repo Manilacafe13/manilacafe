@@ -4,7 +4,8 @@ import {ApiError,connectAdmin,DEFAULT_API,type AdminClient} from './api';
 import {createDemoClient} from './demo';
 import type {Order,Product,Capacity,Recipe,Mutation} from './models';
 
-const base=process.env.EXPO_PUBLIC_MANILA_ADMIN_API_URL||DEFAULT_API;
+const channel=process.env.EXPO_PUBLIC_MANILA_RELEASE_CHANNEL;
+const base=process.env.EXPO_PUBLIC_MANILA_ADMIN_API_URL||(channel?'':DEFAULT_API);
 const enableWrites=process.env.EXPO_PUBLIC_MANILA_ADMIN_WRITES==='true';
 type Context={
  client:AdminClient|null;login:(email:string,password:string)=>Promise<void>;demo:()=>void;logout:()=>void;
@@ -50,7 +51,7 @@ export function AdminProvider({children}:{children:ReactNode}){
  const logout=useCallback(()=>reset(null),[reset]);
  const login=useCallback(async(email:string,password:string)=>{
   auth.current?.abort();const controller=new AbortController();auth.current=controller;
-  try{const c=await connectAdmin(email,password,{base,enableWrites,signal:controller.signal});
+  try{const c=await connectAdmin(email,password,{base,enableWrites,signal:controller.signal,channel});
    if(!controller.signal.aborted&&auth.current===controller)reset(c);
   }finally{if(auth.current===controller)auth.current=null;}
  },[reset]);

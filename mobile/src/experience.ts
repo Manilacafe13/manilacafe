@@ -2,7 +2,7 @@ import type {Product} from './catalog.ts';
 import {MAX_QUANTITY,quantityOf,setQuantity,unitOre,type Quantities} from './cart.ts';
 
 export const PUBLIC_API='https://manilacafe-api.onrender.com';
-export const WEBSITE='https://www.manilacafe.se';
+export const WEBSITE=process.env.EXPO_PUBLIC_MANILA_CHECKOUT_WEB_URL||'https://www.manilacafe.se';
 export const normalize=(v:string)=>v.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 export type Group='all'|'meals'|'desserts'|'drinks'|'big-size';
 export const groups:{id:Group;label:string}[]=[{id:'all',label:'Alla'},{id:'meals',label:'Maträtter'},{id:'desserts',label:'Desserter'},{id:'drinks',label:'Drycker'},{id:'big-size',label:'Big Size'}];

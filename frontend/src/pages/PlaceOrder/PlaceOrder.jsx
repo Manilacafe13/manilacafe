@@ -1363,7 +1363,7 @@ const PlaceOrder = ({mobileCheckoutKey,preferredMethod} = {}) => {
   return (
     <form className={`manila-checkout${mobileFlow?" mc-app-checkout":""}`} onSubmit={placeOrder}>
       <header className="mc-head">
-        {mobileFlow?<a href="manilacafe://checkout" className="mc-edit-cart">← Tillbaka till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart} className="mc-edit-cart">← Ändra varukorg</Link>}
+        {mobileFlow?<a href={(import.meta.env.VITE_MANILA_APP_PREVIEW==="true"?"manilacafe-preview":"manilacafe")+"://checkout"} className="mc-edit-cart">← Tillbaka till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart} className="mc-edit-cart">← Ändra varukorg</Link>}
         <h1>{mobileFlow?"Kassa":"Gör klart din beställning"}</h1>
         {!mobileFlow&&<p className="mc-checkout-intro">Välj leveranssätt, tid och betala tryggt.</p>}
         <div className="mc-mobile-checkout-total" aria-live="polite">
@@ -1440,7 +1440,7 @@ const PlaceOrder = ({mobileCheckoutKey,preferredMethod} = {}) => {
                       {smartQuote && smartTerms && <div aria-live="polite">
                         <p><strong>{deliveryZone.label}</strong>{smartQuote.policy.minimum > 0 ? ` · Minsta ordervärde ${smartQuote.policy.minimum} kr` : " · Inget minsta ordervärde"}</p>
                         {smartTerms.eligible ? <p>{smartTerms.free?"Fri leverans":`Leverans ${smartTerms.fee} kr`}</p> :
-                          <><p>Leveransavgift {smartQuote.policy.fee} kr när minsta ordervärde är uppnått.</p><div className="mc-error" role="status">Lägg till produkter för {checkoutMoney(smartTerms.missing)} till för att få hemleverans. {mobileFlow?<a href="manilacafe://checkout">Till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart}>Komplettera beställningen →</Link>}</div></>}
+                          <><p>Leveransavgift {smartQuote.policy.fee} kr när minsta ordervärde är uppnått.</p><div className="mc-error" role="status">Lägg till produkter för {checkoutMoney(smartTerms.missing)} till för att få hemleverans. {mobileFlow?<a href={(import.meta.env.VITE_MANILA_APP_PREVIEW==="true"?"manilacafe-preview":"manilacafe")+"://checkout"}>Till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart}>Komplettera beställningen →</Link>}</div></>}
                         {!smartTerms.free && Number.isFinite(smartQuote.policy.freeFrom) && smartQuote.policy.freeFrom > 0 && <p>Fri leverans vid {smartQuote.policy.freeFrom} kr i produktvärde.</p>}
                       </div>}
                     </div>
@@ -1702,7 +1702,7 @@ const PlaceOrder = ({mobileCheckoutKey,preferredMethod} = {}) => {
           {deliveryMethod==="delivery" && smartDeliveryEnabled && !deliveryReady && checkoutStep>1 &&
             <p className="mc-error">Kontrollera adress och minsta ordervärde igen. <button type="button" onClick={()=>setCheckoutStep(1)}>Till leveransval</button></p>}
           {deliveryMethod === "delivery" && deliveryZone && !qualifiesForFreeDelivery && amountUntilFreeDelivery > 0 && (
-            <p className="mc-free-delivery">{checkoutMoney(amountUntilFreeDelivery)} kvar till fri leverans {mobileFlow?<a href="manilacafe://checkout">Till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart}>Ändra varukorg</Link>}</p>
+            <p className="mc-free-delivery">{checkoutMoney(amountUntilFreeDelivery)} kvar till fri leverans {mobileFlow?<a href={(import.meta.env.VITE_MANILA_APP_PREVIEW==="true"?"manilacafe-preview":"manilacafe")+"://checkout"}>Till appen</a>:<Link to="/cart" onClick={saveDeliveryForCart}>Ändra varukorg</Link>}</p>
           )}
           {hasCustomizedEntries && (
             <p className="mc-checkout-estimate">

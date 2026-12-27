@@ -10,6 +10,7 @@ import {formatPrice,productImage,type Product} from '../catalog';
 import {useManila} from '../ManilaContext';
 import {MAX_QUANTITY,quantityOf} from '../cart';
 import {isBusinessOpen} from '../availability';
+import {CHANNEL} from '../release';
 import {WEBSITE,type Bundle} from '../experience';
 import {categoryLabel} from '../menuPresentation';
 import * as Haptics from 'expo-haptics';
@@ -29,7 +30,7 @@ export function BrandHeader() {
   return <View style={s.header}>
     <Pressable style={s.brand} onPress={()=>router.navigate('/')} accessibilityRole="button" accessibilityLabel="Manila Café, startsidan">
       <View style={s.logoWrap}><Image source={require('../../assets/manila-logo.png')} resizeMode="contain" style={s.logo} accessibilityLabel="Manila Café"/></View>
-      <View style={{gap:2,flexShrink:1}}><Text style={s.wordmark} numberOfLines={1}>Manila Café</Text><Text style={s.previewLabel}>{demo?'Testmeny':'Förhandsvisning'}</Text></View>
+      <View style={{gap:2,flexShrink:1}}><Text style={s.wordmark} numberOfLines={1}>Manila Café</Text>{CHANNEL!=='production'&&<Text style={s.previewLabel}>{demo?'Testmeny':CHANNEL==='preview'?'Testmiljö':'Förhandsvisning'}</Text>}</View>
     </Pressable>
     <Pressable style={s.location} onPress={()=>openWebsite('/leverans')} accessibilityRole="button" accessibilityLabel="Göteborg, leveransinformation">
       <Ionicons name="location-outline" color={tone.chromeActive} size={19}/>
@@ -39,8 +40,8 @@ export function BrandHeader() {
 }
 export function TestNotice() {
   const {demo}=useManila();
-  const {enabled}=useMobileOrder();if(enabled)return null;
-  return <View style={s.notice}><Ionicons name="information-circle-outline" color={tone.purple} size={18}/><Text style={s.noticeText}>{demo?'Testmeny · exempelpriser och kategoribilder':'Förhandsversion · riktig meny, testköp'}</Text></View>;
+  const {enabled}=useMobileOrder();if(enabled&&CHANNEL!=='preview')return null;
+  return <View style={s.notice}><Ionicons name="information-circle-outline" color={tone.purple} size={18}/><Text style={s.noticeText}>{demo?'Testmeny · exempelpriser och kategoribilder':CHANNEL==='preview'?'Testmiljö · inga riktiga betalningar':CHANNEL==='production'?'Beställning tillfälligt otillgänglig':'Förhandsversion · riktig meny, testköp'}</Text></View>;
 }
 export function Button({label,onPress,disabled=false,secondary=false,icon,style}:{label:string;onPress:()=>void;disabled?:boolean;secondary?:boolean;icon?:React.ComponentProps<typeof Ionicons>['name'];style?:StyleProp<ViewStyle>}) {
   return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.button,secondary&&s.buttonSecondary,disabled&&s.disabled,pressed&&s.pressed,style]}>

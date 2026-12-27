@@ -18,7 +18,8 @@ export async function registerCustomerPush(code,token,now=new Date()){
  return {expiresAt};
 }
 export async function unregisterCustomerPush(code,token){
- const orderId=verifyTrackingCode(code);
+ // Expired signed codes may revoke their old device only; they never grant read or write access.
+ const orderId=verifyTrackingCode(code,{now:new Date(0)});
  if(!orderId||!validPushToken(token))throw fail(400,'Ogiltig order eller enhet.');
  await Device.updateOne({orderId,token},{$set:{enabled:false}});
 }

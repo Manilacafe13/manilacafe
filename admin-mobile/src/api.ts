@@ -3,7 +3,9 @@ import {parseClosures,parseDiscounts,parseLoyalty,validateCapacity,validClosure,
 import {parseOffers,parseChats,type Offer,type Chat} from './inbox.ts';
 import {parseOrders,parseOrder,parseProducts,parseCapacity,parseRecipes,validateMutation,type Order,type Product,type Capacity,type Recipe,type Mutation} from './models.ts';
 export const DEFAULT_API='https://manilacafe-api.onrender.com';
+export type DeletionRequests={total:number;items:{id:string;email:string;requestedAt:string}[]};
 export type AdminClient={
+ deletionRequests?:(signal?:AbortSignal)=>Promise<DeletionRequests>;
  appStats:(signal?:AbortSignal)=>Promise<AppStats>;management:Management|null;name:string;mode:'demo'|'connected';canWrite:boolean;canWriteCases:boolean;canWriteStock:boolean;
  updateStock:(product:Product,stock:number)=>Promise<void>;
  replyChat:(chat:Chat,text:string)=>Promise<void>;reviewOffer:(offer:Offer,status:string,text:string)=>Promise<void>;
@@ -50,8 +52,9 @@ export function mutationRequest(order:Order,action:Mutation):{path:string;method
  if(action.kind==='status')return {path:'/api/order/status',method:'POST',body:{orderId:order.id,status:action.status,expectedWorkflowVersion:order.workflowVersion,expectedKitchenVersion:order.kitchenVersion,expectedStatus:order.status}};
  return {path:'/api/order/workflow',method:'PATCH',body:{orderId:order.id,action:action.action,expectedVersion:order.workflowVersion,expectedStatus:order.status}};
 }
-export async function connectAdmin(email:string,password:string,{base=DEFAULT_API,enableWrites=false,fetcher=fetch,signal}:{base?:string;enableWrites?:boolean;fetcher?:Fetcher;signal?:AbortSignal}={}):Promise<AdminClient>{
+export async function connectAdmin(email:string,password:string,{base=DEFAULT_API,enableWrites=false,fetcher=fetch,signal,channel}:{base?:string;enableWrites?:boolean;fetcher?:Fetcher;signal?:AbortSignal;channel?:string}={}):Promise<AdminClient>{
  const origin=apiOrigin(base);
+ if(channel){const metadata=record(await rawRequest(origin,'/api/mobile/release',{signal},fetcher));const expected=channel==='preview'?['staging','test']:channel==='production'?['production','live']:null;if(!expected||metadata.version!==1||metadata.environment!==expected[0]||metadata.paymentMode!==expected[1])throw new ApiError(403,'Servern tillhör inte rätt appmiljö.');}
  const login=await request(origin,'/api/admin/login',{method:'POST',body:{email:email.trim().toLowerCase(),password},signal},fetcher);
  const token=typeof login.token==='string'?login.token:'';
  if(!token||token.length>8192)throw new ApiError(401,'Inget giltigt administratörs-ID.');
@@ -79,7 +82,12 @@ export async function connectAdmin(email:string,password:string,{base=DEFAULT_AP
   loyalty:async()=>parseLoyalty(await call('/api/loyalty/admin')),
   saveLoyalty:async(current,draft)=>{validateLoyalty(draft);await call('/api/loyalty/admin',{method:'PUT',body:{...draft,expectedSettingsVersion:current.version}});}
  }:null;
- return {appStats:async signal=>parseAppStats((await call("/api/admin/mobile-stats",{signal})).data),management,name,mode:'connected',canWrite,canWriteCases,canWriteStock,
+ return {deletionRequests:async signal=>{
+  const data=record((await call('/api/admin/account-deletions',{signal})).data);
+  if(!Number.isSafeInteger(data.total)||Number(data.total)<0||!Array.isArray(data.items))throw new ApiError(502,'Ogiltigt svar för kontoradering.');
+  const items=data.items.map(item=>{const x=record(item);if(typeof x.id!=='string'||!/^[a-f0-9]{24}$/i.test(x.id)||typeof x.email!=='string'||typeof x.requestedAt!=='string'||!Number.isFinite(Date.parse(x.requestedAt)))throw new ApiError(502,'Ogiltig begäran.');return {id:x.id,email:x.email,requestedAt:x.requestedAt};});
+  return {total:Number(data.total),items};
+ },appStats:async signal=>parseAppStats((await call("/api/admin/mobile-stats",{signal})).data),management,name,mode:'connected',canWrite,canWriteCases,canWriteStock,
   updateStock:async(product,stock)=>{
    if(!canWriteStock||product.stock===null||product.inventoryEpoch==null||!Number.isInteger(stock)||stock<0||stock>10000)throw new ApiError(400,'Lagerändringen är inte giltig.');
    const result=await call('/api/food/stock',{method:'POST',body:{id:product.id,sameDayStock:stock,expectedStock:product.stock,expectedInventoryEpoch:product.inventoryEpoch}});

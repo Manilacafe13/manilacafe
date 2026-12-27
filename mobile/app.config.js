@@ -1,0 +1,2 @@
+const {validateReleaseEnvironment}=require('./release-config.cjs');
+module.exports=({config})=>{validateReleaseEnvironment(process.env,'customer');if(process.env.EXPO_PUBLIC_MANILA_RELEASE_CHANNEL==='preview')return {...config,name:config.name+' Test',scheme:config.scheme+'-preview',ios:{...config.ios,bundleIdentifier:config.ios.bundleIdentifier+'.preview'},android:{...config.android,package:config.android.package+'.preview'}};return config;};

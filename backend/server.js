@@ -1,3 +1,4 @@
+import {assertReleaseEnvironment,releaseEnvironment} from "./services/releaseEnvironment.js";
 import mobileStatsRouter from "./routes/mobileStatsRoute.js";
 import {flushCustomerPush} from './services/customerPush.js';
 import mobileCheckoutRouter from "./routes/mobileCheckoutRoute.js";
@@ -60,6 +61,7 @@ import {
 // APP CONFIG
 // ======================================================
 
+assertReleaseEnvironment();
 const app = express();
 
 const port = process.env.PORT || 4000;
@@ -299,6 +301,7 @@ app.use(
   "/api/order",
   orderRouter
 );
+app.get("/api/mobile/release",(_req,res)=>{res.set("Cache-Control","no-store");res.json(releaseEnvironment());});
 app.use("/api/mobile/checkout", mobileCheckoutRouter);
 app.use("/api/mobile/stats", mobileStatsRouter);
 app.use("/api/loyalty", loyaltyRouter);

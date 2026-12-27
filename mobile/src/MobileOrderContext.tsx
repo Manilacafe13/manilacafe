@@ -32,7 +32,7 @@ export function MobileOrderProvider({children}:{children:ReactNode}){
   }).catch(()=>{fail.current=true;setStorageFailed(true);setError('Sparade order kunde inte läsas säkert. Kontakta oss innan ny betalning.');}).finally(()=>{if(alive)setLoaded(true);});
   return()=>{alive=false;};
  },[]);
- useEffect(()=>{if(!base||demo||!ENABLED||Platform.OS==='web'||fail.current)return;
+ useEffect(()=>{if(!base||demo||!ENABLED||Platform.OS==='web'||fail.current){setEnabled(false);return;}
   let alive=true;const check=()=>void mobileRequest(base,'capabilities').then(x=>{if(alive)setEnabled(x.enabled===true);}).catch(()=>{if(alive)setEnabled(false);});
   check();const sub=AppState.addEventListener('change',s=>{if(s==='active')check();});return()=>{alive=false;sub.remove();};
  },[base,demo]);
@@ -65,7 +65,7 @@ export function MobileOrderProvider({children}:{children:ReactNode}){
    await persist(old=>({...old,pending:{...p,accountBound:!!token}}));setStatus('ready');await Linking.openURL(p.handoffUrl);
   }catch(e){setError(e instanceof Error?e.message:'Kassan kunde inte öppnas.');}finally{lock.current=false;setBusy(false);}
  },[base,enabled,loaded,lines,persist,token]);
- const resume=useCallback(async()=>{if(current.current.pending)try{await Linking.openURL(current.current.pending.handoffUrl);}catch{setError('Kunde inte öppna kassan.');}},[]);
+ const resume=useCallback(async()=>{if(base&&current.current.pending)try{await Linking.openURL(current.current.pending.handoffUrl);}catch{setError('Kunde inte öppna kassan.');}},[base]);
  const cancel=useCallback(async()=>{
   if(!base||!current.current.pending||lock.current)return;lock.current=true;setBusy(true);
   try{const r=parseStatus(await mobileRequest(base,'cancel',{readKey:current.current.pending.readKey}));setStatus(r.state);if(r.state==='cancelled')await persist(old=>({...old,pending:null}));else setError('Betalningen kan redan vara påbörjad. Vänta på bekräftelse eller kontakta Manila Café.');}
@@ -73,6 +73,6 @@ export function MobileOrderProvider({children}:{children:ReactNode}){
  },[base,persist]);
  const combined=[...orders,...(account?.orders||[]).flatMap(r=>r.code&&r.tracking&&!orders.some(o=>o.code===r.code||o.order.reference===r.tracking?.reference)?[{code:r.code,order:r.tracking}]:[])];
  const fullRefresh=useCallback(async()=>{await Promise.all([refresh(),refreshAccount()]);},[refresh,refreshAccount]);
- return <Context.Provider value={{enabled:enabled&&!storageFailed,loaded,pending:state.pending,status,busy,error,orders:combined,start,resume,cancel,refresh:fullRefresh,remember}}>{children}</Context.Provider>;
+ return <Context.Provider value={{enabled:!!base&&enabled&&!storageFailed,loaded,pending:state.pending,status,busy,error,orders:combined,start,resume,cancel,refresh:fullRefresh,remember}}>{children}</Context.Provider>;
 }
 export function useMobileOrder(){const x=useContext(Context);if(!x)throw Error('MobileOrderProvider saknas.');return x;}

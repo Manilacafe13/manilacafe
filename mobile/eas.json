@@ -1,7 +1,28 @@
 {
+  "cli": {
+    "appVersionSource": "remote"
+  },
   "build": {
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_MANILA_RELEASE_CHANNEL": "preview",
+        "EXPO_PUBLIC_MANILA_CHECKOUT_ENABLED": "true",
+        "EXPO_PUBLIC_MANILA_ACCOUNT_ENABLED": "true",
+        "EXPO_PUBLIC_MANILA_APP_STATS_ENABLED": "true"
+      }
+    },
+    "production": {
+      "distribution": "store",
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_MANILA_RELEASE_CHANNEL": "production",
+        "EXPO_PUBLIC_MANILA_CHECKOUT_ENABLED": "true",
+        "EXPO_PUBLIC_MANILA_ACCOUNT_ENABLED": "true",
+        "EXPO_PUBLIC_MANILA_APP_STATS_ENABLED": "true"
+      },
+      "autoIncrement": true
     }
   }
 }

@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import {useManila} from './ManilaContext';
 import {accountRequest,AccountError,parseAccount,parseRewards,type Account,type Rewards} from './account';
 const KEY='manila.account.v2',ENABLED=process.env.EXPO_PUBLIC_MANILA_ACCOUNT_ENABLED==='true';
-type Context={available:boolean;account:Account|null;rewards:Rewards|null;token:string|null;loading:boolean;error:string;login:(email:string,password:string)=>Promise<void>;logout:()=>Promise<void>;refresh:()=>Promise<void>};
+type Context={available:boolean;account:Account|null;rewards:Rewards|null;token:string|null;loading:boolean;error:string;login:(email:string,password:string)=>Promise<void>;register:(name:string,email:string,password:string)=>Promise<void>;requestDeletion:(password:string)=>Promise<void>;logout:()=>Promise<void>;refresh:()=>Promise<void>};
 const AccountContext=createContext<Context|null>(null);
 export function AccountProvider({children}:{children:ReactNode}){
  const {base,demo}=useManila();const available=Boolean(base&&!demo&&ENABLED&&Platform.OS!=='web');
@@ -27,17 +27,27 @@ export function AccountProvider({children}:{children:ReactNode}){
   return()=>{alive=false;controller.current?.abort();controller.current=null;};
  },[available,base,refresh]);
  useEffect(()=>{if(!available)return;const timer=setInterval(()=>{if(AppState.currentState==='active')void refresh();},15000),sub=AppState.addEventListener('change',state=>{if(state==='active')void refresh();});return()=>{clearInterval(timer);sub.remove();};},[available,refresh]);
- const login=useCallback(async(email:string,password:string)=>{
+ const authenticate=useCallback(async(email:string,password:string,name?:string)=>{
   if(!available||!base)throw Error('Kontofunktionen är inte aktiverad i denna miljö.');
   if(!email.trim()||!password)throw Error('Ange e-post och lösenord.');
   const g=++generation.current;setLoading(true);setError('');
   try{
-   const r=await accountRequest(base,'/api/user/login',undefined,{email:email.trim().toLowerCase(),password});const auth=r.token;if(typeof auth!=='string'||!auth||auth.length>8192)throw Error('Inget giltigt inloggningssvar.');
+   const r=await accountRequest(base,name===undefined?'/api/user/login':'/api/user/register',undefined,{email:email.trim().toLowerCase(),password,...(name!==undefined?{name:name.trim()}:{})});const auth=r.token;if(typeof auth!=='string'||!auth||auth.length>8192)throw Error('Inget giltigt inloggningssvar.');
    const a=parseAccount((await accountRequest(base,'/api/user/mobile-account',auth)).data);
    if(generation.current!==g)return;
    await SecureStore.setItemAsync(KEY,JSON.stringify({base,token:auth}));if(generation.current!==g){await SecureStore.deleteItemAsync(KEY);return;}current.current=auth;setToken(auth);setAccount(a);void refresh();
   }finally{if(generation.current===g)setLoading(false);}
  },[base,available,refresh]);
- return <AccountContext.Provider value={{available,account,rewards,token,loading,error,login,logout,refresh}}>{children}</AccountContext.Provider>;
+ const login=useCallback((email:string,password:string)=>authenticate(email,password),[authenticate]);
+ const register=useCallback((name:string,email:string,password:string)=>authenticate(email,password,name),[authenticate]);
+ const requestDeletion=useCallback(async(password:string)=>{
+  const auth=current.current;if(!available||!base||!auth||!password)throw Error('Logga in och bekräfta lösenordet.');
+  const r=await accountRequest(base,'/api/user/account-deletion',auth,{password});
+  const data=r.data as {requestedAt?:unknown}|undefined;
+  if(typeof data?.requestedAt!=='string'||!Number.isFinite(Date.parse(data.requestedAt)))throw Error('Begäran kunde inte bekräftas. Försök igen.');
+  const requestedAt=data.requestedAt;
+  if(current.current===auth)setAccount(a=>a?{...a,deletionRequestedAt:requestedAt}:a);
+ },[available,base]);
+ return <AccountContext.Provider value={{available,account,rewards,token,loading,error,login,register,requestDeletion,logout,refresh}}>{children}</AccountContext.Provider>;
 }
 export function useAccount(){const x=useContext(AccountContext);if(!x)throw Error('AccountProvider saknas.');return x;}
