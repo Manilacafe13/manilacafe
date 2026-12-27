@@ -7,7 +7,7 @@ import {useLocalSearchParams,router} from 'expo-router';
 import {useManila} from '../ManilaContext';
 import {Text} from '../components/Typography';
 import {Screen,Section,layout} from '../components/Sections';
-import {Button,openWebsite} from '../components/UI';
+import {Button} from '../components/UI';
 import {fonts,tone} from '../theme';
 import {stockholmParts} from '../availability';
 import {extractTrackingCode,fetchTrackedOrder,trackingProgress,trackingHeadline,previewTrackedOrder,type OrderMethod,type TrackedOrder} from '../orderTracking';
@@ -40,12 +40,13 @@ function OrderCard({order,preview,stale}:{order:TrackedOrder;preview:boolean;sta
 export default function TrackOrder(){
  const {base}=useManila();
  const live=useMobileOrder();const {remember}=live;
- const params=useLocalSearchParams<{preview?:string;date?:string;slot?:string}>();
+ const params=useLocalSearchParams<{preview?:string;date?:string;slot?:string;reference?:string}>();
  const initialMethod=params.preview==='pickup'||params.preview==='delivery'?params.preview:null;
  const [preview,setPreview]=useState<OrderMethod|null>(initialMethod);
  const [step,setStep]=useState(0);
  const [input,setInput]=useState('');
  const [code,setCode]=useState('');
+ const [selectedRef,setSelectedRef]=useState(params.reference||'');
  const [order,setOrder]=useState<TrackedOrder|null>(null);
  const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);
@@ -72,13 +73,13 @@ export default function TrackOrder(){
  },[base,code,preview,refresh,remember]);
  const start=()=>{const parsed=extractTrackingCode(input);if(!parsed){setError('Klistra in den privata spårningslänken från din orderbekräftelse.');return;}if(!base){setError('Ingen server är ansluten.');return;}setPreview(null);setOrder(null);setBusy(true);setError('');setCode(parsed);setInput('');setRefresh(v=>v+1);};
  const today=stockholmParts(new Date()).date;
- const saved=live.orders.find(x=>!x.order.terminal)||live.orders[0];
+ const saved=live.orders.find(x=>x.order.reference===selectedRef)||live.orders.find(x=>!x.order.terminal)||live.orders[0];
  const displayed=preview?previewTrackedOrder(preview,step,typeof params.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(params.date)?params.date:today,typeof params.slot==='string'&&params.slot.length<=40?params.slot:'Exempel 16:00–16:20'):code?order:saved?.order||null;
  return <Screen>
   {!preview&&live.pending&&<Section><Text style={layout.heading}>Betalning kontrolleras</Text><Button label="Till kassan" onPress={()=>router.push("/checkout")}/></Section>}
-  {!preview&&!code&&live.orders.length>1&&<Section><Text style={layout.heading}>Mina beställningar</Text>{live.orders.map(x=><Button key={x.code} secondary label={"#"+x.order.reference+" · "+x.order.status} onPress={()=>{setCode(x.code);setOrder(x.order);setError("");}}/>)}</Section>}
+  {!preview&&!code&&live.orders.length>1&&<Section><Text style={layout.heading}>Mina beställningar</Text>{live.orders.map(x=><Button key={x.order.reference} secondary label={"#"+x.order.reference+" · "+x.order.status} onPress={()=>{setSelectedRef(x.order.reference);setError("");}}/>)}</Section>}
   {!displayed&&<><Text style={layout.title}>Följ din beställning</Text><Text style={layout.body}>Se när maten förbereds, är redo att hämtas eller är på väg till dig.</Text></>}
-  {!preview&&!code&&!displayed&&<Section><Text style={layout.heading}>Spåra din order</Text><Text style={layout.body}>Använd den privata länken i din orderbekräftelse. Du behöver inte skapa ett konto.</Text><TextInput value={input} onChangeText={setInput} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Klistra in spårningslänk" placeholderTextColor={tone.dim} style={s.input} accessibilityLabel="Privat spårningslänk"/><Button label="Visa beställning" icon="arrow-forward" disabled={!input.trim()} onPress={start}/><Button secondary label="Mina beställningar på hemsidan" icon="open-outline" onPress={()=>openWebsite('/myorders')}/></Section>}
+  {!preview&&!code&&!displayed&&<Section><Text style={layout.heading}>Spåra din order</Text><Text style={layout.body}>Använd den privata länken i din orderbekräftelse. Du behöver inte skapa ett konto.</Text><TextInput value={input} onChangeText={setInput} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Klistra in spårningslänk" placeholderTextColor={tone.dim} style={s.input} accessibilityLabel="Privat spårningslänk"/><Button label="Visa beställning" icon="arrow-forward" disabled={!input.trim()} onPress={start}/><Button secondary label="Mitt konto & beställningar" onPress={()=>router.push("/account")}/></Section>}
   {busy&&!displayed&&<Text style={layout.body} accessibilityLiveRegion="polite">Hämtar beställningen…</Text>}
   {error&&<Section><Text style={{color:tone.rose,fontWeight:'600'}}>{error}</Text>{code&&<Button secondary label="Försök igen" onPress={()=>{setBusy(true);setRefresh(v=>v+1);}}/>}</Section>}
   {displayed&&<OrderCard order={displayed} preview={!!preview} stale={!!error||!!live.error}/>}

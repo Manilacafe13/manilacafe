@@ -1,8 +1,9 @@
+import {parseClosures,parseDiscounts,parseLoyalty,validateCapacity,validClosure,validateCatalog,validateDiscount,validateLoyalty,type Management} from './management.ts';
 import {parseOffers,parseChats,type Offer,type Chat} from './inbox.ts';
 import {parseOrders,parseOrder,parseProducts,parseCapacity,parseRecipes,validateMutation,type Order,type Product,type Capacity,type Recipe,type Mutation} from './models.ts';
 export const DEFAULT_API='https://manilacafe-api.onrender.com';
 export type AdminClient={
- name:string;mode:'demo'|'connected';canWrite:boolean;canWriteCases:boolean;canWriteStock:boolean;
+ management:Management|null;name:string;mode:'demo'|'connected';canWrite:boolean;canWriteCases:boolean;canWriteStock:boolean;
  updateStock:(product:Product,stock:number)=>Promise<void>;
  replyChat:(chat:Chat,text:string)=>Promise<void>;reviewOffer:(offer:Offer,status:string,text:string)=>Promise<void>;
  offers:(signal?:AbortSignal)=>Promise<Offer[]>; chats:(signal?:AbortSignal)=>Promise<Chat[]>;
@@ -24,7 +25,7 @@ export function apiOrigin(value:string){
  return url.origin;
 }
 const errorMessage=(status:number)=>status===401?'Inloggningen har upphört eller uppgifterna är felaktiga.':status===403?'Administratörsbehörighet krävs.':status===409?'Ordern har ändrats eller åtgärden är inte längre tillåten. Uppdatera ordern.':status===429?'För många försök. Vänta en stund.':status===404?'Funktionen eller ordern finns inte på servern.':status>=500?'Servern är tillfälligt otillgänglig.':'Servern avvisade åtgärden.';
-type Request={method?:'GET'|'POST'|'PATCH';body?:unknown;token?:string;signal?:AbortSignal};
+type Request={method?:'GET'|'POST'|'PATCH'|'PUT'|'DELETE';body?:unknown;token?:string;signal?:AbortSignal};
 async function rawRequest(base:string,path:string,options:Request={},fetcher:Fetcher=fetch):Promise<unknown>{
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
  const cancel=()=>controller.abort();
@@ -59,12 +60,25 @@ export async function connectAdmin(email:string,password:string,{base=DEFAULT_AP
  if(verified.role!=='admin'||verified.isAdmin!==true)throw new ApiError(403,'Administratörsbehörighet krävs.');
  const user=record(login.user);
  const name=typeof user.name==='string'&&user.name.trim()?user.name.trim():'Administratör';
- let canWrite=false,canWriteCases=false,canWriteStock=false;
+ let canWrite=false,canWriteCases=false,canWriteStock=false,canManage=false;
  if(enableWrites){
-  try{const caps=record((await call('/api/admin/mobile-capabilities',{signal})).data);canWrite=caps.version===1&&caps.orderWrites===true;canWriteCases=caps.version===1&&caps.caseWrites===true;canWriteStock=caps.version===1&&caps.stockWrites===true;}
+  try{const caps=record((await call('/api/admin/mobile-capabilities',{signal})).data);canWrite=caps.version===1&&caps.orderWrites===true;canWriteCases=caps.version===1&&caps.caseWrites===true;canWriteStock=caps.version===1&&caps.stockWrites===true;canManage=caps.version===1&&caps.operationsWrites===true&&caps.catalogWrites===true&&caps.promotionWrites===true;}
   catch(e){if(e instanceof ApiError&&[401,403].includes(e.status))throw e;/* Fail closed: existing backend remains read-only. */}
  }
- return {name,mode:'connected',canWrite,canWriteCases,canWriteStock,
+ const management:Management|null=canManage?{
+  capacity:async(current,draft)=>{validateCapacity(draft);if(current.settingsVersion===undefined)throw Error('Version saknas. Uppdatera driftinställningarna.');await call('/api/order/capacity',{method:'PATCH',body:{...draft,expectedSettingsVersion:current.settingsVersion}});},
+  closures:async()=>parseClosures((await call('/api/admin/closures')).data),
+  previewClosure:async draft=>{if(!validClosure(draft))throw Error('Ogiltigt datum eller tidsintervall.');const r=await call('/api/admin/closures/preview',{method:'POST',body:draft});if(!Number.isInteger(r.affectedOrders)||Number(r.affectedOrders)<0)throw Error('Bokningskontrollen misslyckades.');return Number(r.affectedOrders);},
+  createClosure:async(draft,affected)=>{if(!validClosure(draft)||!Number.isInteger(affected)||affected<0)throw Error('Förhandsgranska stängningen först.');await call('/api/admin/closures',{method:'POST',body:{...draft,expectedAffectedOrders:affected}});},
+  removeClosure:async closure=>{await call('/api/admin/closures/'+closure.id,{method:'DELETE',body:{expectedUpdatedAt:closure.updatedAt}});},
+  catalog:async(product,draft)=>{validateCatalog(draft);if(!product.updatedAt)throw Error('Uppdatera produktlistan först.');await call('/api/food/mobile-admin/'+product.id,{method:'PATCH',body:{...draft,expectedUpdatedAt:product.updatedAt}});},
+  discounts:async()=>parseDiscounts((await call('/api/discount/list')).discounts),
+  createDiscount:async draft=>{validateDiscount(draft);await call('/api/discount/create',{method:'POST',body:draft});},
+  toggleDiscount:async discount=>{await call('/api/discount/toggle/'+discount.id,{method:'PATCH',body:{expectedActive:discount.active}});},
+  loyalty:async()=>parseLoyalty(await call('/api/loyalty/admin')),
+  saveLoyalty:async(current,draft)=>{validateLoyalty(draft);await call('/api/loyalty/admin',{method:'PUT',body:{...draft,expectedSettingsVersion:current.version}});}
+ }:null;
+ return {management,name,mode:'connected',canWrite,canWriteCases,canWriteStock,
   updateStock:async(product,stock)=>{
    if(!canWriteStock||product.stock===null||product.inventoryEpoch==null||!Number.isInteger(stock)||stock<0||stock>10000)throw new ApiError(400,'Lagerändringen är inte giltig.');
    const result=await call('/api/food/stock',{method:'POST',body:{id:product.id,sameDayStock:stock,expectedStock:product.stock,expectedInventoryEpoch:product.inventoryEpoch}});
@@ -95,7 +109,7 @@ export async function connectAdmin(email:string,password:string,{base=DEFAULT_AP
   registerPush:async (pushToken,signal)=>{await call('/api/admin/mobile-push/register',{method:'POST',body:{token:pushToken},signal});},
   unregisterPush:async pushToken=>{await call('/api/admin/mobile-push/unregister',{method:'POST',body:{token:pushToken}});},
   orders:async signal=>parseOrders((await call('/api/order/list',{signal})).data),
-  products:async signal=>parseProducts((await call('/api/food/list',{signal})).data),
+  products:async signal=>parseProducts((await call(canManage?'/api/food/mobile-admin':'/api/food/list',{signal})).data),
   capacity:async signal=>parseCapacity((await call('/api/order/capacity',{signal})).data),
   recipes:async signal=>parseRecipes((await call('/api/kitchen-recipe/list',{signal})).data),
   mutate:async(order,action,signal)=>{

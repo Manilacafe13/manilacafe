@@ -10,5 +10,5 @@ export async function kitchenCapacity(now = new Date()) {
   ]};
   const [orders,settings,driving] = await Promise.all([orderModel.find(query).select('requestedDate requestedTime items.name items.quantity kitchenProgress deliveryMethod').lean(), settingsModel.findById('default').lean(), orderModel.countDocuments({payment:true,status:'På väg',deliveryMethod:'delivery'})]);
   const due = orders.filter(o => {const d=stockholmParts(new Date(o.requestedDate)).date; return `${d}T${String(o.requestedTime || '00:00').slice(0,5)}` <= `${horizon.date}T${horizon.time.slice(0,5)}`;});
-  return {work:remainingWork(due), activeOrders:due.length, driverQueue:Math.min(60,driving*15), staff:settings?.staff ?? envInt('KITCHEN_STAFF',2,1,10), extra:settings?.extra ?? envInt('KITCHEN_EXTRA_MINUTES',0,0,240), driverWait:settings?.driverWait ?? envInt('DELIVERY_EXTRA_MINUTES',0,0,240), asOf:now.toISOString()};
+  return {work:remainingWork(due), activeOrders:due.length, driverQueue:Math.min(60,driving*15), staff:settings?.staff ?? envInt('KITCHEN_STAFF',2,1,10), extra:settings?.extra ?? envInt('KITCHEN_EXTRA_MINUTES',0,0,240), driverWait:settings?.driverWait ?? envInt('DELIVERY_EXTRA_MINUTES',0,0,240), settingsVersion:settings?.updatedAt?new Date(settings.updatedAt).toISOString():null, asOf:now.toISOString()};
 }

@@ -1,3 +1,8 @@
+import mongoose from "mongoose";
+import {lockClosureSchedule} from "../utils/temporaryClosures.js";
+import Food from "../models/foodmodel.js";
+import {withMenuPrice} from "../utils/menuPricing.js";
+import {catalogPatch} from "../services/mobileCatalog.js";
 import express from "express";
 
 import {
@@ -21,6 +26,30 @@ import updateFoodGallery from "../controllers/updateFoodGallery.js";
 import { listStickers, saveSticker, removeSticker, saveStickerSettings } from "../controllers/productStickerController.js";
 
 const foodRouter = express.Router();
+foodRouter.get("/mobile-admin",authMiddleware,adminAuth,async(req,res)=>{
+  res.set("Cache-Control","private, no-store");
+  const rows=await Food.find({}).sort({createdAt:-1}).lean();
+  res.json({success:true,data:rows.map(withMenuPrice)});
+});
+foodRouter.patch("/mobile-admin/:id",authMiddleware,adminAuth,async(req,res)=>{
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id))return res.status(400).json({success:false,message:"Ogiltig produkt."});
+  const patch=catalogPatch(req.body);if(!patch)return res.status(400).json({success:false,message:"Kontrollera namn, kategori, beskrivning, pris och tillagningstid."});
+  const session=await mongoose.startSession();
+  let data;
+  try {
+    await session.withTransaction(async()=>{
+      await lockClosureSchedule(session);
+      const current=await Food.findOne({_id:req.params.id,updatedAt:patch.expectedUpdatedAt}).session(session).lean();
+      if(!current)throw Object.assign(Error("Produkten har ändrats. Uppdatera först."),{httpStatus:409});
+      const big=c=>String(c).trim().toLowerCase().replace(/[-_]/g," ")==="big size";
+      if(big(current.category)!==big(patch.data.category))throw Object.assign(Error("Ändra Big Size-regler i dess särskilda inställningar."),{httpStatus:400});
+      data=await Food.findOneAndUpdate({_id:current._id,updatedAt:patch.expectedUpdatedAt},{$set:patch.data},{new:true,runValidators:true,session}).lean();
+      if(!data)throw Object.assign(Error("Produkten har ändrats. Uppdatera först."),{httpStatus:409});
+    });
+    res.json({success:true,data:withMenuPrice(data)});
+  }catch(e){res.status(e.httpStatus||503).json({success:false,message:e.httpStatus?e.message:"Produkten kunde inte sparas säkert."});}
+  finally{await session.endSession();}
+});
 
 // Product sticker management — existing authenticated admin middleware.
 foodRouter.get("/stickers/admin", authMiddleware, adminAuth, listStickers);

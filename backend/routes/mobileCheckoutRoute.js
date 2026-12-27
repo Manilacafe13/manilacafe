@@ -1,3 +1,6 @@
+import {optionalAuthMiddleware} from "../middleware/auth.js";
+import User from "../models/userModel.js";
+import mongoose from "mongoose";
 import {customerPushEnabled,registerCustomerPush,unregisterCustomerPush} from '../services/customerPush.js';
 import express from "express";
 import {rateLimit} from "express-rate-limit";
@@ -7,11 +10,16 @@ const router=express.Router();
 router.use((req,res,next)=>{res.set("Cache-Control","no-store");next();});
 router.use(rateLimit({windowMs:60_000,limit:120,standardHeaders:true,legacyHeaders:false}));
 router.get("/capabilities",(req,res)=>res.json({enabled:!!checkoutOrigin()}));
-router.post("/create",async(req,res)=>{
+router.post("/create",optionalAuthMiddleware,async(req,res)=>{
   const origin=checkoutOrigin();if(!origin)return res.status(503).json({message:"Mobilkassan är inte aktiverad."});
+  let userId=null;
+  if(req.headers.authorization||req.headers.token){
+    if(!mongoose.isValidObjectId(req.userId)||!await User.exists({_id:req.userId,role:{$ne:"admin"}}))return res.status(401).json({message:"Logga in på ditt kundkonto igen."});
+    userId=req.userId;
+  }
   const items=snapshot(req.body?.items);if(!items)return res.status(400).json({message:"Ogiltig varukorg."});
   const webKey=createKey(),readKey=createKey(),expiresAt=new Date(Date.now()+7*86400_000);
-  await Checkout.create({webHash:hashKey(webKey),readHash:hashKey(readKey),items,expiresAt});
+  await Checkout.create({webHash:hashKey(webKey),readHash:hashKey(readKey),items,expiresAt,userId});
   return res.status(201).json({handoffUrl:origin+"/mobilkassa#"+webKey,readKey,expiresAt});
 });
 router.post("/cart",async(req,res)=>res.json(await readCheckout(await findCheckout(req.body?.webKey,"web"),true)));

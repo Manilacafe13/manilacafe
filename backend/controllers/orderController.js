@@ -730,7 +730,17 @@ const updateKitchenCapacity = async (req,res) => {
   const {staff,extra,driverWait} = req.body || {};
   if (![staff,extra,driverWait].every(Number.isInteger) || staff<1 || staff>10 || extra<0 || extra>240 || driverWait<0 || driverWait>240) return res.status(400).json({success:false,message:'Ogiltiga kapacitetsvärden.'});
   try {
-    await settingsModel.findOneAndUpdate({_id:'default'},{$set:{staff,extra,driverWait}},{upsert:true,runValidators:true});
+    const expected=req.body?.expectedSettingsVersion;
+    if(expected!==undefined){
+      if(expected!==null&&(typeof expected!=="string"||!Number.isFinite(Date.parse(expected))))return res.status(400).json({success:false,message:"Uppdatera driftinställningarna först."});
+      if(expected===null){
+        try{await settingsModel.create({_id:"default",staff,extra,driverWait});}
+        catch(e){if(e.code===11000)return res.status(409).json({success:false,message:"Driftinställningarna har ändrats. Uppdatera först."});throw e;}
+      }else{
+        const changed=await settingsModel.findOneAndUpdate({_id:"default",updatedAt:new Date(expected)},{$set:{staff,extra,driverWait}},{new:true,runValidators:true});
+        if(!changed)return res.status(409).json({success:false,message:"Driftinställningarna har ändrats. Uppdatera först."});
+      }
+    }else await settingsModel.findOneAndUpdate({_id:'default'},{$set:{staff,extra,driverWait}},{upsert:true,runValidators:true});
     return res.json({success:true,data:await kitchenCapacity()});
   } catch { return res.status(503).json({success:false,message:'Kunde inte spara kapaciteten.'}); }
 };
@@ -1571,10 +1581,14 @@ const placeOrder = async (req, res) => {
       if(mobileCheckout.orderId)return res.status(409).json({success:false,message:"Betalningen är redan påbörjad. Öppna kassan från appen igen."});
       if(!matchesSnapshot(req.body.items,mobileCheckout.items)||req.body.bundles?.length)return res.status(400).json({success:false,message:"Varukorgen stämmer inte. Öppna kassan från appen igen."});
     }
-    let userId = req.userId || null;
+    // Mobile handoff binds only this order, never reveals or delegates the account token.
+    if(mobileCheckout?.userId&&req.userId&&String(mobileCheckout.userId)!==String(req.userId))return res.status(409).json({success:false,message:"Kassan hör till ett annat kundkonto. Logga ut från hemsidan eller byt till rätt konto."});
+    if(mobileCheckout?.userId&&!await userModel.exists({_id:mobileCheckout.userId,role:{$ne:"admin"}}))return res.status(401).json({success:false,message:"Kundkontot är inte längre tillgängligt. Öppna en ny kassa."});
+    let userId = mobileCheckout?.userId || req.userId || null;
 
 
 
+    if(mobileCheckout?.userId&&req.body?.loyaltyRewardId&&String(req.userId||"")!==String(mobileCheckout.userId))return res.status(401).json({success:false,message:"Logga in på samma kundkonto i kassan för att använda en belöning."});
     const {
       items,
       bundles,
@@ -2121,7 +2135,7 @@ const placeOrder = async (req, res) => {
       });
     }
 
-    const products = await foodModel.find({ _id: { $in: [...productIds] } });
+    const products = await foodModel.find({ _id: { $in: [...productIds] }, archived:{$ne:true} });
     const productMap = new Map(
       products.map(product => [String(product._id).toLowerCase(), product])
     );
@@ -2793,6 +2807,8 @@ if (bundles !== undefined) {
         // Serialize against admin changes and revalidate before reserving stock.
         if(mobileCheckout)await claimCheckout(mobileCheckout,newOrder._id,reservationSession);
         await lockClosureSchedule(reservationSession);
+        const stillAvailable=await foodModel.countDocuments({_id:{$in:[...productIds]},archived:{$ne:true}}).session(reservationSession);
+        if(stillAvailable!==productIds.size)throw new Error("PRODUCT_ARCHIVED");
         const finalNow = new Date();
         const latestClosures = await listClosures(finalNow,reservationSession);
         if (slotClosed(requestedDate,requestedTime,latestClosures) ||
@@ -2811,6 +2827,7 @@ if (bundles !== undefined) {
       });
     } catch (reservationError) {
       if(reservationError.message==="MOBILE_CHECKOUT_CLAIMED")return res.status(409).json({success:false,message:"Betalningen är redan påbörjad. Kontrollera status i appen."});
+      if(reservationError.message==="PRODUCT_ARCHIVED")return res.status(409).json({success:false,message:"En produkt är inte längre tillgänglig. Uppdatera menyn."});
       if (reservationError.message === "LOYALTY_UNAVAILABLE") return res.status(409).json({success:false,message:"Belöningen är inte längre tillgänglig."});
       if (reservationError.message === 'BOOKING_CLOSED') {
         return res.status(409).json({success:false,message:'Vald tid är inte längre tillgänglig. Välj en annan tid.'});

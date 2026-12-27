@@ -7,7 +7,7 @@ const lockSchema = new mongoose.Schema({_id:String,revision:{type:Number,default
 const ScheduleLock = mongoose.models.TemporaryClosureLock || mongoose.model('TemporaryClosureLock',lockSchema);
 export const lockClosureSchedule = session => ScheduleLock.updateOne({_id:'schedule'},{$inc:{revision:1}},{upsert:true,session});
 export const listClosures = async (now = new Date(), session = null) => {
-  const query = TemporaryClosure.find({date:{$gte:stockholmParts(now).date}}).select('date start end message').sort({date:1,start:1});
+  const query = TemporaryClosure.find({date:{$gte:stockholmParts(now).date}}).select('date start end message updatedAt').sort({date:1,start:1});
   if (session) query.session(session);
   return query.lean();
 };

@@ -272,6 +272,12 @@ const toggleDiscount = async (req, res) => {
       });
     }
 
+    if(req.body?.expectedActive!==undefined){
+      if(typeof req.body.expectedActive!=="boolean")return res.status(400).json({success:false,message:"Ogiltig rabattstatus."});
+      const changed=await discountModel.findOneAndUpdate({_id:discount._id,isActive:req.body.expectedActive},{$set:{isActive:!req.body.expectedActive}},{new:true});
+      if(!changed)return res.status(409).json({success:false,message:"Rabattkoden har ändrats. Uppdatera först."});
+      return res.json({success:true,discount:changed});
+    }
     discount.isActive = !discount.isActive;
 
     await discount.save();

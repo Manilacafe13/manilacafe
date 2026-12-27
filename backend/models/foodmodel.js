@@ -76,6 +76,7 @@ const bigSizeSchema = new mongoose.Schema({
 }, { _id: false });
 
 const foodSchema = new mongoose.Schema({
+  archived: {type:Boolean,default:false},
   bigSize: { type: bigSizeSchema, default: undefined },
   name: {
     type: String,

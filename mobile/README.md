@@ -24,7 +24,7 @@ Logga in med samma Expo-konto i Expo CLI och Expo Go om det krävs.
 - Riktiga Manila Café-menyn via publika GET-anrop till https://manilacafe-api.onrender.com; kundpris inklusive moms, stock, produktstickers, originalbilder och beskrivningar. Dra ned för uppdatering.
 - Original hero från hemsidan, menygrupper, sökning, favoritlista lagrad lokalt, produktinformation från storefront, fyra Manila-paket baserade på aktuell meny.
 - Testvarukorg, kassaförhandsvisning, avhämtningstider från kopierade webbregler och publik kapacitet, leveransval (utan adress/avgift).
-- Publik lojalitetsstatus och framtida produkter; företag/event, befintliga villkor, kontakt och konto via hemsidan.
+- Publik lojalitetsstatus och framtida produkter; företag/event, befintliga villkor och kontakt via hemsidan; kundkonto i appen när det aktiverats.
 - I default/testläge sker inga checkout-POST, betalningar eller reserveringar. Den valfria stagingkassan kan överföra varukorgen till hemsidan. Inga produktionsdata har skrivits vid verifieringen. Produktanpassningar är inte implementerade. Menydata hämtas på nytt vid start/återgång och manuell uppdatering; ej kontinuerlig synk.
 - EXPO_PUBLIC_MANILA_DEMO=true för de tidigare lokala exempelprodukterna, eller EXPO_PUBLIC_MANILA_API_URL för uttrycklig alternativ backend (bara publik läsning).
 - Kopierad availability.js och productDetails.ts behöver hållas synkade med hemsidan. Big Size-regler och synliga storefront-grupper följer serverkategori.
@@ -40,3 +40,9 @@ Aktivera **inte** mot produktion före godkända end-to-end-tester. Demoläget o
 - Kundpush: separat EAS-projekt `se.manilacafe.customer` med APNs/FCM, server `MANILA_CUSTOMER_PUSH_ENABLED=true` och `EXPO_CUSTOMER_ACCESS_TOKEN` i serverns hemligheter. Kunden aktiverar Ordernotiser. Registrering kräver verifierad, privat spårningskod för betald order. Ingen leveransadress eller trackingkod i notisen. Native push måste provas med appen i bakgrunden och stängd på verkliga enheter. Expo Go räcker inte för fjärrpush.
 - Bygg signerad intern preview efter att projektet kopplats till rätt Expo-konto: `npx eas-cli@latest init`, därefter `npx eas-cli@latest build --profile preview --platform ios` respektive android.
 - Sluttest: beställ både avhämtning och leverans i Stripe testläge; kontrollera bokad tid, adress, rabatt, moms, status efter omstart, dubbelklick, avbruten/oklar betalning, lager, adminfunktioner, push med stängd app, e-post. Testa också nekad behörighet, offline-läge, två adminenheter och att webbköp fortsätter fungera. Ingen publicering utan dessa resultat.
+
+## Mitt Manila – kundkonto
+- Aktivera endast mot staging med `EXPO_PUBLIC_MANILA_ACCOUNT_ENABLED=true`. Samma kundinloggning som på hemsidan, upp till 100 senaste betalda order och verkligt belöningssaldo. Native SecureStore håller sessionen separat från privata orderlänkar. Utloggning tar bort kontohistoriken; privat sparade gästorder finns kvar.
+- Kassaöverföring från inloggad app knyter den enskilda ordern till kundkontot; ingen JWT skickas i webblänken. För användning av belöning krävs också inloggning på samma konto på hemsidan. Registrering, återställning och borttagning av konto hanteras ännu på webben.
+- Native ordernotiser synkroniserar aktuella orderprenumerationer. Vid nätverksfel kan generella aviseringar kvarstå; stäng av dem i telefonens inställningar vid behov.
+- Native produkttillval, Manila Solo, full kontohantering och verkliga testbetalningar återstår före full funktionell paritet.

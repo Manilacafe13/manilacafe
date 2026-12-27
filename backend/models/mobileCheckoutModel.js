@@ -3,6 +3,7 @@ const schema = new mongoose.Schema({
   webHash: {type:String,required:true,unique:true},
   readHash: {type:String,required:true,unique:true},
   items: [{_id:false,itemId:String,quantity:Number}],
+  userId: {type:mongoose.Schema.Types.ObjectId,default:null},
   orderId: {type:mongoose.Schema.Types.ObjectId,default:null},
   cancelled: {type:Boolean,default:false},
   sessionUrl: String,

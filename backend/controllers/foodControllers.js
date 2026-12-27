@@ -712,7 +712,7 @@ const listFood = async (
 
     const foods =
       await foodModel
-        .find({})
+        .find({archived:{$ne:true}})
         .sort({
           createdAt: -1
         });

@@ -1,3 +1,4 @@
+import {validateCapacity,validateCatalog,validateDiscount,validateLoyalty,type Management,type Closure,type Discount,type LoyaltyAdmin} from './management.ts';
 import {parseOffers,parseChats,type Offer,type Chat,type Kind} from './inbox.ts';
 import {parseOrders,parseProducts,parseCapacity,stockholmDay,validateMutation,kitchenUnits,type Order,type Mutation,type Recipe} from './models.ts';
 import {ApiError,type AdminClient} from './api.ts';
@@ -23,7 +24,20 @@ export function createDemoClient(now=new Date()):AdminClient{
  const copy=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
  const recipes:Recipe[]=[]; // Deliberately do not invent actual cooking instructions.
  const products=parseProducts([{_id:id(101),name:'Chicken Adobo',category:'Maträtter',priceIncludingVat:137,sameDayStock:5,preparationMinutes:20},{_id:id(102),name:'Mango Sago',category:'Sago',priceIncludingVat:58,sameDayStock:12,preparationMinutes:10},{_id:id(103),name:'Pancit med räkor',category:'Maträtter',priceIncludingVat:147,sameDayStock:2,preparationMinutes:25},{_id:id(104),name:'Ube cheesecake',category:'Ube cake',priceIncludingVat:69,sameDayStock:0,preparationMinutes:15},{_id:id(105),name:'Mango Float',category:'Floats',priceIncludingVat:50,sameDayStock:8,preparationMinutes:10}]);
- return {name:'Testpersonal',mode:'demo',canWrite:true,canWriteCases:true,canWriteStock:true,
+ let capacitySettings={staff:2,extra:0,driverWait:0},settingsVersion:string|null=null,closures:Closure[]=[],discounts:Discount[]=[];
+ let loyalty:LoyaltyAdmin={settings:{enabled:false,minimumOre:10000,firstCapOre:6000,secondCapOre:10000,firstProducts:[],secondProducts:[]},version:null,products:products.map(p=>({id:p.id,name:p.name,price:p.price||0})),members:0,stamps:0};
+ for(const p of products){p.description='Testprodukt – exempelbeskrivning.';p.updatedAt=now.toISOString();}
+ const management:Management={
+  capacity:async(current,draft)=>{validateCapacity(draft);if(current.settingsVersion!==settingsVersion)throw Error('Inställningarna har ändrats.');capacitySettings={...draft};settingsVersion=new Date().toISOString();},
+  closures:async()=>copy(closures),previewClosure:async draft=>orders.filter(o=>o.date.startsWith(draft.date)&&o.paid).length,
+  createClosure:async(draft,affected)=>{if(affected!==orders.filter(o=>o.date.startsWith(draft.date)&&o.paid).length)throw Error('Bokningarna har ändrats.');if(closures.some(c=>c.date===draft.date&&c.start===draft.start&&c.end===draft.end))throw Error('Stängningen finns redan.');closures.push({...draft,id:id(++sequence),updatedAt:new Date().toISOString()});},
+  removeClosure:async c=>{closures=closures.filter(x=>x.id!==c.id);},
+  catalog:async(p,draft)=>{validateCatalog(draft);const row=products.find(x=>x.id===p.id);if(!row||row.updatedAt!==p.updatedAt)throw Error('Produkten har ändrats.');Object.assign(row,{name:draft.name,category:draft.category,description:draft.description,price:draft.priceIncludingVat,prep:draft.preparationMinutes,archived:draft.archived,unavailable:draft.archived,updatedAt:new Date().toISOString()});},
+  discounts:async()=>copy(discounts),createDiscount:async d=>{validateDiscount(d);if(discounts.some(x=>x.code===d.code))throw Error('Koden finns redan.');discounts.push({id:id(++sequence),code:d.code,type:d.type,value:d.value,minimum:d.minOrderAmount,limit:d.usageLimit,used:0,active:true,expiresAt:d.expiresAt});},
+  toggleDiscount:async d=>{const x=discounts.find(x=>x.id===d.id);if(!x||x.active!==d.active)throw Error('Rabattkoden har ändrats.');x.active=!x.active;},
+  loyalty:async()=>copy(loyalty),saveLoyalty:async(current,draft)=>{validateLoyalty(draft);if(current.version!==loyalty.version)throw Error('Lojalitetsinställningarna har ändrats.');loyalty={...loyalty,settings:copy(draft),version:new Date().toISOString()};}
+ };
+ return {management,name:'Testpersonal',mode:'demo',canWrite:true,canWriteCases:true,canWriteStock:true,
  updateStock:async(p,stock)=>{const item=products.find(x=>x.id===p.id);if(!item||item.stock!==p.stock)throw Error("Lagret har ändrats.");item.stock=stock;},
  replyChat:async(chat,text)=>{if(!text.trim()||chat.archived||chat.status==='closed')throw Error('Chattsvaret är inte tillåtet.');chats=chats.map(c=>c.id===chat.id?{...c,status:'staff',updatedAt:new Date().toISOString(),messages:[...c.messages,{id:String(Date.now()),role:'staff',text:text.trim(),at:new Date().toISOString()}]}:c);},
  reviewOffer:async(q,status,text)=>{if(['offered','accepted'].includes(status)&&!text.trim())throw Error('Ange offerten först.');offers=offers.map(o=>o.id===q.id?{...o,status,offer:text.trim(),updatedAt:new Date().toISOString()}:o);},
@@ -34,7 +48,7 @@ export function createDemoClient(now=new Date()):AdminClient{
   if(kind==='chat')chats=[...parseChats([{_id:id(n),customerName:'Ny testchatt',status:'needs_staff',createdAt:at,lastMessageAt:at,messages:[{_id:id(n+100000),role:'customer',text:'Det här är ett testmeddelande.',at}]}]),...chats];
  },
  orders:async()=>copy(orders),products:async()=>copy(products),
- capacity:async()=>parseCapacity({staff:2,work:45,activeOrders:orders.filter(o=>o.paid&&!o.paused&&['Betalning mottagen','Beställning mottagen','Förbereds'].includes(o.status)).length,extra:0,driverWait:0,driverQueue:orders.some(o=>o.status==='På väg')?15:0,asOf:now.toISOString(),closures:[]}),
+ capacity:async()=>parseCapacity({ ...capacitySettings,settingsVersion,work:45,activeOrders:orders.filter(o=>o.paid&&!o.paused&&['Betalning mottagen','Beställning mottagen','Förbereds'].includes(o.status)).length,driverQueue:orders.some(o=>o.status==='På väg')?15:0,asOf:now.toISOString(),closures}),
  recipes:async()=>copy(recipes),
  mutate:async(snapshot:Order,action:Mutation)=>{
   const current=orders.find(o=>o.id===snapshot.id);
