@@ -4,7 +4,7 @@ import './CustomerPlans.css'
 
 const statusNames={new:'Ny',contacted:'Kontaktad',offered:'Offert skickad',accepted:'Accepterad',closed:'Avslutad'}
 const kindNames={subscription:'Privat plan',business:'Företag'}
-const labels={weekly:'Varje vecka',monthly:'Varje månad',desserts:'Desserter',meals:'Maträtter',drinks:'Drycker',mixed:'Mix',pickup:'Avhämtning',delivery:'Leverans',office:'Kontorsfika',events:'Event & möten',recurring:'Återkommande',resale:'Återförsäljning',vending:'Caféautomat',other:'Övrigt'}
+const labels={weekly:'Varje vecka',monthly:'Varje månad',desserts:'Desserter',meals:'Maträtter',drinks:'Drycker',mixed:'Mix',pickup:'Avhämtning',delivery:'Leverans',office:'Kontorsfika',events:'Event & möten',recurring:'Återkommande',resale:'Återförsäljning',vending:'Etableringsyta / caféautomat',other:'Samarbete & partnerskap'}
 const header=()=>({Authorization:`Bearer ${localStorage.getItem('token')}`})
 const date=v=>new Date(v).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'})
 function RequestCard({item,onSave,busy}){

@@ -16,6 +16,10 @@
       "destination": "/lojalitetsprogram.html"
     },
     {
+      "source": "/unlock-manila",
+      "destination": "/unlock-manila.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

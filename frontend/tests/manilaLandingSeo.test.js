@@ -6,7 +6,7 @@ import { renderLanding } from '../scripts/buildLandingPages.mjs'
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
 const source=read('index.html'), sitemap=read('public/sitemap.xml'), routes=read('src/App.jsx')
 const vercel=JSON.parse(read('vercel.json'))
-for(const key of ['business','loyalty'])test(key+' has unique indexable metadata, contents, canonical and route',()=>{
+for(const key of ['business','loyalty','unlock'])test(key+' has unique indexable metadata, contents, canonical and route',()=>{
   const page=metadata[key],html=renderLanding(source,key)
   assert.equal((html.match(/<title>/g)||[]).length,1)
   assert.equal((html.match(/property="og:title"/g)||[]).length,1)

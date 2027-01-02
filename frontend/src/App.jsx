@@ -20,6 +20,7 @@ const PlaceOrder = lazy(() => import('./pages/PlaceOrder/PlaceOrder'))
 const Verify = lazy(() => import('./pages/Verify/Verify'))
 const MyOrders = lazy(() => import('./pages/MyOrders/MyOrders'))
 const Rewards = lazy(() => import('./pages/Rewards/Rewards'))
+const UnlockManila = lazy(() => import('./pages/UnlockManila/UnlockManila'))
 const CustomerPlans = lazy(() => import('./pages/CustomerPlans/CustomerPlans'))
 const ProductPage = lazy(() => import('./pages/Product/ProductPage'))
 
@@ -133,6 +134,7 @@ const App = () => {
             <Route path="/rewards" element={<Navigate to="/lojalitetsprogram" replace />} />
             <Route path="/prenumeration" element={<Navigate to="/" replace />} />
             <Route path="/foretag" element={<CustomerPlans key="business" kind="business" />} />
+            <Route path="/unlock-manila" element={<UnlockManila onLogin={() => setShowLogin(true)} />} />
 
             {/* INFORMATION */}
 

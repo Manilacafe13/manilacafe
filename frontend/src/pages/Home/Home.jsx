@@ -177,12 +177,19 @@ const Home = () => {
 
       <FutureProducts />
 
-      <section id="manila-more" className="manila-discover" aria-label="Företag och lojalitetsprogram">
+      <section id="manila-more" className="manila-discover" aria-label="Upptäck mer av Manila Café">
         <Link to="/foretag" className="manila-discover-card manila-discover-business">
           <div className="manila-discover-copy">
-            <h2>Företag &amp; event</h2>
-            <p>Filippinskt fika, desserter och mat till kontoret, mötet eller eventet.</p>
+            <h2>Manila Business</h2>
+            <p>Kontorsfika, event, företagsleveranser och etableringssamarbeten.</p>
             <span className="manila-discover-cta">Se upplägg &amp; be om offert <span aria-hidden="true">→</span></span>
+          </div>
+        </Link>
+        <Link to="/unlock-manila" className="manila-discover-card manila-discover-unlock">
+          <div className="manila-discover-copy">
+            <h2>Unlock Manila</h2>
+            <p>Var vill du att vi etablerar oss nästa gång? Rösta eller tipsa om en plats.</p>
+            <span className="manila-discover-cta">Rösta på ditt område <span aria-hidden="true">→</span></span>
           </div>
         </Link>
         <Link to="/lojalitetsprogram" className="manila-discover-card manila-discover-rewards">

@@ -5,14 +5,22 @@ export const metadata = {
     description: 'Upptäck filippinska maträtter och desserter hos Manila Café i Göteborg. Beställ enkelt online för leverans eller avhämtning. Betala tryggt med kort eller Klarna.'
   },
   business: {
-    path: '/foretag', heading: 'Företag & event', title: 'Kontorsfika & företagsevent i Göteborg | Manila Café',
-    description: 'Filippinskt fika, desserter och mat till företag, möten och event i Göteborg, Partille och Kungsbacka. Skicka en icke bindande offertförfrågan.',
-    text: 'Beställ filippinskt kontorsfika, desserter och mat till möten, företagsevent och arbetsplatser i Göteborg. Vi tar fram ett anpassat förslag efter era önskemål.',
+    path: '/foretag', heading: 'Manila Business', title: 'Företag, event & samarbeten i Göteborg | Manila Café',
+    description: 'Filippinskt fika, mat och desserter till företag och event i Göteborg. Läs om samarbeten och erbjud en plats för en ny Manila Café-försäljningspunkt.',
+    text: 'Filippinska smaker till kontorsfika, möten och event. Utforska återkommande leveranser, nya etableringar och kreativa samarbeten med Manila Café.',
     sections: [
       ['Kontorsfika & möten', 'Filippinska desserter, drycker och fika till arbetsdagen eller nästa möte.'],
       ['Event & företagsbeställningar', 'Mat och sötsaker till personalaktiviteter, kundträffar och andra tillfällen.'],
-      ['Återkommande samarbeten', 'Fråga oss om regelbundna företagsleveranser, återförsäljning eller caféautomater.']
+      ['Återkommande leveranser', 'Fråga oss om regelbundna företagsleveranser.'],
+      ['Etablera Manila Café hos er', 'Erbjud en kommersiell yta för en framtida egenprofilerad försäljningspunkt.'],
+      ['Varumärkessamarbeten', 'Föreslå gemensamma koncept och produktlanseringar.']
     ]
+  },
+  unlock: {
+    path:'/unlock-manila',heading:'Unlock Manila – Manila Café, närmare dig',title:'Unlock Manila – rösta på ditt område | Manila Café',
+    description:'Rösta på ditt område i Göteborg och tipsa om en plats för framtida Manila Café-försäljningspunkter och lokala dessertlanseringar.',
+    text:'Var vill du kunna köpa dina favoriter nästa gång? Hjälp oss välja plats för framtida försäljningspunkter.',
+    sections:[['Rösta på ditt område','En röst per kundkonto; se riktiga röster och områdets intresse.'],['Tipsa om en plats','Föreslå en offentlig entré eller lämplig kommersiell yta.']]
   },
   loyalty: {
     path: '/lojalitetsprogram', heading: 'Lojalitetsprogram', title: 'Lojalitetsprogram & digitalt stämpelkort | Manila Café',

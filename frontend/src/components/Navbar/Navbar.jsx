@@ -322,8 +322,9 @@ const Navbar = ({ setShowLogin }) => {
           )}
         </div>
       </nav>
-      {!['/cart','/order','/verify'].includes(location.pathname) && <nav className="manila-special-nav" aria-label="Företag och lojalitetsprogram">
-        <Link to="/foretag" aria-current={location.pathname==='/foretag'?'page':undefined} onClick={()=>setShowProfileMenu(false)}>Företag &amp; event</Link>
+      {!['/cart','/order','/verify'].includes(location.pathname) && <nav className="manila-special-nav" aria-label="Företag, nya platser och lojalitetsprogram">
+        <Link to="/foretag" aria-current={location.pathname==='/foretag'?'page':undefined} onClick={()=>setShowProfileMenu(false)}>Företag &amp; samarbete</Link>
+        <Link to="/unlock-manila" aria-current={location.pathname==='/unlock-manila'?'page':undefined} onClick={()=>setShowProfileMenu(false)}>Unlock Manila</Link>
         <Link to="/lojalitetsprogram" aria-current={location.pathname==='/lojalitetsprogram'?'page':undefined} onClick={()=>setShowProfileMenu(false)}>Lojalitetsprogram</Link>
       </nav>}
     </>
