@@ -284,3 +284,5 @@
 .manila-discover-card:hover{border-color:#9c70bd;box-shadow:0 6px 18px #3d24531a}.manila-discover-card:focus-visible{outline:2px solid #7946a7;outline-offset:3px}
 @media(max-width:740px){.manila-discover{grid-template-columns:1fr;gap:10px;margin:12px 0 24px}.manila-discover-card{padding:15px 18px}.manila-discover-copy p,.manila-discover-cta{font-size:13px}}
 @media(max-width:350px){.manila-discover-card{padding:12px 14px}}
+
+.manila-discover-unlock{background:#532b76;border-color:#532b76;color:#fff}.manila-discover-unlock .manila-discover-copy h2,.manila-discover-unlock .manila-discover-copy p{color:#fff}.manila-discover-unlock .manila-discover-cta{color:#f5d485}.manila-discover-unlock:hover{border-color:#aa80c6}.manila-discover{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:740px){.manila-discover{grid-template-columns:1fr}}

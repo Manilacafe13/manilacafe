@@ -29,7 +29,7 @@ export function renderLanding(html,key){
 async function build(){
   const dist=new URL('../dist/',import.meta.url)
   const html=await readFile(new URL('index.html',dist),'utf8')
-  for(const key of ['business','loyalty']){
+  for(const key of ['business','loyalty','unlock']){
     await writeFile(new URL(metadata[key].path.slice(1)+'.html',dist),renderLanding(html,key))
   }
 }

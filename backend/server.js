@@ -23,6 +23,7 @@ import orderRouter from "./routes/orderRoute.js";
 import loyaltyRouter from "./routes/loyaltyRoute.js";
 import customerPlanRouter from "./routes/customerPlanRoute.js";
 import futureProductRouter from "./routes/futureProductRoute.js";
+import unlockManilaRouter from "./routes/unlockManilaRoute.js";
 import discountRouter from "./routes/discountRoute.js";
 import kitchenRecipeRouter from "./routes/kitchenRecipeRoute.js";
 
@@ -344,6 +345,12 @@ app.use(
   "/api/future-product",
   futureProductRouter
 );
+
+// ======================================================
+// UNLOCK MANILA / GEOGRAPHIC INTEREST
+// ======================================================
+
+app.use("/api/unlock-manila", unlockManilaRouter);
 
 // ======================================================
 // TEST ROUTE

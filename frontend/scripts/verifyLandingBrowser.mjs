@@ -9,7 +9,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname
   if(path==='/rewards'){res.writeHead(308,{Location:'/lojalitetsprogram'});return res.end()}
-  const relative=path==='/'?'index.html':path==='/foretag'||path==='/lojalitetsprogram'?path.slice(1)+'.html':path.slice(1)
+  const relative=path==='/'?'index.html':['/foretag','/lojalitetsprogram','/unlock-manila'].includes(path)?path.slice(1)+'.html':path.slice(1)
   let file=resolve(dist,relative)
   if(!file.startsWith(dist+sep)){res.writeHead(404);return res.end()}
   try{
@@ -22,16 +22,17 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r))
 const base='http://127.0.0.1:'+server.address().port
 let browser
 try{
-  browser=await chromium.launch({headless:true})
+  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})})
   for(const viewport of [{width:1280,height:900},{width:375,height:812}]){
     const context=await browser.newContext({viewport})
     let enabled=false, writes=0
+    const areas=[{id:'angered',name:'Angered',count:3,goal:100},{id:'hisingen',name:'Centrala Hisingen',count:2,goal:100}]
     await context.addInitScript(()=>localStorage.setItem('manilacafe_cookie_consent','rejected'))
     await context.route('**/*',async route=>{
       const req=route.request(),u=new URL(req.url())
       if(u.pathname.startsWith('/api/')){
         if(!['GET','OPTIONS'].includes(req.method()))writes++
-        const data=u.pathname==='/api/loyalty/public'?{success:true,enabled,minimumOre:10000,firstCapOre:6000,secondCapOre:10000,firstProducts:[],secondProducts:[]}:u.pathname==='/api/food/list'?{success:true,data:[]}:{success:false}
+        const data=u.pathname==='/api/unlock-manila/areas'?{success:true,areas,myArea:null}:u.pathname==='/api/loyalty/public'?{success:true,enabled,minimumOre:10000,firstCapOre:6000,secondCapOre:10000,firstProducts:[],secondProducts:[]}:u.pathname==='/api/food/list'?{success:true,data:[]}:{success:false}
         return route.fulfill({status:200,json:data,headers:{'access-control-allow-origin':'*'}})
       }
       if(u.origin===base)return route.continue()
@@ -51,22 +52,36 @@ try{
     await page.goto(base)
     await page.locator('.manila-discover-business').waitFor()
     await page.getByText('Inte aktivt ännu',{exact:true}).waitFor()
-    assert.equal(await page.locator('.manila-discover-card').count(),2)
-    assert.equal(await page.locator('.manila-special-nav a').count(),2)
+    assert.equal(await page.locator('.manila-discover-card').count(),3)
+    assert.equal(await page.locator('.manila-special-nav a').count(),3)
     assert.equal(await page.locator('.manila-discover-card img, .manila-discover-card picture').count(),0,'discovery cards are text only')
-    assert.equal(await page.locator('.manila-discover-card .manila-discover-cta').count(),2)
+    assert.equal(await page.locator('.manila-discover-card .manila-discover-cta').count(),3)
     assert.ok(await page.locator('.manila-discover-rewards .manila-discover-cta').isVisible())
     await checkWidth()
     await page.locator('.manila-discover-business').click()
-    await page.getByRole('heading',{name:'Företag & event',exact:true}).waitFor()
-    await page.getByRole('heading',{name:'Offertförfrågan',exact:true}).waitFor()
+    await page.getByRole('heading',{name:'Manila Business',exact:true}).waitFor()
+    await page.getByRole('heading',{name:'Berätta vad ni söker',exact:true}).waitFor()
     await checkSeo('business')
-    await page.locator('.cp-hero-cta').click()
+    await page.locator('.cp-hero-secondary').click()
     assert.ok(page.url().endsWith('#offertforfragan'))
     await page.getByRole('radio',{name:'Event & möten'}).check()
     assert.equal(await page.getByRole('radio',{name:'Event & möten'}).isChecked(),true)
     assert.equal(await page.locator('form.cp-form').evaluate(el=>el.checkValidity()),false)
+    await page.getByRole('link',{name:'Erbjud en etableringsyta'}).click()
+    assert.equal(await page.getByRole('radio',{name:'Erbjud en etableringsyta'}).isChecked(),true)
     await checkWidth()
+    await page.locator('.manila-special-nav a[href="/unlock-manila"]').click()
+    await page.getByRole('heading',{name:'Vilket område står på tur?'}).waitFor()
+    await page.getByRole('heading',{name:'Angered',exact:true}).waitFor()
+    assert.equal(await page.locator('.unlock-total strong').innerText(),'5')
+    await checkSeo('unlock')
+    await checkWidth()
+    await page.getByRole('button',{name:'Rösta här'}).first().click()
+    assert.ok(await page.locator('.login-popup').isVisible())
+    await page.goto(base+'/unlock-manila')
+    await page.getByRole('link',{name:'Erbjud en plats via Manila Business'}).click()
+    await page.getByRole('heading',{name:'Manila Business',exact:true}).waitFor()
+    assert.equal(await page.getByRole('radio',{name:'Erbjud en etableringsyta'}).isChecked(),true)
     await page.locator('.manila-special-nav a[href="/lojalitetsprogram"]').click()
     await page.getByText('Planerade belöningar och villkor',{exact:true}).waitFor()
     await checkSeo('loyalty')

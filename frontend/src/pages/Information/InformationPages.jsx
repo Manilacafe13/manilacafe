@@ -340,7 +340,12 @@ export const PrivacyPage = () => {
           för att återkomma med pris och upplägg samt följa upp förfrågan.
           Ingen betalning eller beställning startas genom företagsformuläret. För Lojalitetsprogrammet
           behandlas kundkontots stämplar, kvalificerade beställningar och belöningar
-          för att administrera medlemsprogrammet.
+          för att administrera medlemsprogrammet. I Unlock Manila kopplas din geografiska
+          intresseröst till kundkontot för att förhindra dubbla röster. Endast summerade
+          röstsiffror visas publikt. Du kan ändra eller ta bort rösten direkt i omröstningen.
+          Platstips används för att undersöka potentiella etableringar, visas bara för
+          administratörer och sparas utan kundkontots identitet. Ange inte privatpersoners
+          adresser eller kontaktuppgifter i tipsen.
         </p>
 
         <p>
@@ -387,6 +392,8 @@ export const PrivacyPage = () => {
           Personuppgifter sparas inte längre än vad
           som är nödvändigt för det aktuella ändamålet. Avslutade intresse- och
           offertförfrågningar raderas automatiskt efter cirka 180 dagar.
+          Platstips i Unlock Manila raderas automatiskt efter cirka ett år.
+          Intresserösten sparas tills du tar bort den eller omröstningen avslutas.
         </p>
 
         <p>
